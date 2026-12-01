@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../providers/auth_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/neumorphic_card.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -14,6 +15,7 @@ class LoginScreen extends ConsumerStatefulWidget {
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isPasswordVisible = false;
   bool _isLoading = false;
+  bool _rememberMe = false;
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
@@ -23,6 +25,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     _emailController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  // Function to handle remember me functionality
+  Future<void> _loadRememberedCredentials() async {
+    final prefs = await SharedPreferences.getInstance();
+
+    final rememberMe = prefs.getBool('remember_me') ?? false;
+
+    if (rememberMe) {
+  _emailController.text = prefs.getString('saved_email') ?? '';
+  _passwordController.text = prefs.getString('saved_password') ?? '';
+}
+
+    if (mounted) {
+      setState(() {
+        _rememberMe = rememberMe;
+      });
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRememberedCredentials();
   }
 
   Future<void> _handleLogin() async {
@@ -37,9 +63,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     setState(() => _isLoading = true);
-    
+
     try {
       await ref.read(authProvider.notifier).login(email, password);
+
+// Save or clear remembered credentials
+final prefs = await SharedPreferences.getInstance();
+
+if (_rememberMe) {
+  await prefs.setBool('remember_me', true);
+  await prefs.setString('saved_email', email);
+  await prefs.setString('saved_password', password);
+} else {
+  await prefs.setBool('remember_me', false);
+  await prefs.remove('saved_email');
+  await prefs.remove('saved_password');
+}
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -78,21 +117,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   ),
                   const SizedBox(height: 32),
                   _buildTextField(
-                    context, 
-                    'Email', 
+                    context,
+                    'Email',
                     Icons.person,
                     controller: _emailController,
                   ),
                   const SizedBox(height: 16),
                   _buildTextField(
-                    context, 
-                    'Password', 
-                    Icons.lock, 
+                    context,
+                    'Password',
+                    Icons.lock,
                     controller: _passwordController,
                     obscureText: !_isPasswordVisible,
                     suffixIcon: IconButton(
                       icon: Icon(
-                        _isPasswordVisible ? Icons.visibility : Icons.visibility_off,
+                        _isPasswordVisible
+                            ? Icons.visibility
+                            : Icons.visibility_off,
                         color: AppTheme.textSecondary,
                       ),
                       onPressed: () {
@@ -102,15 +143,44 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       },
                     ),
                   ),
-                  const SizedBox(height: 32),
+                  const SizedBox(height: 5),
+
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      title: const Text(
+                        'Remember Me',
+                        style: TextStyle(fontSize: 10),
+                      ),
+                      value: _rememberMe,
+                      activeColor: AppTheme.primaryGreen,
+                      onChanged: (value) {
+                        setState(() {
+                          _rememberMe = value ?? false;
+                        });
+                      },
+                    ),
+                  ),
+
+                  const SizedBox(height: 16),
+
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton(
                       style: AppTheme.primaryButtonStyle,
                       onPressed: _isLoading ? null : _handleLogin,
-                      child: _isLoading 
-                        ? const SizedBox(height: 20, width: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                        : const Text('LOGIN'),
+                      child: _isLoading
+                          ? const SizedBox(
+                              height: 20,
+                              width: 20,
+                              child: CircularProgressIndicator(
+                                color: Colors.white,
+                                strokeWidth: 2,
+                              ),
+                            )
+                          : const Text('LOGIN'),
                     ),
                   ),
                 ],
@@ -122,14 +192,29 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     );
   }
 
-  Widget _buildTextField(BuildContext context, String hint, IconData icon, {bool obscureText = false, Widget? suffixIcon, TextEditingController? controller}) {
+  Widget _buildTextField(
+    BuildContext context,
+    String hint,
+    IconData icon, {
+    bool obscureText = false,
+    Widget? suffixIcon,
+    TextEditingController? controller,
+  }) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.backgroundColor,
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
-          BoxShadow(color: AppTheme.shadowInsetDark, offset: Offset(2, 2), blurRadius: 4),
-          BoxShadow(color: AppTheme.shadowLight, offset: Offset(-2, -2), blurRadius: 4),
+          BoxShadow(
+            color: AppTheme.shadowInsetDark,
+            offset: Offset(2, 2),
+            blurRadius: 4,
+          ),
+          BoxShadow(
+            color: AppTheme.shadowLight,
+            offset: Offset(-2, -2),
+            blurRadius: 4,
+          ),
         ],
       ),
       child: TextField(
@@ -141,11 +226,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           hintText: hint,
           hintStyle: const TextStyle(color: AppTheme.textHint),
           border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+          contentPadding: const EdgeInsets.symmetric(
+            horizontal: 16,
+            vertical: 16,
+          ),
         ),
       ),
     );
   }
 }
-
-
