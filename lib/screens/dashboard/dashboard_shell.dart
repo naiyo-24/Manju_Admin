@@ -23,21 +23,38 @@ class DashboardShell extends ConsumerWidget {
       builder: (context) => AlertDialog(
         backgroundColor: AppTheme.backgroundColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        title: const Text('Exit App?', style: TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold)),
+        title: const Text(
+          'Exit App?',
+          style: TextStyle(
+            color: AppTheme.primaryGreen,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         content: const Text('Are you sure you want to exit the application?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Cancel',
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
           ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryGreen,
               foregroundColor: Colors.white,
-              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+              ),
             ),
             onPressed: () => Navigator.pop(context, true),
-            child: const Text('Exit', style: TextStyle(fontWeight: FontWeight.bold)),
+            child: const Text(
+              'Exit',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
           ),
         ],
       ),
@@ -88,6 +105,10 @@ class DashboardShell extends ConsumerWidget {
                           icon: Icon(Icons.biotech),
                           label: Text('Lab Tests'),
                         ),
+                        NavigationRailDestination(
+                          icon: Icon(Icons.format_quote),
+                          label: Text('Testimonials'),
+                        ),
                       ],
                     ),
                   ),
@@ -136,6 +157,10 @@ class DashboardShell extends ConsumerWidget {
               icon: Icon(Icons.biotech),
               label: 'Lab Tests',
             ),
+            NavigationDestination(
+              icon: Icon(Icons.format_quote),
+              label: 'Testimonials',
+            ),
           ],
         ),
       );
@@ -145,7 +170,8 @@ class DashboardShell extends ConsumerWidget {
       autofocus: true,
       canRequestFocus: true,
       onKeyEvent: (node, event) {
-        if (event is KeyDownEvent && event.logicalKey == LogicalKeyboardKey.backspace) {
+        if (event is KeyDownEvent &&
+            event.logicalKey == LogicalKeyboardKey.backspace) {
           // Only trigger if no other focus node has primary focus (like a text field)
           if (FocusManager.instance.primaryFocus == node) {
             if (navigationShell.currentIndex != 0) {
@@ -162,7 +188,7 @@ class DashboardShell extends ConsumerWidget {
         canPop: false,
         onPopInvokedWithResult: (didPop, result) async {
           if (didPop) return;
-          
+
           if (navigationShell.currentIndex != 0) {
             _goBranch(0);
           } else {
@@ -174,4 +200,3 @@ class DashboardShell extends ConsumerWidget {
     );
   }
 }
-

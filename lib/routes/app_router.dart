@@ -9,6 +9,7 @@ import '../screens/doctors/doctor_bookings_screen.dart';
 import '../screens/lab_tests/lab_tests_screen.dart';
 import '../screens/appointments/appointments_screen.dart';
 import '../screens/lab_bookings/lab_bookings_screen.dart';
+import '../screens/testimonials/testimonials_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
@@ -17,17 +18,14 @@ final routerProvider = Provider<GoRouter>((ref) {
     initialLocation: '/dashboard',
     redirect: (context, state) {
       final isLoggingIn = state.matchedLocation == '/login';
-      
+
       if (!authState && !isLoggingIn) return '/login';
       if (authState && isLoggingIn) return '/dashboard';
-      
+
       return null;
     },
     routes: [
-      GoRoute(
-        path: '/login',
-        builder: (context, state) => const LoginScreen(),
-      ),
+      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return DashboardShell(navigationShell: navigationShell);
@@ -78,6 +76,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/lab_tests',
                 builder: (context, state) => const LabTestsScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/testimonials',
+                builder: (context, state) => const TestimonialsScreen(),
               ),
             ],
           ),
