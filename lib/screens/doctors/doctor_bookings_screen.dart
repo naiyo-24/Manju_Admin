@@ -142,64 +142,119 @@ class DoctorBookingsScreen extends ConsumerWidget {
                     );
                   }
                   
-                  return ListView.builder(
-                    itemCount: doctors.length,
-                    itemBuilder: (context, index) {
-                      final doctor = doctors[index];
-                      final doctorBookings = appointmentsAsync.maybeWhen(
-                        data: (appts) => appts.where((a) => a.doctorId == doctor.id).length,
-                        orElse: () => 0,
-                      );
-                      
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16.0),
-                        child: InkWell(
-                          onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => DoctorDetailsDialog(
-                                doctor: doctor,
-                                bookingsCount: doctorBookings,
-                              ),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(16),
-                          child: NeumorphicCard(
-                            child: ListTile(
-                              leading: CircleAvatar(
-                                radius: 40,
-                                foregroundColor: AppTheme.primaryGreen.withValues(alpha: 0.1),
-                                backgroundImage: doctor.imageUrl != null 
-                                    ? NetworkImage('${ApiClient.baseUrl}${doctor.imageUrl!}') as ImageProvider
-                                    : (doctor.profilePicture != null 
-                                        ? MemoryImage(doctor.profilePicture!) 
-                                        : null),
-                                child: (doctor.imageUrl == null && doctor.profilePicture == null)
-                                    ? const Icon(Icons.person, size: 40, color: AppTheme.primaryGreen)
-                                    : null,
-                              ),
-                              title: Text(
-                                doctor.name,
-                                style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
-                              ),
-                              subtitle: Text(doctor.specialtyKey.isNotEmpty ? doctor.specialtyKey : 'General Physician'),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: AppTheme.primaryGreen.withValues(alpha: 0.1),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  '₹${doctor.fee.toStringAsFixed(0)}',
-                                  style: const TextStyle(
-                                    color: AppTheme.primaryGreen,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isCompact = constraints.maxWidth < 500;
+
+                      return ListView.separated(
+                        itemCount: doctors.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 16),
+                        itemBuilder: (context, index) {
+                          final doctor = doctors[index];
+                          final doctorBookings = appointmentsAsync.maybeWhen(
+                            data: (appts) => appts
+                                .where((a) => a.doctorId == doctor.id)
+                                .length,
+                            orElse: () => 0,
+                          );
+
+                          final feeBadge = Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 10 : 12,
+                              vertical: isCompact ? 4 : 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color:
+                                  AppTheme.primaryGreen.withValues(alpha: 0.1),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              '₹${doctor.fee.toStringAsFixed(0)}',
+                              style: TextStyle(
+                                fontSize: isCompact ? 12 : 13,
+                                color: AppTheme.primaryGreen,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                        ),
+                          );
+
+                          return NeumorphicCard(
+                            padding: isCompact ? 12 : 16,
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => DoctorDetailsDialog(
+                                  doctor: doctor,
+                                  bookingsCount: doctorBookings,
+                                ),
+                              );
+                            },
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                CircleAvatar(
+                                  radius: isCompact ? 24 : 30,
+                                  backgroundColor: AppTheme.primaryGreen
+                                      .withValues(alpha: 0.1),
+                                  backgroundImage: doctor.imageUrl != null
+                                      ? NetworkImage(
+                                          '${ApiClient.baseUrl}${doctor.imageUrl!}',
+                                        ) as ImageProvider
+                                      : (doctor.profilePicture != null
+                                          ? MemoryImage(doctor.profilePicture!)
+                                          : null),
+                                  child: (doctor.imageUrl == null &&
+                                          doctor.profilePicture == null)
+                                      ? Icon(
+                                          Icons.person,
+                                          size: isCompact ? 24 : 30,
+                                          color: AppTheme.primaryGreen,
+                                        )
+                                      : null,
+                                ),
+                                SizedBox(width: isCompact ? 12 : 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        doctor.name,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: isCompact ? 15 : 16,
+                                          color: AppTheme.primaryGreen,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        doctor.specialtyKey.isNotEmpty
+                                            ? doctor.specialtyKey
+                                            : 'General Physician',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: isCompact ? 12 : 13,
+                                        ),
+                                      ),
+                                      if (isCompact) ...[
+                                        const SizedBox(height: 8),
+                                        feeBadge,
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (!isCompact) ...[
+                                  const SizedBox(width: 12),
+                                  feeBadge,
+                                ],
+                              ],
+                            ),
+                          );
+                        },
                       );
                     },
                   );

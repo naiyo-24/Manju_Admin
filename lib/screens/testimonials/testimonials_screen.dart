@@ -155,144 +155,178 @@ class TestimonialsScreen extends ConsumerWidget {
                     );
                   }
 
-                  return ListView.separated(
-                    itemCount: testimonials.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 12),
-                    itemBuilder: (context, index) {
-                      final item = testimonials[index];
-                      final imageUrl = _resolveImageUrl(item.imageUrl);
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isCompact = constraints.maxWidth < 500;
 
-                      return NeumorphicCard(
-                        padding: 16,
-                        child: Row(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CircleAvatar(
-                              radius: 26,
-                              backgroundColor:
-                                  AppTheme.primaryGreen.withValues(alpha: 0.1),
-                              backgroundImage: imageUrl != null
-                                  ? NetworkImage(imageUrl)
-                                  : null,
-                              child: imageUrl == null
-                                  ? Text(
-                                      item.authorName.isNotEmpty
-                                          ? item.authorName[0].toUpperCase()
-                                          : '?',
-                                      style: const TextStyle(
-                                        color: AppTheme.primaryGreen,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    )
-                                  : null,
-                            ),
-                            const SizedBox(width: 16),
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  Row(
-                                    children: [
-                                      Text(
-                                        item.authorName,
-                                        style: const TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: 16,
-                                          color: AppTheme.textPrimary,
-                                        ),
-                                      ),
-                                      if (item.roleOrTitle != null &&
-                                          item.roleOrTitle!.isNotEmpty) ...[
-                                        const SizedBox(width: 8),
-                                        Text(
-                                          '• ${item.roleOrTitle}',
-                                          style: const TextStyle(
-                                            color: AppTheme.textSecondary,
-                                            fontSize: 13,
-                                          ),
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Row(
-                                    children: List.generate(
-                                      5,
-                                      (i) => Icon(
-                                        i < item.rating
-                                            ? Icons.star
-                                            : Icons.star_border,
-                                        size: 16,
-                                        color: Colors.amber,
-                                      ),
+                      return ListView.separated(
+                        itemCount: testimonials.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 12),
+                        itemBuilder: (context, index) {
+                          final item = testimonials[index];
+                          final imageUrl = _resolveImageUrl(item.imageUrl);
+
+                          final activeSwitch = Switch(
+                            value: item.isActive,
+                            activeThumbColor: AppTheme.primaryGreen,
+                            onChanged: (_) async {
+                              try {
+                                await ref
+                                    .read(testimonialProvider.notifier)
+                                    .toggleActive(item);
+                              } catch (e) {
+                                if (context.mounted) {
+                                  ScaffoldMessenger.of(context).showSnackBar(
+                                    SnackBar(
+                                      content: Text('Update failed: $e'),
                                     ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  Text(
-                                    item.message,
-                                    style: const TextStyle(
-                                      color: AppTheme.textPrimary,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(width: 12),
-                            Column(
-                              children: [
-                                Switch(
-                                  value: item.isActive,
-                                  activeThumbColor: AppTheme.primaryGreen,
-                                  onChanged: (_) async {
-                                    try {
-                                      await ref
-                                          .read(testimonialProvider.notifier)
-                                          .toggleActive(item);
-                                    } catch (e) {
-                                      if (context.mounted) {
-                                        ScaffoldMessenger.of(context)
-                                            .showSnackBar(
-                                          SnackBar(
-                                            content: Text('Update failed: $e'),
-                                          ),
-                                        );
-                                      }
-                                    }
-                                  },
+                                  );
+                                }
+                              }
+                            },
+                          );
+
+                          final actionIcons = Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.edit,
+                                  color: AppTheme.primaryGreen,
                                 ),
+                                tooltip: 'Edit',
+                                onPressed: () {
+                                  showDialog(
+                                    context: context,
+                                    builder: (_) => TestimonialFormDialog(
+                                      existing: item,
+                                    ),
+                                  );
+                                },
+                              ),
+                              IconButton(
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: AppTheme.pricePink,
+                                ),
+                                tooltip: 'Delete',
+                                onPressed: () =>
+                                    _confirmDelete(context, ref, item),
+                              ),
+                            ],
+                          );
+
+                          return NeumorphicCard(
+                            padding: isCompact ? 12 : 16,
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Row(
-                                  mainAxisSize: MainAxisSize.min,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.edit,
-                                        color: AppTheme.primaryGreen,
-                                      ),
-                                      tooltip: 'Edit',
-                                      onPressed: () {
-                                        showDialog(
-                                          context: context,
-                                          builder: (_) => TestimonialFormDialog(
-                                            existing: item,
+                                    CircleAvatar(
+                                      radius: isCompact ? 22 : 26,
+                                      backgroundColor: AppTheme.primaryGreen
+                                          .withValues(alpha: 0.1),
+                                      backgroundImage: imageUrl != null
+                                          ? NetworkImage(imageUrl)
+                                          : null,
+                                      child: imageUrl == null
+                                          ? Text(
+                                              item.authorName.isNotEmpty
+                                                  ? item.authorName[0]
+                                                      .toUpperCase()
+                                                  : '?',
+                                              style: const TextStyle(
+                                                color: AppTheme.primaryGreen,
+                                                fontWeight: FontWeight.bold,
+                                              ),
+                                            )
+                                          : null,
+                                    ),
+                                    SizedBox(width: isCompact ? 12 : 16),
+                                    Expanded(
+                                      child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.start,
+                                        children: [
+                                          Wrap(
+                                            crossAxisAlignment:
+                                                WrapCrossAlignment.center,
+                                            spacing: 8,
+                                            runSpacing: 2,
+                                            children: [
+                                              Text(
+                                                item.authorName,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: isCompact ? 15 : 16,
+                                                  color: AppTheme.textPrimary,
+                                                ),
+                                              ),
+                                              if (item.roleOrTitle != null &&
+                                                  item.roleOrTitle!.isNotEmpty)
+                                                Text(
+                                                  '• ${item.roleOrTitle}',
+                                                  style: TextStyle(
+                                                    color:
+                                                        AppTheme.textSecondary,
+                                                    fontSize:
+                                                        isCompact ? 12 : 13,
+                                                  ),
+                                                ),
+                                            ],
                                           ),
-                                        );
-                                      },
-                                    ),
-                                    IconButton(
-                                      icon: const Icon(
-                                        Icons.delete_outline,
-                                        color: AppTheme.pricePink,
+                                          const SizedBox(height: 4),
+                                          Row(
+                                            children: List.generate(
+                                              5,
+                                              (i) => Icon(
+                                                i < item.rating
+                                                    ? Icons.star
+                                                    : Icons.star_border,
+                                                size: 16,
+                                                color: Colors.amber,
+                                              ),
+                                            ),
+                                          ),
+                                          const SizedBox(height: 8),
+                                          Text(
+                                            item.message,
+                                            style: TextStyle(
+                                              fontSize: isCompact ? 13 : 14,
+                                              color: AppTheme.textPrimary,
+                                            ),
+                                          ),
+                                        ],
                                       ),
-                                      tooltip: 'Delete',
-                                      onPressed: () =>
-                                          _confirmDelete(context, ref, item),
                                     ),
+                                    if (!isCompact) ...[
+                                      const SizedBox(width: 12),
+                                      Column(
+                                        children: [
+                                          activeSwitch,
+                                          actionIcons,
+                                        ],
+                                      ),
+                                    ],
                                   ],
                                 ),
+                                if (isCompact) ...[
+                                  const SizedBox(height: 8),
+                                  Row(
+                                    mainAxisAlignment:
+                                        MainAxisAlignment.spaceBetween,
+                                    children: [
+                                      activeSwitch,
+                                      actionIcons,
+                                    ],
+                                  ),
+                                ],
                               ],
                             ),
-                          ],
-                        ),
+                          );
+                        },
                       );
                     },
                   );

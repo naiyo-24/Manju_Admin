@@ -89,60 +89,116 @@ class LabBookingsScreen extends ConsumerWidget {
                     );
                   }
                   
-                  return ListView.builder(
-                    itemCount: bookings.length,
-                    itemBuilder: (context, index) {
-                      final booking = bookings[index];
-                      final patientName = (booking.formDetails?['patient_name']?.toString().isNotEmpty ?? false) 
-                          ? booking.formDetails!['patient_name']
-                          : 'Unknown Patient';
-                      
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16.0),
-                        child: InkWell(
-                          onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => LabBookingDetailsDialog(booking: booking),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(16),
-                          child: NeumorphicCard(
-                            child: ListTile(
-                              leading: const CircleAvatar(
-                                backgroundColor: AppTheme.accentGreen,
-                                child: Icon(Icons.science, color: Colors.white),
-                              ),
-                              title: Text(
-                                patientName,
-                                style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
-                              ),
-                              subtitle: Text(DateFormat('MMM dd, yyyy').format(booking.preferredDate)),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: booking.status.toUpperCase() == 'REPORT_READY' 
-                                      ? AppTheme.accentGreen.withValues(alpha: 0.2) 
-                                      : (booking.status.toUpperCase() == 'AGENT_ASSIGNED' 
-                                          ? Colors.blue.withValues(alpha: 0.2)
-                                          : AppTheme.pricePink.withValues(alpha: 0.2)),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  booking.status.replaceAll('_', ' ').toUpperCase(),
-                                  style: TextStyle(
-                                    color: booking.status.toUpperCase() == 'REPORT_READY' 
-                                        ? AppTheme.primaryGreen 
-                                        : (booking.status.toUpperCase() == 'AGENT_ASSIGNED' 
-                                            ? Colors.blue[700]
-                                            : AppTheme.pricePink),
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isCompact = constraints.maxWidth < 500;
+
+                      return ListView.separated(
+                        itemCount: bookings.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 16),
+                        itemBuilder: (context, index) {
+                          final booking = bookings[index];
+                          final patientName =
+                              (booking.formDetails?['patient_name']
+                                          ?.toString()
+                                          .isNotEmpty ??
+                                      false)
+                                  ? booking.formDetails!['patient_name']
+                                      .toString()
+                                  : 'Unknown Patient';
+
+                          final upperStatus = booking.status.toUpperCase();
+                          final statusColor = upperStatus == 'REPORT_READY'
+                              ? AppTheme.primaryGreen
+                              : (upperStatus == 'AGENT_ASSIGNED'
+                                  ? Colors.blue[700]!
+                                  : AppTheme.pricePink);
+                          final statusBgColor = upperStatus == 'REPORT_READY'
+                              ? AppTheme.accentGreen.withValues(alpha: 0.2)
+                              : (upperStatus == 'AGENT_ASSIGNED'
+                                  ? Colors.blue.withValues(alpha: 0.2)
+                                  : AppTheme.pricePink.withValues(alpha: 0.2));
+
+                          final statusBadge = Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 10 : 12,
+                              vertical: isCompact ? 4 : 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: statusBgColor,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              booking.status.replaceAll('_', ' ').toUpperCase(),
+                              style: TextStyle(
+                                fontSize: isCompact ? 11 : 12,
+                                color: statusColor,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                        ),
+                          );
+
+                          return NeumorphicCard(
+                            padding: isCompact ? 12 : 16,
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) =>
+                                    LabBookingDetailsDialog(booking: booking),
+                              );
+                            },
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                CircleAvatar(
+                                  radius: isCompact ? 20 : 22,
+                                  backgroundColor: AppTheme.accentGreen,
+                                  child: Icon(
+                                    Icons.science,
+                                    color: Colors.white,
+                                    size: isCompact ? 20 : 24,
+                                  ),
+                                ),
+                                SizedBox(width: isCompact ? 12 : 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        patientName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: isCompact ? 15 : 16,
+                                          color: AppTheme.primaryGreen,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        DateFormat('MMM dd, yyyy')
+                                            .format(booking.preferredDate),
+                                        style: TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: isCompact ? 12 : 13,
+                                        ),
+                                      ),
+                                      if (isCompact) ...[
+                                        const SizedBox(height: 8),
+                                        statusBadge,
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (!isCompact) ...[
+                                  const SizedBox(width: 12),
+                                  statusBadge,
+                                ],
+                              ],
+                            ),
+                          );
+                        },
                       );
                     },
                   );
