@@ -97,54 +97,109 @@ class AppointmentsScreen extends ConsumerWidget {
                     );
                   }
                   
-                  return ListView.builder(
-                    itemCount: appts.length,
-                    itemBuilder: (context, index) {
-                      final appt = appts[index];
-                      // Find doctor info
-                      final doctor = doctorsList.where((d) => d.id == appt.doctorId).firstOrNull;
-                      final doctorName = doctor != null ? doctor.name : 'Unknown Doctor';
-                      
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16.0),
-                        child: InkWell(
-                          onTap: () {
-                            showDialog(
-                              context: context,
-                              builder: (ctx) => AppointmentDetailsDialog(appt: appt, doctors: doctorsList),
-                            );
-                          },
-                          borderRadius: BorderRadius.circular(16),
-                          child: NeumorphicCard(
-                            child: ListTile(
-                              leading: const CircleAvatar(
-                                backgroundColor: AppTheme.accentGreen,
-                                child: Icon(Icons.person, color: Colors.white),
-                              ),
-                              title: Text(
-                                doctorName,
-                                style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen),
-                              ),
-                              subtitle: Text(DateFormat('MMM dd, yyyy').format(appt.preferredDate)),
-                              trailing: Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: appt.status.toUpperCase() == 'COMPLETED' 
-                                      ? AppTheme.accentGreen.withValues(alpha: 0.2) 
-                                      : AppTheme.pricePink.withValues(alpha: 0.2),
-                                  borderRadius: BorderRadius.circular(12),
-                                ),
-                                child: Text(
-                                  appt.status.toUpperCase(),
-                                  style: TextStyle(
-                                    color: appt.status.toUpperCase() == 'COMPLETED' ? AppTheme.primaryGreen : AppTheme.pricePink,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
+                  return LayoutBuilder(
+                    builder: (context, constraints) {
+                      final isCompact = constraints.maxWidth < 500;
+
+                      return ListView.separated(
+                        itemCount: appts.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 16),
+                        itemBuilder: (context, index) {
+                          final appt = appts[index];
+                          final doctor = doctorsList
+                              .where((d) => d.id == appt.doctorId)
+                              .firstOrNull;
+                          final doctorName =
+                              doctor != null ? doctor.name : 'Unknown Doctor';
+                          final isCompleted =
+                              appt.status.toUpperCase() == 'COMPLETED';
+
+                          final statusBadge = Container(
+                            padding: EdgeInsets.symmetric(
+                              horizontal: isCompact ? 10 : 12,
+                              vertical: isCompact ? 4 : 6,
+                            ),
+                            decoration: BoxDecoration(
+                              color: isCompleted
+                                  ? AppTheme.accentGreen.withValues(alpha: 0.2)
+                                  : AppTheme.pricePink.withValues(alpha: 0.2),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              appt.status.toUpperCase(),
+                              style: TextStyle(
+                                fontSize: isCompact ? 11 : 12,
+                                color: isCompleted
+                                    ? AppTheme.primaryGreen
+                                    : AppTheme.pricePink,
+                                fontWeight: FontWeight.bold,
                               ),
                             ),
-                          ),
-                        ),
+                          );
+
+                          return NeumorphicCard(
+                            padding: isCompact ? 12 : 16,
+                            onTap: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => AppointmentDetailsDialog(
+                                  appt: appt,
+                                  doctors: doctorsList,
+                                ),
+                              );
+                            },
+                            child: Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
+                              children: [
+                                CircleAvatar(
+                                  radius: isCompact ? 20 : 22,
+                                  backgroundColor: AppTheme.accentGreen,
+                                  child: Icon(
+                                    Icons.person,
+                                    color: Colors.white,
+                                    size: isCompact ? 20 : 24,
+                                  ),
+                                ),
+                                SizedBox(width: isCompact ? 12 : 16),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        doctorName,
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: isCompact ? 15 : 16,
+                                          color: AppTheme.primaryGreen,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 4),
+                                      Text(
+                                        DateFormat('MMM dd, yyyy')
+                                            .format(appt.preferredDate),
+                                        style: TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: isCompact ? 12 : 13,
+                                        ),
+                                      ),
+                                      if (isCompact) ...[
+                                        const SizedBox(height: 8),
+                                        statusBadge,
+                                      ],
+                                    ],
+                                  ),
+                                ),
+                                if (!isCompact) ...[
+                                  const SizedBox(width: 12),
+                                  statusBadge,
+                                ],
+                              ],
+                            ),
+                          );
+                        },
                       );
                     },
                   );
