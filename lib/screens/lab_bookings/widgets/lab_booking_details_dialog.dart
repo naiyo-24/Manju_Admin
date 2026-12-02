@@ -63,50 +63,81 @@ class _LabBookingDetailsDialogState extends ConsumerState<LabBookingDetailsDialo
     return Dialog(
       backgroundColor: AppTheme.backgroundColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 750),
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final isCompact = constraints.maxWidth < 420;
+
+          const statusOptions = [
+            'PENDING_CONFIRMATION',
+            'AGENT_ASSIGNED',
+            'REPORT_READY',
+            'CANCELLED',
+          ];
+
+          final statusDropdown = CustomDropdown<String>(
+            value: statusOptions.contains(selectedStatus) ? selectedStatus : null,
+            hint: '--Select Status--',
+            items: statusOptions
+                .map(
+                  (s) => DropdownMenuItem(
+                    value: s,
+                    child: Text(
+                      s.replaceAll('_', ' '),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                )
+                .toList(),
+            onChanged: (val) {
+              if (val != null) {
+                setState(() {
+                  selectedStatus = val;
+                });
+                ref.read(labBookingProvider.notifier).updateLabBooking(
+                      widget.booking.copyWith(status: val),
+                    );
+              }
+            },
+          );
+
+          return Container(
+            constraints: const BoxConstraints(maxWidth: 500, maxHeight: 750),
+            padding: EdgeInsets.all(isCompact ? 16 : 32),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Expanded(
-                  child: Text(
-                    'Lab Booking Details', 
-                    style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen),
-                    overflow: TextOverflow.ellipsis,
+                if (isCompact) ...[
+                  const Text(
+                    'Lab Booking Details',
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.w900,
+                      color: AppTheme.primaryGreen,
+                    ),
                   ),
-                ),
-                Expanded(
-                  child: CustomDropdown<String>(
-                    value: selectedStatus,
-                    hint: '--Select Status--',
-                    items: ['PENDING_CONFIRMATION', 'AGENT_ASSIGNED', 'REPORT_READY']
-                        .map((s) => DropdownMenuItem(
-                              value: s,
-                              child: Text(
-                                s.replaceAll('_', ' '),
-                              ),
-                            ))
-                        .toList(),
-                    onChanged: (val) {
-                      if (val != null) {
-                        setState(() {
-                          selectedStatus = val;
-                        });
-                        ref.read(labBookingProvider.notifier).updateLabBooking(
-                              widget.booking.copyWith(status: val),
-                            );
-                      }
-                    },
+                  const SizedBox(height: 12),
+                  statusDropdown,
+                ] else
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      const Expanded(
+                        child: Text(
+                          'Lab Booking Details',
+                          style: TextStyle(
+                            fontSize: 24,
+                            fontWeight: FontWeight.w900,
+                            color: AppTheme.primaryGreen,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(child: statusDropdown),
+                    ],
                   ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 24),
+                const SizedBox(height: 20),
             
             Expanded(
               child: ListView(
@@ -292,6 +323,8 @@ class _LabBookingDetailsDialogState extends ConsumerState<LabBookingDetailsDialo
             ),
           ],
         ),
+      );
+        },
       ),
     );
   }

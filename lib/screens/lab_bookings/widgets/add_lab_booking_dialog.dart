@@ -149,10 +149,13 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                         child: Row(
                           children: [
                             const Icon(Icons.calendar_today, color: AppTheme.accentGreen),
-                            const SizedBox(width: 16),
-                            Text(
-                              'Preferred Date: ${DateFormat('MMM dd, yyyy').format(selectedDate)}',
-                              style: const TextStyle(fontSize: 16),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                'Preferred Date: ${DateFormat('MMM dd, yyyy').format(selectedDate)}',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontSize: 15),
+                              ),
                             ),
                           ],
                         ),
@@ -192,7 +195,10 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                                 hint: '--Select Test--',
                                 items: tests.map((t) => DropdownMenuItem(
                                   value: t.id,
-                                  child: Text('${t.title} (₹${t.price})'),
+                                  child: Text(
+                                    '${t.title} (₹${t.price})',
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
                                 )).toList(),
                                 onChanged: (val) {
                                   setState(() => _selectedTestId = val);
@@ -261,27 +267,27 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
               const SizedBox(height: 24),
               
               // Action Buttons
-              Row(
-                children: [
-                  Expanded(
-                    child: OutlinedButton(
+              Align(
+                alignment: Alignment.centerRight,
+                child: Wrap(
+                  alignment: WrapAlignment.end,
+                  spacing: 12,
+                  runSpacing: 8,
+                  children: [
+                    OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.primaryGreen,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                       onPressed: () => Navigator.pop(context),
                       child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    flex: 2,
-                    child: ElevatedButton(
+                    ElevatedButton(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: AppTheme.primaryGreen,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(vertical: 16),
+                        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
                       onPressed: _isSubmitting ? null : () async {
@@ -342,8 +348,8 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                           : const Text('Create Lab Booking', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ],
           ),
