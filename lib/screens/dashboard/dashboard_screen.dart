@@ -8,6 +8,7 @@ import '../../providers/doctor_provider.dart';
 import '../../providers/lab_booking_provider.dart';
 import '../../providers/appointment_provider.dart';
 import '../../widgets/neumorphic_loader.dart';
+import '../../providers/auth_provider.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -27,23 +28,38 @@ class DashboardScreen extends ConsumerWidget {
     final isLoading = doctorsAsync.isLoading || labBookingsAsync.isLoading || appointmentsAsync.isLoading;
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-      appBar: AppBar(
-        title: Row(
-          children: [
-            Image.asset(
-              'assets/manju.png',
-              height: 48,
-              errorBuilder: (context, error, stackTrace) => const Icon(Icons.local_pharmacy),
-            ),
-            const SizedBox(width: 12),
-            const Text('Manju Medical Stores & Digital Clinic'),
-          ],
-        ),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.primaryGreen,
-
-      ),
+         appBar: AppBar(
+     title: Row(
+       children: [
+         Image.asset(
+           'assets/manju.png',
+           height: 48,
+           errorBuilder: (context, error, stackTrace) =>
+               const Icon(Icons.local_pharmacy),
+         ),
+         const SizedBox(width: 12),
+         const Expanded(
+           child: Text(
+             'Manju Medical Stores & Digital Clinic',
+             overflow: TextOverflow.ellipsis,
+           ),
+         ),
+       ],
+     ),
+     backgroundColor: Colors.transparent,
+     elevation: 0,
+     foregroundColor: AppTheme.primaryGreen,
+     actions: [
+       if (MediaQuery.of(context).size.width < 800)
+         IconButton(
+           icon: const Icon(Icons.logout, color: AppTheme.pricePink),
+           tooltip: 'Logout',
+           onPressed: () {
+             ref.read(authProvider.notifier).logout();
+           },
+         ),
+     ],
+   ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: AppTheme.defaultScreenPadding,

@@ -16,6 +16,111 @@ class DashboardShell extends ConsumerWidget {
       initialLocation: index == navigationShell.currentIndex,
     );
   }
+    Widget _buildMobileNavBar() {
+    final currentIndex = navigationShell.currentIndex;
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundColor,
+        boxShadow: [
+          BoxShadow(
+            color: AppTheme.shadowDark.withValues(alpha: 0.4),
+            offset: const Offset(0, -2),
+            blurRadius: 8,
+          ),
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 62,
+          child: Row(
+            children: [
+              _buildMobileNavItem(
+                icon: Icons.dashboard,
+                label: 'Overview',
+                isSelected: currentIndex == 0,
+                onTap: () => _goBranch(0),
+              ),
+              _buildMobileNavItem(
+                icon: Icons.health_and_safety,
+                label: 'Doctors',
+                isSelected: currentIndex == 1,
+                onTap: () => _goBranch(1),
+              ),
+              _buildMobileNavItem(
+                icon: Icons.event_available,
+                label: 'Appts',
+                isSelected: currentIndex == 2,
+                onTap: () => _goBranch(2),
+              ),
+              _buildMobileNavItem(
+                icon: Icons.science_outlined,
+                label: 'Labs',
+                isSelected: currentIndex == 3,
+                onTap: () => _goBranch(3),
+              ),
+              _buildMobileNavItem(
+                icon: Icons.biotech,
+                label: 'Tests',
+                isSelected: currentIndex == 4,
+                onTap: () => _goBranch(4),
+              ),
+              _buildMobileNavItem(
+                icon: Icons.format_quote,
+                label: 'Reviews',
+                isSelected: currentIndex == 5,
+                onTap: () => _goBranch(5),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildMobileNavItem({
+    required IconData icon,
+    required String label,
+    required bool isSelected,
+    required VoidCallback onTap,
+  }) {
+    final color = isSelected ? AppTheme.primaryGreen : AppTheme.textSecondary;
+
+    return Expanded(
+      child: InkWell(
+        onTap: onTap,
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: isSelected
+                    ? AppTheme.primaryGreen.withValues(alpha: 0.12)
+                    : Colors.transparent,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, size: 20, color: color),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 9.5,
+                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                color: color,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 
   Future<void> _showExitDialog(BuildContext context) async {
     final shouldPop = await showDialog<bool>(
@@ -130,39 +235,10 @@ class DashboardShell extends ConsumerWidget {
           ],
         ),
       );
-    } else {
+        } else {
       scaffoldContent = Scaffold(
         body: navigationShell,
-        bottomNavigationBar: NavigationBar(
-          selectedIndex: navigationShell.currentIndex,
-          onDestinationSelected: _goBranch,
-          destinations: const [
-            NavigationDestination(
-              icon: Icon(Icons.dashboard),
-              label: 'Overview',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.health_and_safety),
-              label: 'Doctors',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.event_available),
-              label: 'Appointments',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.science_outlined),
-              label: 'Lab Bookings',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.biotech),
-              label: 'Lab Tests',
-            ),
-            NavigationDestination(
-              icon: Icon(Icons.format_quote),
-              label: 'Testimonials',
-            ),
-          ],
-        ),
+        bottomNavigationBar: _buildMobileNavBar(),
       );
     }
 
