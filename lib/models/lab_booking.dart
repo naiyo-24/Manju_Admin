@@ -60,23 +60,30 @@ class LabBooking {
   }
 
   factory LabBooking.fromJson(Map<String, dynamic> json) {
+    final rawItems = (json['bookedItems'] ?? json['booked_items']) as List<dynamic>?;
+    final rawFormDetails = json['formDetails'] ?? json['form_details'];
+    final rawPreferredDate = (json['preferredDate'] ?? json['preferred_date']) as String?;
+    final rawCreatedAt = (json['createdAt'] ?? json['created_at']) as String?;
+
     return LabBooking(
-      id: json['id'] as String? ?? '',
-      userId: json['userId'] as String? ?? '',
-      paymentMethod: json['paymentMethod'] as String? ?? 'COD',
-      bookedItems: (json['bookedItems'] as List<dynamic>?)
+      id: json['id']?.toString() ?? '',
+      userId: (json['userId'] ?? json['user_id'])?.toString() ?? '',
+      paymentMethod: (json['paymentMethod'] ?? json['payment_method']) as String? ?? 'COD',
+      bookedItems: rawItems
               ?.map((item) => Map<String, dynamic>.from(item as Map))
               .toList() ??
           [],
       status: json['status'] as String? ?? 'PENDING_CONFIRMATION',
-      totalAmount: (json['totalAmount'] as num?)?.toDouble() ?? 0.0,
-      preferredDate: json['preferredDate'] != null 
-          ? DateTime.parse(json['preferredDate'] as String)
+      totalAmount: ((json['totalAmount'] ?? json['total_amount']) as num?)?.toDouble() ?? 0.0,
+      preferredDate: rawPreferredDate != null
+          ? DateTime.parse(rawPreferredDate)
           : DateTime.now(),
-      formDetails: json['formDetails'] != null ? Map<String, dynamic>.from(json['formDetails'] as Map) : null,
-      reportUrl: json['reportUrl'] as String?,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
+      formDetails: rawFormDetails != null
+          ? Map<String, dynamic>.from(rawFormDetails as Map)
+          : null,
+      reportUrl: (json['reportUrl'] ?? json['report_url']) as String?,
+      createdAt: rawCreatedAt != null
+          ? DateTime.parse(rawCreatedAt)
           : DateTime.now(),
     );
   }

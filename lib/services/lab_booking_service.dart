@@ -104,14 +104,53 @@ class LabBookingService {
     }
   }
 
-  Future<String> createGuestUser(String name, String phone) async {
+    Future<String> createGuestUser(String name, String phone) async {
+    final trimmedPhone = phone.trim();
     try {
+      // 1. Search for an existing customer by phone
+      final searchResponse = await _dio.get(
+        '/api/users',
+        queryParameters: {'search': trimmedPhone},
+      );
+
+            final dynamic rawData = searchResponse.data;
+      final List<dynamic> users = rawData is List
+          ? rawData
+          : rawData is Map<String, dynamic>
+              ? (rawData['items'] ??
+                      rawData['users'] ??
+                      rawData['data'] ??
+                      rawData['results'] ??
+                      const []) as List<dynamic>
+              : const [];
+
+      final inputDigits = trimmedPhone.replaceAll(RegExp(r'\D'), '');
+
+      for (final item in users) {
+        if (item is Map<String, dynamic> && item['id'] != null) {
+          final itemPhone = item['phone']?.toString().trim() ?? '';
+          final itemDigits = itemPhone.replaceAll(RegExp(r'\D'), '');
+
+          final isExactMatch = itemPhone == trimmedPhone;
+          final isTenDigitMatch = inputDigits.length >= 10 &&
+              itemDigits.length >= 10 &&
+              itemDigits.endsWith(
+                inputDigits.substring(inputDigits.length - 10),
+              );
+
+          if (isExactMatch || isTenDigitMatch) {
+            return item['id'].toString();
+          }
+        }
+      }
+
+      // 2. No existing customer found — create a new one
       final response = await _dio.post(
         '/api/users/create',
         data: {
           'role': 'USER',
           'name': name.isEmpty ? 'Walk-in Patient' : name,
-          'phone': phone,
+          'phone': trimmedPhone,
         },
       );
       return response.data['id'] as String;
