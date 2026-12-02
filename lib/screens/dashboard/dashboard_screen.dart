@@ -8,7 +8,7 @@ import '../../providers/doctor_provider.dart';
 import '../../providers/lab_booking_provider.dart';
 import '../../providers/appointment_provider.dart';
 import '../../widgets/neumorphic_loader.dart';
-import '../../providers/auth_provider.dart';
+import '../../widgets/logout_dialog.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -54,9 +54,7 @@ class DashboardScreen extends ConsumerWidget {
          IconButton(
            icon: const Icon(Icons.logout, color: AppTheme.pricePink),
            tooltip: 'Logout',
-           onPressed: () {
-             ref.read(authProvider.notifier).logout();
-           },
+           onPressed: () => showLogoutConfirmationDialog(context, ref),
          ),
      ],
    ),

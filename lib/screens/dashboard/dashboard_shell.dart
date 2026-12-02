@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../providers/auth_provider.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/logout_dialog.dart';
 
 class DashboardShell extends ConsumerWidget {
   final StatefulNavigationShell navigationShell;
@@ -222,9 +222,7 @@ class DashboardShell extends ConsumerWidget {
                     child: IconButton(
                       icon: const Icon(Icons.logout, color: AppTheme.pricePink),
                       tooltip: 'Logout',
-                      onPressed: () {
-                        ref.read(authProvider.notifier).logout();
-                      },
+                      onPressed: () => showLogoutConfirmationDialog(context, ref),
                     ),
                   ),
                 ],
