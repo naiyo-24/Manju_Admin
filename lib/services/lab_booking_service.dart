@@ -78,13 +78,7 @@ class LabBookingService {
   }
 
   Future<void> cancelLabBooking(String id) async {
-    try {
-      await _dio.patch(
-        '/api/lab-bookings/$id/cancel',
-      );
-    } catch (e) {
-      throw Exception(ApiClient().handleError(e));
-    }
+    await updateLabBookingStatus(id, 'CANCELLED');
   }
   
   Future<String> uploadLabReport(String id, Uint8List fileBytes, String fileName) async {

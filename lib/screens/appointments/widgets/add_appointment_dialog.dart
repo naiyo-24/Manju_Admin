@@ -127,7 +127,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                   data: (doctors) {
                     return doctors.map((doc) => DropdownMenuItem(
                       value: doc.id,
-                      child: Text('Dr. ${doc.name} - ${doc.specialtyKey}'),
+                      child: Text('${doc.name} - ${doc.specialtyKey}'),
                     )).toList();
                   },
                   orElse: () => [],
@@ -314,17 +314,21 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                       }
                       
                       final isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(inputUserId);
-                      final isPhone = RegExp(r'^\d{10}$').hasMatch(inputUserId);
+                      final normalizedPhone = inputUserId.replaceAll(RegExp(r'[\s-]'), '');
+                      final isPhone = RegExp(r'^(\+91|0)?\d{10}$').hasMatch(normalizedPhone);
                       if (!isUuid && !isPhone) {
                         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Please enter a valid UUID or a 10-digit phone number.')));
                         return;
                       }
+                      final resolvedInput = isUuid
+                          ? inputUserId
+                          : normalizedPhone.substring(normalizedPhone.length - 10);
                       
                       setState(() => _isLoading = true);
                       try {
                         final newAppt = Appointment(
                           id: '',
-                          userId: inputUserId,
+                          userId: resolvedInput,
                           doctorId: selectedDoctorId ?? 'unknown_doctor',
                           preferredDate: selectedDate ?? DateTime.now(),
                           status: selectedStatus,

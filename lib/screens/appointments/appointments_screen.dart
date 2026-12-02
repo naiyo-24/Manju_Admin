@@ -103,7 +103,7 @@ class AppointmentsScreen extends ConsumerWidget {
                       final appt = appts[index];
                       // Find doctor info
                       final doctor = doctorsList.where((d) => d.id == appt.doctorId).firstOrNull;
-                      final doctorName = doctor != null ? 'Dr. ${doctor.name}' : 'Unknown Doctor';
+                      final doctorName = doctor != null ? doctor.name : 'Unknown Doctor';
                       
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 16.0),

@@ -301,19 +301,23 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                         }
                         
                         final isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(inputUserId);
-                        final isPhone = RegExp(r'^\d{10}$').hasMatch(inputUserId);
+                        final normalizedPhone = inputUserId.replaceAll(RegExp(r'[\s-]'), '');
+                        final isPhone = RegExp(r'^(\+91|0)?\d{10}$').hasMatch(normalizedPhone);
                         if (!isUuid && !isPhone) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(content: Text('Please enter a valid UUID or a 10-digit phone number.')),
                           );
                           return;
                         }
+                        final resolvedInput = isUuid
+                            ? inputUserId
+                            : normalizedPhone.substring(normalizedPhone.length - 10);
 
                         setState(() => _isSubmitting = true);
                         try {
                           final booking = LabBooking(
                             id: '', // generated in notifier
-                            userId: userIdController.text.trim(),
+                            userId: resolvedInput,
                             paymentMethod: 'COD',
                             bookedItems: cartItems,
                             status: selectedStatus,

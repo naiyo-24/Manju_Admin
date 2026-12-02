@@ -73,7 +73,7 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
             const Text('Appointment Details', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen)),
             const SizedBox(height: 24),
             
-            _buildInfoRow(Icons.person, 'Doctor', doctor != null ? 'Dr. ${doctor.name}' : 'Not Specified'),
+            _buildInfoRow(Icons.person, 'Doctor', doctor != null ? doctor.name : 'Not Specified'),
             const SizedBox(height: 16),
             _buildInfoRow(Icons.calendar_today, 'Date', DateFormat('MMM dd, yyyy').format(widget.appt.preferredDate)),
             const SizedBox(height: 16),
