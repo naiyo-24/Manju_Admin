@@ -80,6 +80,14 @@ class LabBookingService {
   Future<void> cancelLabBooking(String id) async {
     await updateLabBookingStatus(id, 'CANCELLED');
   }
+
+  Future<void> deleteLabBooking(String id) async {
+    try {
+      await _dio.delete('/api/admin/lab-bookings/$id');
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
   
   Future<String> uploadLabReport(String id, Uint8List fileBytes, String fileName) async {
     try {

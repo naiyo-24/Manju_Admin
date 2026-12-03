@@ -52,14 +52,9 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
 
   Future<void> deleteLabBooking(String id) async {
     try {
-      await _service.cancelLabBooking(id);
+      await _service.deleteLabBooking(id);
       if (state.hasValue) {
-        final updatedList = state.value!.map((b) {
-          if (b.id == id) {
-            return b.copyWith(status: 'CANCELLED');
-          }
-          return b;
-        }).toList();
+        final updatedList = state.value!.where((b) => b.id != id).toList();
         state = AsyncValue.data(updatedList);
       }
     } catch (e) {
