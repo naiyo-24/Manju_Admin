@@ -145,34 +145,93 @@ class DashboardScreen extends ConsumerWidget {
                       
                       return Padding(
                         padding: const EdgeInsets.only(bottom: 16.0),
-                        child: NeumorphicCard(
-                          padding: 12,
-                          child: ListTile(
-                            leading: Container(
-                              padding: const EdgeInsets.all(12),
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  colors: [iconColor.withValues(alpha: 0.2), iconColor.withValues(alpha: 0.05)],
-                                  begin: Alignment.topLeft,
-                                  end: Alignment.bottomRight,
-                                ),
-                                shape: BoxShape.circle,
-                                border: Border.all(color: iconColor.withValues(alpha: 0.2), width: 1),
+                        child: LayoutBuilder(
+                          builder: (context, constraints) {
+                            final isCompact = constraints.maxWidth < 500;
+                            final timeLabel = Text(
+                              'Just now',
+                              style: TextStyle(
+                                fontSize: isCompact ? 11 : 12,
+                                color: AppTheme.accentGreen,
+                                fontWeight: FontWeight.bold,
                               ),
-                              child: Icon(activity['icon'] as IconData, color: iconColor),
-                            ),
-                            title: Text(activity['title'] as String, style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
-                            subtitle: Padding(
-                              padding: const EdgeInsets.only(top: 4.0),
-                              child: Text(activity['subtitle'] as String, style: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.8), fontSize: 13)),
-                            ),
-                            trailing: const Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Text('Just now', style: TextStyle(fontSize: 12, color: AppTheme.accentGreen, fontWeight: FontWeight.bold)),
-                              ],
-                            ),
-                          ),
+                            );
+
+                            return NeumorphicCard(
+                              padding: isCompact ? 12 : 16,
+                              child: Row(
+                                crossAxisAlignment: CrossAxisAlignment.center,
+                                children: [
+                                  Container(
+                                    padding: EdgeInsets.all(isCompact ? 10 : 12),
+                                    decoration: BoxDecoration(
+                                      gradient: LinearGradient(
+                                        colors: [
+                                          iconColor.withValues(alpha: 0.2),
+                                          iconColor.withValues(alpha: 0.05),
+                                        ],
+                                        begin: Alignment.topLeft,
+                                        end: Alignment.bottomRight,
+                                      ),
+                                      shape: BoxShape.circle,
+                                      border: Border.all(
+                                        color: iconColor.withValues(alpha: 0.2),
+                                        width: 1,
+                                      ),
+                                    ),
+                                    child: Icon(
+                                      activity['icon'] as IconData,
+                                      color: iconColor,
+                                      size: isCompact ? 20 : 24,
+                                    ),
+                                  ),
+                                  SizedBox(width: isCompact ? 12 : 16),
+                                  Expanded(
+                                    child: Column(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        Row(
+                                          children: [
+                                            Expanded(
+                                              child: Text(
+                                                activity['title'] as String,
+                                                maxLines: 1,
+                                                overflow: TextOverflow.ellipsis,
+                                                style: TextStyle(
+                                                  fontWeight: FontWeight.bold,
+                                                  fontSize: isCompact ? 14 : 15,
+                                                ),
+                                              ),
+                                            ),
+                                            if (isCompact) ...[
+                                              const SizedBox(width: 8),
+                                              timeLabel,
+                                            ],
+                                          ],
+                                        ),
+                                        const SizedBox(height: 4),
+                                        Text(
+                                          activity['subtitle'] as String,
+                                          maxLines: 2,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: TextStyle(
+                                            color: AppTheme.textSecondary
+                                                .withValues(alpha: 0.8),
+                                            fontSize: isCompact ? 12 : 13,
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ),
+                                  if (!isCompact) ...[
+                                    const SizedBox(width: 12),
+                                    timeLabel,
+                                  ],
+                                ],
+                              ),
+                            );
+                          },
                         ),
                       );
                     },
