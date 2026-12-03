@@ -8,6 +8,7 @@ import '../../themes/app_theme.dart';
 import '../../models/lab_test.dart';
 import '../../providers/lab_test_provider.dart';
 import 'widgets/add_lab_test_dialog.dart';
+import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
 
 class LabTestsScreen extends ConsumerWidget {
@@ -303,15 +304,9 @@ class LabTestsScreen extends ConsumerWidget {
                       ],
                     );
 
-                    return Card(
-                      elevation: 4,
-                      shadowColor: AppTheme.shadowInsetDark,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      child: Padding(
-                        padding: EdgeInsets.all(isCompact ? 12 : 16),
-                        child: Column(
+                    return NeumorphicCard(
+                      padding: isCompact ? 12 : 16,
+                      child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Row(
@@ -396,7 +391,6 @@ class LabTestsScreen extends ConsumerWidget {
                             ],
                           ],
                         ),
-                      ),
                     );
                   },
                 );
