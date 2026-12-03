@@ -4,6 +4,7 @@ import '../../models/testimonial.dart';
 import '../../providers/testimonial_provider.dart';
 import '../../services/api_client.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
@@ -68,11 +69,9 @@ class TestimonialsScreen extends ConsumerWidget {
     final testimonialsAsync = ref.watch(testimonialProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Testimonials Management'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.primaryGreen,
+      appBar: AdminAppBar(
+        title: 'Testimonials',
+        icon: Icons.format_quote,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
@@ -80,7 +79,6 @@ class TestimonialsScreen extends ConsumerWidget {
             onPressed: () =>
                 ref.read(testimonialProvider.notifier).loadTestimonials(),
           ),
-          const SizedBox(width: 8),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

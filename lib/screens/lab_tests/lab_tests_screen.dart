@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:csv/csv.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/admin_app_bar.dart';
 import '../../models/lab_test.dart';
 import '../../providers/lab_test_provider.dart';
 import 'widgets/add_lab_test_dialog.dart';
@@ -144,11 +145,9 @@ class LabTestsScreen extends ConsumerWidget {
     final labTestsAsync = ref.watch(labTestProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lab Tests Catalog'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.primaryGreen,
+      appBar: AdminAppBar(
+        title: 'Lab Tests',
+        icon: Icons.biotech,
         actions: [
           IconButton(
             icon: const Icon(Icons.file_download),
@@ -194,7 +193,6 @@ class LabTestsScreen extends ConsumerWidget {
               }
             },
           ),
-          const SizedBox(width: 8),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

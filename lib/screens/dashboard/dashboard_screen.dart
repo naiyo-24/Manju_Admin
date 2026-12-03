@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../providers/doctor_provider.dart';
@@ -28,36 +29,23 @@ class DashboardScreen extends ConsumerWidget {
     final isLoading = doctorsAsync.isLoading || labBookingsAsync.isLoading || appointmentsAsync.isLoading;
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
-         appBar: AppBar(
-     title: Row(
-       children: [
-         Image.asset(
-           'assets/manju.png',
-           height: 48,
-           errorBuilder: (context, error, stackTrace) =>
-               const Icon(Icons.local_pharmacy),
-         ),
-         const SizedBox(width: 12),
-         const Expanded(
-           child: Text(
-             'Manju Medical Stores & Digital Clinic',
-             overflow: TextOverflow.ellipsis,
-           ),
-         ),
-       ],
-     ),
-     backgroundColor: Colors.transparent,
-     elevation: 0,
-     foregroundColor: AppTheme.primaryGreen,
-     actions: [
-       if (MediaQuery.of(context).size.width < 800)
-         IconButton(
-           icon: const Icon(Icons.logout, color: AppTheme.pricePink),
-           tooltip: 'Logout',
-           onPressed: () => showLogoutConfirmationDialog(context, ref),
-         ),
-     ],
-   ),
+      appBar: AdminAppBar(
+        title: 'Manju Medical Stores & Digital Clinic',
+        leadingWidget: Image.asset(
+          'assets/manju.png',
+          height: 40,
+          errorBuilder: (context, error, stackTrace) =>
+              const Icon(Icons.local_pharmacy),
+        ),
+        actions: [
+          if (MediaQuery.of(context).size.width < 800)
+            IconButton(
+              icon: const Icon(Icons.logout, color: AppTheme.pricePink),
+              tooltip: 'Logout',
+              onPressed: () => showLogoutConfirmationDialog(context, ref),
+            ),
+        ],
+      ),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: AppTheme.defaultScreenPadding,

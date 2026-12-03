@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/api_client.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
@@ -23,11 +24,9 @@ class DoctorBookingsScreen extends ConsumerWidget {
     final appointmentsAsync = ref.watch(appointmentProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Doctor Management'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.primaryGreen,
+      appBar: AdminAppBar(
+        title: 'Doctors',
+        icon: Icons.health_and_safety,
         actions: [
           IconButton(
             icon: const Icon(Icons.file_download),
@@ -73,7 +72,6 @@ class DoctorBookingsScreen extends ConsumerWidget {
               }
             },
           ),
-          const SizedBox(width: 8),
         ],
       ),
       floatingActionButton: FloatingActionButton.extended(

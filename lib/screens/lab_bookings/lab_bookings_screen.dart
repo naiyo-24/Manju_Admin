@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../providers/lab_booking_provider.dart';
@@ -17,11 +18,9 @@ class LabBookingsScreen extends ConsumerWidget {
     final labBookingsAsync = ref.watch(labBookingProvider);
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Lab Bookings'),
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        foregroundColor: AppTheme.primaryGreen,
+      appBar: const AdminAppBar(
+        title: 'Lab Bookings',
+        icon: Icons.science_outlined,
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppTheme.primaryGreen,
