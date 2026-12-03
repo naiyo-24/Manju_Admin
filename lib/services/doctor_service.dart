@@ -56,7 +56,7 @@ class DoctorService {
 
   Future<void> updateDoctor(Doctor doctor) async {
     try {
-      await _dio.put(
+      await _dio.patch(
         '/api/admin/doctors/${doctor.id}',
         data: doctor.toJson(),
       );
