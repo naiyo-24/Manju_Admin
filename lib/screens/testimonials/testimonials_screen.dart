@@ -161,7 +161,7 @@ class TestimonialsScreen extends ConsumerWidget {
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
-                        padding: const EdgeInsets.only(bottom: 88),
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
                         itemCount: testimonials.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {

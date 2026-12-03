@@ -203,11 +203,11 @@ class LabTestsScreen extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('Add New...'),
       ),
-      body: Padding(
-        padding: AppTheme.defaultScreenPadding,
-        child: Column(
-          children: [
-            Row(
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+            child: Row(
               children: [
                 Expanded(
                   child: AdminStatCard(
@@ -240,9 +240,9 @@ class LabTestsScreen extends ConsumerWidget {
                 ),
               ],
             ),
-            const SizedBox(height: 24),
-            Expanded(
-              child: labTestsAsync.when(
+          ),
+          Expanded(
+            child: labTestsAsync.when(
           loading: () => const NeumorphicLoader(),
           error: (error, stack) => Center(child: Text('Error: $error')),
           data: (tests) {
@@ -267,7 +267,7 @@ class LabTestsScreen extends ConsumerWidget {
                   physics: const BouncingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
-                  padding: const EdgeInsets.only(bottom: 88),
+                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
                   itemCount: tests.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 16),
                   itemBuilder: (context, index) {
@@ -438,9 +438,8 @@ class LabTestsScreen extends ConsumerWidget {
             );
           },
         ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }

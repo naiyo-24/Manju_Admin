@@ -148,7 +148,7 @@ class DoctorBookingsScreen extends ConsumerWidget {
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
-                        padding: const EdgeInsets.only(bottom: 88),
+                        padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
                         itemCount: doctors.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 16),
                         itemBuilder: (context, index) {
