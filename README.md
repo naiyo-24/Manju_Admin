@@ -1,74 +1,88 @@
 # Manju Medical Admin Panel
 
-The **Manju Medical Admin Panel** is a Flutter-based internal dashboard designed for managing clinic operations, including doctors, patient appointments, and laboratory bookings. 
+The **Manju Medical Admin Panel** is a Flutter-based administrative dashboard for managing clinic and pharmacy operations—including doctors, patient appointments, laboratory tests/packages, lab bookings, and customer testimonials.
 
-It acts as the central administrative interface, integrating directly with the Manju Medicine backend (FastAPI & GraphQL).
+It integrates directly with the Manju Medicine backend (**FastAPI + GraphQL**) with strict multi-tenant and user-level JWT session isolation.
 
 ## 🚀 Features
-- **Dashboard Overview**: Real-time summary of active doctors, pending appointments, and pending lab bookings.
-- **Doctor Management**: View, add, and manage doctor profiles including specialty, experience, and consultation fees.
-- **Appointment Management**: Track and update patient appointments. Includes a seamless "Walk-in Guest" flow that automatically provisions a patient account if they aren't registered.
-- **Lab Test Catalog**: Manage the list of available laboratory tests and packages.
-- **Lab Bookings**: Process and track patient laboratory bookings, manage status updates (e.g. Agent Assigned), and upload finalised PDF Lab Reports securely.
-- **Dynamic Loading States**: Shimmer effect loading screens (`NeumorphicLoader`) for initial data fetches and button-level spinners (`CircularProgressIndicator`) for asynchronous mutations (creating, updating, deleting records).
+- **Multi-Tenant Auth & Session Isolation**:
+  - Admin login (`POST /api/auth/admin-login`) with optional **Remember Me** support.
+  - Dynamic Bearer JWT attachment on all REST and GraphQL requests via `ApiClient`.
+  - Global `401 Unauthorized` handling across Dio and GraphQL `ErrorLink`.
+  - Complete session storage, GraphQL cache, and Riverpod provider reset on logout/login (with logout confirmation dialog).
+- **Dashboard Overview**: Real-time summary stats (`AdminStatCard`), responsive recent activity cards, and adaptive navigation (`NavigationRail` on desktop/web; symmetric bottom bar and top-right logout on mobile).
+- **Doctor Management**: View, add, edit (`PATCH`), delete, upload profile photos, and export CSV.
+- **Appointment Management**: Book, view, edit (`PATCH`), update status, and delete appointments. Reuses existing customer accounts by phone (`GET /api/users?search=<phone>`) before creating walk-in profiles.
+- **Lab Test Catalog**: Manage single tests and health packages (create, edit, delete, and export CSV) with responsive `NeumorphicCard`s.
+- **Lab Bookings**: Create, view, edit (`PATCH`), update status, upload PDF/image lab reports, permanently delete (`DELETE /api/admin/lab-bookings/{id}`), and reuse existing customer profiles by phone.
+- **Testimonials Management**: Create, edit (`PATCH`), toggle active visibility, upload author images, and delete customer testimonials.
+- **Responsive Neumorphic UI**: Shared `AdminAppBar`, `LayoutBuilder`-adapted cards and dialogs, `BouncingScrollPhysics`, and `NeumorphicLoader` shimmer placeholders.
 
 ## 📂 Project Structure
 
-The project utilizes a feature-first architectural pattern combined with **Riverpod** for robust state management.
+The project uses a feature-first layout with **Riverpod** (`AsyncNotifierProvider`) and **`go_router`**.
 
-```
+```text
 lib/
-├── main.dart                   # Application entry point
-├── routes/                     # Application routing (go_router)
+├── main.dart                     # Application entry point
+├── routes/                       # Application routing & auth redirect (go_router)
 │   └── app_router.dart
-├── themes/                     # Global theming and colors (Neumorphic design system)
+├── themes/                       # Global theming and colors (Neumorphic design system)
 │   └── app_theme.dart
-├── models/                     # Data models (Freezed / json_serializable)
+├── models/                       # Data models (REST + GraphQL JSON mapping)
 │   ├── appointment.dart
 │   ├── doctor.dart
 │   ├── lab_booking.dart
-│   └── lab_test.dart
-├── providers/                  # Riverpod global dependency providers
+│   ├── lab_test.dart
+│   └── testimonial.dart
+├── providers/                    # Riverpod providers
 │   ├── appointment_provider.dart
 │   ├── auth_provider.dart
 │   ├── doctor_provider.dart
 │   ├── lab_booking_provider.dart
-│   └── lab_test_provider.dart
-├── notifiers/                  # State management logic and business rules
+│   ├── lab_test_provider.dart
+│   └── testimonial_provider.dart
+├── notifiers/                    # State management & business logic
 │   ├── appointment_notifier.dart
 │   ├── auth_notifier.dart
 │   ├── doctor_notifier.dart
 │   ├── lab_booking_notifier.dart
-│   └── lab_test_notifier.dart
-├── services/                   # Network & API integration layer (Dio + GraphQL)
-│   ├── api_client.dart         # Core HTTP/GraphQL client with Auth interceptors
+│   ├── lab_test_notifier.dart
+│   └── testimonial_notifier.dart
+├── services/                     # Network & API layer (Dio + GraphQL)
+│   ├── api_client.dart           # Singleton HTTP/GraphQL client with dynamic auth & 401 handling
 │   ├── appointment_service.dart
 │   ├── doctor_service.dart
 │   ├── lab_booking_service.dart
-│   └── lab_test_service.dart
-├── widgets/                    # Reusable, shared UI components
+│   ├── lab_test_service.dart
+│   └── testimonial_service.dart
+├── widgets/                      # Shared reusable UI components
+│   ├── admin_app_bar.dart
 │   ├── admin_stat_card.dart
 │   ├── custom_dropdown.dart
+│   ├── logout_dialog.dart
 │   ├── neumorphic_card.dart
-│   └── neumorphic_loader.dart  # Skeleton loading placeholders (Shimmer)
-└── screens/                    # Feature-based UI screens
-    ├── auth/                   # Admin Login Flow
-    ├── dashboard/              # Main Overview Dashboard
-    ├── doctors/                # Doctor Listing & Add/Edit Dialogs
-    ├── appointments/           # Appointment Listing & Status Management Dialogs
-    ├── lab_tests/              # Lab Test Catalog & Management
-    ├── lab_bookings/           # Lab Bookings & Report Uploading
-    └── medicines/              # Pharmacy/Medicine Inventory (Placeholder/Future)
+│   └── neumorphic_loader.dart
+└── screens/                      # Feature screens & dialogs
+    ├── auth/                     # Admin Login Screen
+    ├── dashboard/                # Overview Dashboard & Responsive Shell
+    ├── doctors/                  # Doctors List, Details & Add/Edit Dialogs
+    ├── appointments/             # Appointments List, Details & Add/Edit Dialogs
+    ├── lab_tests/                # Lab Tests/Packages Catalog & Dialogs
+    ├── lab_bookings/             # Lab Bookings, Report Upload & Add/Edit Dialogs
+    ├── testimonials/             # Testimonials Management & Form Dialog
+    └── medicines/                # Pharmacy/Medicine Inventory (Placeholder)
 ```
 
 ## 🛠️ Technology Stack
 - **Framework**: Flutter (Dart)
 - **State Management**: Riverpod (`flutter_riverpod`)
 - **Routing**: `go_router`
-- **Network Client**: `dio` (REST & GraphQL POST requests)
-- **Local Storage**: `shared_preferences` (Secure JWT Token storage)
-- **File Handling**: `file_picker` (Uploading Lab Reports & CSV Downloads)
-- **Animations & UX**: `shimmer` (Loading placeholders)
+- **Networking**: `dio`, `graphql_flutter`, `pretty_dio_logger`
+- **Local Storage**: `shared_preferences` (session tokens & metadata)
+- **Files & Media**: `file_picker`, `image_picker`, `csv`, `intl`
+- **UI & Animations**: `shimmer` (loading placeholders)
+- **Web Deployment**: Docker + Nginx (`Dockerfile`, `docker-compose.yml`, `nginx.conf`)
 
 ## 🔧 Getting Started
 
@@ -77,8 +91,8 @@ lib/
    ```bash
    flutter pub get
    ```
-3. **Configure Backend**: Ensure the Manju Medicine backend (FastAPI) is running. If running locally or on an emulator, make sure `ApiClient`'s `baseUrl` is correctly pointing to your local server (e.g. `http://localhost:8000` or `http://10.0.2.2:8000`).
+3. **Configure Backend**: Ensure the Manju Medicine FastAPI backend is running. In debug mode, [api_client.dart](lib/services/api_client.dart) targets `http://localhost:8000` (and the production backend URL in release mode).
 4. **Run the App**:
    ```bash
-   flutter run
+   flutter run -d chrome
    ```
