@@ -5,11 +5,10 @@ import '../models/testimonial.dart';
 import '../services/testimonial_service.dart';
 
 class TestimonialNotifier extends AsyncNotifier<List<Testimonial>> {
-  late final TestimonialService _service;
+  final TestimonialService _service = TestimonialService();
 
   @override
   Future<List<Testimonial>> build() async {
-    _service = TestimonialService();
     return _service.getTestimonials();
   }
 

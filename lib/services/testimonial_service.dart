@@ -4,7 +4,7 @@ import '../models/testimonial.dart';
 import 'api_client.dart';
 
 class TestimonialService {
-  final Dio _dio = ApiClient().dio;
+  Dio get _dio => ApiClient().dio;
 
   Future<List<Testimonial>> getTestimonials({
     int skip = 0,

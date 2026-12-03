@@ -4,7 +4,7 @@ import '../models/lab_booking.dart';
 import 'api_client.dart';
 
 class LabBookingService {
-  final Dio _dio = ApiClient().dio;
+  Dio get _dio => ApiClient().dio;
 
   Future<List<LabBooking>> getLabBookings({String? status}) async {
     const String query = '''

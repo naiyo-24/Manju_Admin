@@ -5,12 +5,10 @@ import '../models/lab_test.dart';
 import '../services/lab_test_service.dart';
 
 class LabTestNotifier extends AsyncNotifier<List<LabTest>> {
-  late final LabTestService _service;
-
+  final LabTestService _service = LabTestService();
 
   @override
   Future<List<LabTest>> build() async {
-    _service = LabTestService();
     return await _service.getLabTests();
   }
 

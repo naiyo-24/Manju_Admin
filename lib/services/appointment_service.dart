@@ -5,8 +5,8 @@ import '../models/appointment.dart';
 import 'api_client.dart';
 
 class AppointmentService {
-  final GraphQLClient _graphQLClient = ApiClient().graphQLClient;
-  final Dio _dio = ApiClient().dio;
+  GraphQLClient get _graphQLClient => ApiClient().graphQLClient;
+  Dio get _dio => ApiClient().dio;
 
   static const String _getAdminAppointmentsQuery = '''
     query GetAdminAppointments(\$status: String) {

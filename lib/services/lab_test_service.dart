@@ -4,8 +4,8 @@ import '../models/lab_test.dart';
 import 'api_client.dart';
 
 class LabTestService {
-  final GraphQLClient _graphQLClient = ApiClient().graphQLClient;
-  final Dio _dio = ApiClient().dio;
+  GraphQLClient get _graphQLClient => ApiClient().graphQLClient;
+  Dio get _dio => ApiClient().dio;
 
   // GraphQL Query
   static const String _getLabCatalogQuery = '''
