@@ -50,6 +50,21 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
     }
   }
 
+  Future<void> editLabBooking(LabBooking booking) async {
+    try {
+      final updated = await _service.updateLabBookingDetails(booking);
+      if (state.hasValue) {
+        final updatedList = state.value!.map((b) {
+          return b.id == booking.id ? updated : b;
+        }).toList();
+        state = AsyncValue.data(updatedList);
+      }
+    } catch (e) {
+      debugPrint('Error editing lab booking: $e');
+      rethrow;
+    }
+  }
+
   Future<void> deleteLabBooking(String id) async {
     try {
       await _service.deleteLabBooking(id);

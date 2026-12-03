@@ -77,6 +77,26 @@ class LabBookingService {
     }
   }
 
+  Future<LabBooking> updateLabBookingDetails(LabBooking booking) async {
+    try {
+      final response = await _dio.patch(
+        '/api/admin/lab-bookings/${booking.id}',
+        data: {
+          'status': booking.status,
+          'preferred_date': booking.preferredDate.toIso8601String().split('T')[0],
+          'item_ids': booking.bookedItems.map((i) => i['id']).toList(),
+          if (booking.formDetails != null) 'form_details': booking.formDetails,
+        },
+      );
+      if (response.data is Map<String, dynamic>) {
+        return LabBooking.fromJson(response.data as Map<String, dynamic>);
+      }
+      return booking;
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
   Future<void> cancelLabBooking(String id) async {
     await updateLabBookingStatus(id, 'CANCELLED');
   }

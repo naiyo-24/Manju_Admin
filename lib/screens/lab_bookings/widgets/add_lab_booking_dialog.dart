@@ -8,7 +8,9 @@ import '../../../providers/lab_test_provider.dart';
 import '../../../widgets/custom_dropdown.dart';
 
 class AddLabBookingDialog extends ConsumerStatefulWidget {
-  const AddLabBookingDialog({super.key});
+  final LabBooking? existingBooking;
+
+  const AddLabBookingDialog({super.key, this.existingBooking});
 
   @override
   ConsumerState<AddLabBookingDialog> createState() => _AddLabBookingDialogState();
@@ -31,10 +33,31 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
   List<Map<String, dynamic>> cartItems = [];
   String? _selectedTestId;
 
-  Widget _buildTextField(String label, IconData icon, {int maxLines = 1, TextEditingController? controller}) {
+  bool get _isEditing => widget.existingBooking != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingBooking;
+    if (existing != null) {
+      userIdController.text = existing.userId;
+      nameController.text = existing.formDetails?['patient_name']?.toString() ?? '';
+      ageController.text = existing.formDetails?['age']?.toString() ?? '';
+      genderController.text = existing.formDetails?['gender']?.toString() ?? '';
+      notesController.text = existing.formDetails?['notes']?.toString() ?? '';
+      selectedDate = existing.preferredDate;
+      selectedStatus = existing.status.toUpperCase();
+      cartItems = existing.bookedItems
+          .map((item) => Map<String, dynamic>.from(item))
+          .toList();
+    }
+  }
+
+  Widget _buildTextField(String label, IconData icon, {int maxLines = 1, TextEditingController? controller, bool readOnly = false}) {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
+      readOnly: readOnly,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: AppTheme.accentGreen),
@@ -80,7 +103,10 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
 
   @override
   Widget build(BuildContext context) {
-    final totalAmount = cartItems.fold(0.0, (sum, item) => sum + (item['price'] as double));
+    final totalAmount = cartItems.fold(
+      0.0,
+      (sum, item) => sum + ((item['price'] as num?)?.toDouble() ?? 0.0),
+    );
     final labTestsAsync = ref.watch(labTestProvider);
 
     return Dialog(
@@ -94,7 +120,10 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text('Add Lab Booking', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen)),
+              Text(
+                _isEditing ? 'Edit Lab Booking' : 'Add Lab Booking',
+                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen),
+              ),
               const SizedBox(height: 24),
               Expanded(
                 child: ListView(
@@ -102,7 +131,12 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                     // Patient Details
                     const Text('Patient Details', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
                     const SizedBox(height: 12),
-                    _buildTextField('Phone Number / User ID (Required)', Icons.phone, controller: userIdController),
+                    _buildTextField(
+                      'Phone Number / User ID (Required)',
+                      Icons.phone,
+                      controller: userIdController,
+                      readOnly: _isEditing,
+                    ),
                     const SizedBox(height: 16),
                     _buildTextField('Patient Name (Optional)', Icons.person, controller: nameController),
                     const SizedBox(height: 16),
@@ -165,9 +199,11 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                     
                     // Status Dropdown
                     CustomDropdown<String>(
-                      value: selectedStatus,
+                      value: ['PENDING_CONFIRMATION', 'AGENT_ASSIGNED', 'REPORT_READY', 'CANCELLED'].contains(selectedStatus)
+                          ? selectedStatus
+                          : null,
                       hint: '--Select Status--',
-                      items: ['PENDING_CONFIRMATION', 'AGENT_ASSIGNED', 'REPORT_READY']
+                      items: ['PENDING_CONFIRMATION', 'AGENT_ASSIGNED', 'REPORT_READY', if (_isEditing) 'CANCELLED']
                           .map((s) => DropdownMenuItem(value: s, child: Text(s.replaceAll('_', ' '))))
                           .toList(),
                       onChanged: (val) {
@@ -321,32 +357,51 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
 
                         setState(() => _isSubmitting = true);
                         try {
-                          final booking = LabBooking(
-                            id: '', // generated in notifier
-                            userId: resolvedInput,
-                            paymentMethod: 'COD',
-                            bookedItems: cartItems,
-                            status: selectedStatus,
-                            totalAmount: totalAmount,
-                            preferredDate: selectedDate,
-                            createdAt: DateTime.now(),
-                            formDetails: {
-                              'patient_name': nameController.text,
-                              'age': ageController.text,
-                              'gender': genderController.text,
-                              'notes': notesController.text,
-                            },
-                          );
-                          
-                          await ref.read(labBookingProvider.notifier).addLabBooking(booking);
+                          final formDetailsMap = {
+                            'patient_name': nameController.text.trim(),
+                            'age': ageController.text.trim(),
+                            'gender': genderController.text.trim(),
+                            'notes': notesController.text.trim(),
+                          };
+
+                          if (_isEditing) {
+                            final updatedBooking = widget.existingBooking!.copyWith(
+                              bookedItems: cartItems,
+                              status: selectedStatus,
+                              totalAmount: totalAmount,
+                              preferredDate: selectedDate,
+                              formDetails: formDetailsMap,
+                            );
+                            await ref.read(labBookingProvider.notifier).editLabBooking(updatedBooking);
+                          } else {
+                            final booking = LabBooking(
+                              id: '', // generated in notifier
+                              userId: resolvedInput,
+                              paymentMethod: 'COD',
+                              bookedItems: cartItems,
+                              status: selectedStatus,
+                              totalAmount: totalAmount,
+                              preferredDate: selectedDate,
+                              createdAt: DateTime.now(),
+                              formDetails: formDetailsMap,
+                            );
+                            await ref.read(labBookingProvider.notifier).addLabBooking(booking);
+                          }
+
                           if (context.mounted) Navigator.pop(context);
+                        } catch (e) {
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Error saving booking: $e')),
+                            );
+                          }
                         } finally {
                           if (context.mounted) setState(() => _isSubmitting = false);
                         }
                       },
                       child: _isSubmitting
                           ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                          : const Text('Create Lab Booking', style: TextStyle(fontWeight: FontWeight.bold)),
+                          : Text(_isEditing ? 'Save Changes' : 'Create Lab Booking', style: const TextStyle(fontWeight: FontWeight.bold)),
                     ),
                   ],
                 ),
