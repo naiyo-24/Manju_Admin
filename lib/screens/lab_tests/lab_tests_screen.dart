@@ -6,6 +6,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:csv/csv.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/admin_app_bar.dart';
+import '../../widgets/admin_stat_card.dart';
 import '../../models/lab_test.dart';
 import '../../providers/lab_test_provider.dart';
 import 'widgets/add_lab_test_dialog.dart';
@@ -204,7 +205,44 @@ class LabTestsScreen extends ConsumerWidget {
       ),
       body: Padding(
         padding: AppTheme.defaultScreenPadding,
-        child: labTestsAsync.when(
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: AdminStatCard(
+                    title: 'Single Tests',
+                    value: labTestsAsync.maybeWhen(
+                      data: (list) => list
+                          .where((t) => t.type != 'PACKAGE')
+                          .length
+                          .toString(),
+                      orElse: () => '-',
+                    ),
+                    icon: Icons.science,
+                    iconColor: AppTheme.primaryGreen,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: AdminStatCard(
+                    title: 'Health Packages',
+                    value: labTestsAsync.maybeWhen(
+                      data: (list) => list
+                          .where((t) => t.type == 'PACKAGE')
+                          .length
+                          .toString(),
+                      orElse: () => '-',
+                    ),
+                    icon: Icons.medical_services,
+                    iconColor: AppTheme.pricePink,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            Expanded(
+              child: labTestsAsync.when(
           loading: () => const NeumorphicLoader(),
           error: (error, stack) => Center(child: Text('Error: $error')),
           data: (tests) {
@@ -399,6 +437,9 @@ class LabTestsScreen extends ConsumerWidget {
               },
             );
           },
+        ),
+            ),
+          ],
         ),
       ),
     );
