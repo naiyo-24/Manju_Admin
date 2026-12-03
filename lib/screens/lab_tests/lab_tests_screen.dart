@@ -226,6 +226,10 @@ class LabTestsScreen extends ConsumerWidget {
                 final isCompact = constraints.maxWidth < 500;
 
                 return ListView.separated(
+                  physics: const BouncingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.only(bottom: 88),
                   itemCount: tests.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 16),
                   itemBuilder: (context, index) {

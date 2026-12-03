@@ -48,7 +48,12 @@ class DashboardScreen extends ConsumerWidget {
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: AppTheme.defaultScreenPadding,
+          physics: const BouncingScrollPhysics(
+            parent: AlwaysScrollableScrollPhysics(),
+          ),
+          padding: AppTheme.defaultScreenPadding.add(
+            const EdgeInsets.only(bottom: 24),
+          ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [

@@ -158,6 +158,10 @@ class TestimonialsScreen extends ConsumerWidget {
                       final isCompact = constraints.maxWidth < 500;
 
                       return ListView.separated(
+                        physics: const BouncingScrollPhysics(
+                          parent: AlwaysScrollableScrollPhysics(),
+                        ),
+                        padding: const EdgeInsets.only(bottom: 88),
                         itemCount: testimonials.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
