@@ -107,42 +107,40 @@ class _LabBookingDetailsDialogState extends ConsumerState<LabBookingDetailsDialo
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (isCompact) ...[
-                  const Text(
+                Container(
+                  width: double.infinity,
+                  color: AppTheme.backgroundColor,
+                  padding: const EdgeInsets.only(bottom: 18),
+                  child: Text(
                     'Lab Booking Details',
                     style: TextStyle(
-                      fontSize: 20,
+                      fontSize: isCompact ? 20 : 24,
                       fontWeight: FontWeight.w900,
                       color: AppTheme.primaryGreen,
                     ),
                   ),
-                  const SizedBox(height: 12),
-                  statusDropdown,
-                ] else
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      const Expanded(
-                        child: Text(
-                          'Lab Booking Details',
-                          style: TextStyle(
-                            fontSize: 24,
-                            fontWeight: FontWeight.w900,
-                            color: AppTheme.primaryGreen,
-                          ),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(child: statusDropdown),
-                    ],
-                  ),
-                const SizedBox(height: 20),
+                ),
             
             Expanded(
               child: ListView(
+                clipBehavior: Clip.hardEdge,
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
                 children: [
-                  _buildInfoRow(Icons.calendar_today, 'Date', DateFormat('MMM dd, yyyy').format(widget.booking.preferredDate)),
+                  if (isCompact) ...[
+                    _buildInfoRow(Icons.calendar_today, 'Date', DateFormat('MMM dd, yyyy').format(widget.booking.preferredDate)),
+                    const SizedBox(height: 12),
+                    statusDropdown,
+                  ] else
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Expanded(
+                          child: _buildInfoRow(Icons.calendar_today, 'Date', DateFormat('MMM dd, yyyy').format(widget.booking.preferredDate)),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(child: statusDropdown),
+                      ],
+                    ),
                   const SizedBox(height: 16),
                   
                   const Text('Patient Info', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: AppTheme.primaryGreen)),
