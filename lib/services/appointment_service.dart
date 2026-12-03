@@ -127,6 +127,26 @@ class AppointmentService {
     }
   }
 
+  Future<Appointment> updateAppointmentDetails(Appointment appt) async {
+    try {
+      final response = await _dio.patch(
+        '/api/admin/appointments/${appt.id}',
+        data: {
+          'status': appt.status,
+          'doctor_id': appt.doctorId,
+          'preferred_date': appt.preferredDate.toIso8601String().split('T')[0],
+          if (appt.formDetails != null) 'form_details': appt.formDetails,
+        },
+      );
+      if (response.data is Map<String, dynamic>) {
+        return Appointment.fromJson(response.data as Map<String, dynamic>);
+      }
+      return appt;
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
   Future<void> deleteAppointment(String id) async {
     try {
       await _dio.delete('/api/admin/appointments/$id');

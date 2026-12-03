@@ -50,14 +50,22 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
   Future<void> updateDoctor(Doctor doctor) async {
     try {
       await _doctorService.updateDoctor(doctor);
+      var updatedDoctor = doctor;
+      if (doctor.profilePicture != null) {
+        updatedDoctor = await _doctorService.uploadDoctorImage(
+          doctor.id,
+          doctor.profilePicture!,
+        );
+      }
       if (state.hasValue) {
         final updatedList = state.value!.map((d) {
-          return d.id == doctor.id ? doctor : d;
+          return d.id == doctor.id ? updatedDoctor : d;
         }).toList();
         state = AsyncValue.data(updatedList);
       }
     } catch (e) {
       debugPrint('Error updating doctor: $e');
+      rethrow;
     }
   }
 

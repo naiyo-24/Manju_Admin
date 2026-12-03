@@ -49,6 +49,21 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
     }
   }
 
+  Future<void> editAppointment(Appointment appt) async {
+    try {
+      final updated = await _service.updateAppointmentDetails(appt);
+      if (state.hasValue) {
+        final updatedList = state.value!.map((a) {
+          return a.id == appt.id ? updated : a;
+        }).toList();
+        state = AsyncValue.data(updatedList);
+      }
+    } catch (e) {
+      debugPrint('Error editing appointment: $e');
+      rethrow;
+    }
+  }
+
   Future<void> deleteAppointment(String id) async {
     try {
       await _service.deleteAppointment(id);

@@ -178,6 +178,22 @@ class DoctorBookingsScreen extends ConsumerWidget {
                             ),
                           );
 
+                          final editButton = IconButton(
+                            icon: const Icon(
+                              Icons.edit,
+                              color: AppTheme.accentGreen,
+                            ),
+                            tooltip: 'Edit Doctor',
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => AddDoctorDialog(
+                                  existingDoctor: doctor,
+                                ),
+                              );
+                            },
+                          );
+
                           return NeumorphicCard(
                             padding: isCompact ? 12 : 16,
                             onTap: () {
@@ -242,7 +258,14 @@ class DoctorBookingsScreen extends ConsumerWidget {
                                       ),
                                       if (isCompact) ...[
                                         const SizedBox(height: 8),
-                                        feeBadge,
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            feeBadge,
+                                            editButton,
+                                          ],
+                                        ),
                                       ],
                                     ],
                                   ),
@@ -250,6 +273,8 @@ class DoctorBookingsScreen extends ConsumerWidget {
                                 if (!isCompact) ...[
                                   const SizedBox(width: 12),
                                   feeBadge,
+                                  const SizedBox(width: 4),
+                                  editButton,
                                 ],
                               ],
                             ),

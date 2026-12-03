@@ -137,6 +137,22 @@ class AppointmentsScreen extends ConsumerWidget {
                             ),
                           );
 
+                          final editButton = IconButton(
+                            icon: const Icon(
+                              Icons.edit,
+                              color: AppTheme.accentGreen,
+                            ),
+                            tooltip: 'Edit Appointment',
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => AddAppointmentDialog(
+                                  existingAppointment: appt,
+                                ),
+                              );
+                            },
+                          );
+
                           return NeumorphicCard(
                             padding: isCompact ? 12 : 16,
                             onTap: () {
@@ -187,7 +203,14 @@ class AppointmentsScreen extends ConsumerWidget {
                                       ),
                                       if (isCompact) ...[
                                         const SizedBox(height: 8),
-                                        statusBadge,
+                                        Row(
+                                          mainAxisAlignment:
+                                              MainAxisAlignment.spaceBetween,
+                                          children: [
+                                            statusBadge,
+                                            editButton,
+                                          ],
+                                        ),
                                       ],
                                     ],
                                   ),
@@ -195,6 +218,8 @@ class AppointmentsScreen extends ConsumerWidget {
                                 if (!isCompact) ...[
                                   const SizedBox(width: 12),
                                   statusBadge,
+                                  const SizedBox(width: 4),
+                                  editButton,
                                 ],
                               ],
                             ),

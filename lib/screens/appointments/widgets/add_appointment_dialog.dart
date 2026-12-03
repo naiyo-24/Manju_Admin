@@ -11,7 +11,9 @@ import '../../../providers/doctor_provider.dart';
 import '../../../widgets/custom_dropdown.dart';
 
 class AddAppointmentDialog extends ConsumerStatefulWidget {
-  const AddAppointmentDialog({super.key});
+  final Appointment? existingAppointment;
+
+  const AddAppointmentDialog({super.key, this.existingAppointment});
 
   @override
   ConsumerState<AddAppointmentDialog> createState() => _AddAppointmentDialogState();
@@ -31,7 +33,26 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
   final notesController = TextEditingController();
   bool _isLoading = false;
 
-  Widget _buildTextField(String hint, IconData icon, {int maxLines = 1, TextEditingController? controller, TextInputType? keyboardType}) {
+  bool get _isEditing => widget.existingAppointment != null;
+
+  @override
+  void initState() {
+    super.initState();
+    final existing = widget.existingAppointment;
+    if (existing != null) {
+      selectedDoctorId = existing.doctorId;
+      selectedDate = existing.preferredDate;
+      selectedStatus = existing.status.toUpperCase();
+      userIdController.text = existing.userId;
+      nameController.text = existing.formDetails?['patient_name']?.toString() ?? '';
+      ageController.text = existing.formDetails?['age']?.toString() ?? '';
+      final gender = existing.formDetails?['gender']?.toString() ?? '';
+      selectedGender = const ['Male', 'Female', 'Other'].contains(gender) ? gender : null;
+      notesController.text = existing.formDetails?['notes']?.toString() ?? '';
+    }
+  }
+
+  Widget _buildTextField(String hint, IconData icon, {int maxLines = 1, TextEditingController? controller, TextInputType? keyboardType, bool readOnly = false}) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.backgroundColor,
@@ -45,6 +66,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
         controller: controller,
         maxLines: maxLines,
         keyboardType: keyboardType,
+        readOnly: readOnly,
         decoration: InputDecoration(
           prefixIcon: Padding(
             padding: EdgeInsets.only(left: 16, right: 12, bottom: maxLines == 1 ? 0 : 48),
@@ -100,17 +122,17 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                     child: const Icon(Icons.calendar_month, color: Colors.white, size: 28),
                   ),
                   const SizedBox(width: 16),
-                  const Expanded(
+                  Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          'Book Appointment',
-                          style: TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen, letterSpacing: -0.5),
+                          _isEditing ? 'Edit Appointment' : 'Book Appointment',
+                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen, letterSpacing: -0.5),
                         ),
                         Text(
-                          'Schedule a visit and fill patient details.',
-                          style: TextStyle(fontSize: 13, color: AppTheme.textSecondary),
+                          _isEditing ? 'Update scheduled visit and patient details.' : 'Schedule a visit and fill patient details.',
+                          style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
                         ),
                       ],
                     ),
@@ -205,7 +227,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
               const SizedBox(height: 12),
               
               // Patient Details
-              _buildTextField('Phone Number / User ID (Required)', Icons.phone, controller: userIdController, keyboardType: TextInputType.phone),
+              _buildTextField('Phone Number / User ID (Required)', Icons.phone, controller: userIdController, keyboardType: TextInputType.phone, readOnly: _isEditing),
               const SizedBox(height: 16),
               _buildTextField('Patient Name (Optional)', Icons.person, controller: nameController),
               const SizedBox(height: 16),
@@ -326,26 +348,37 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                       
                       setState(() => _isLoading = true);
                       try {
-                        final newAppt = Appointment(
-                          id: '',
-                          userId: resolvedInput,
-                          doctorId: selectedDoctorId ?? 'unknown_doctor',
-                          preferredDate: selectedDate ?? DateTime.now(),
-                          status: selectedStatus,
-                          formDetails: {
-                            'patient_name': nameController.text.trim(),
-                            'age': ageController.text.trim(),
-                            'gender': selectedGender ?? '',
-                            'notes': notesController.text.trim(),
-                          },
-                          prescriptionBytes: fileBytes,
-                          prescriptionFileName: fileName,
-                        );
-                        
-                        await ref.read(appointmentProvider.notifier).addAppointment(
-                          newAppt, 
-                          patientName: nameController.text.trim(),
-                        );
+                        final formDetailsMap = {
+                          'patient_name': nameController.text.trim(),
+                          'age': ageController.text.trim(),
+                          'gender': selectedGender ?? '',
+                          'notes': notesController.text.trim(),
+                        };
+
+                        if (_isEditing) {
+                          final updatedAppt = widget.existingAppointment!.copyWith(
+                            doctorId: selectedDoctorId ?? widget.existingAppointment!.doctorId,
+                            preferredDate: selectedDate ?? widget.existingAppointment!.preferredDate,
+                            status: selectedStatus,
+                            formDetails: formDetailsMap,
+                          );
+                          await ref.read(appointmentProvider.notifier).editAppointment(updatedAppt);
+                        } else {
+                          final newAppt = Appointment(
+                            id: '',
+                            userId: resolvedInput,
+                            doctorId: selectedDoctorId ?? 'unknown_doctor',
+                            preferredDate: selectedDate ?? DateTime.now(),
+                            status: selectedStatus,
+                            formDetails: formDetailsMap,
+                            prescriptionBytes: fileBytes,
+                            prescriptionFileName: fileName,
+                          );
+                          await ref.read(appointmentProvider.notifier).addAppointment(
+                            newAppt,
+                            patientName: nameController.text.trim(),
+                          );
+                        }
                         if (context.mounted) Navigator.pop(context);
                       } finally {
                         if (context.mounted) setState(() => _isLoading = false);
@@ -353,7 +386,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                     },
                     child: _isLoading 
                         ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
-                        : const Text('Save Booking', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+                        : Text(_isEditing ? 'Save Changes' : 'Save Booking', style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
                   ),
                 ],
               ),
