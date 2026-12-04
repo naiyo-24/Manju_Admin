@@ -113,7 +113,7 @@ class AppointmentsScreen extends ConsumerWidget {
                               .where((d) => d.id == appt.doctorId)
                               .firstOrNull;
                           final doctorName =
-                              doctor != null ? doctor.name : 'Unknown Doctor';
+                              doctor != null ? doctor.name : 'Preferred';
                           final isCompleted =
                               appt.status.toUpperCase() == 'COMPLETED';
 
