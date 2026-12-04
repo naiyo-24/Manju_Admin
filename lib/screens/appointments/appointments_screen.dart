@@ -12,11 +12,19 @@ import '../../providers/doctor_provider.dart';
 import 'widgets/add_appointment_dialog.dart';
 import 'widgets/appointment_details_dialog.dart';
 
-class AppointmentsScreen extends ConsumerWidget {
+class AppointmentsScreen extends ConsumerStatefulWidget {
   const AppointmentsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<AppointmentsScreen> createState() => _AppointmentsScreenState();
+}
+
+class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
+  static const String _preferredFilterKey = '__PREFERRED__';
+  String? _selectedDoctorId;
+
+  @override
+  Widget build(BuildContext context) {
     final apptsAsync = ref.watch(appointmentProvider);
     final doctorsAsync = ref.watch(doctorProvider);
 
@@ -73,9 +81,114 @@ class AppointmentsScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 24),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Text('Recent Bookings', style: Theme.of(context).textTheme.titleLarge),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    'Recent Bookings',
+                    style: Theme.of(context).textTheme.titleLarge,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                PopupMenuButton<String>(
+                  tooltip: 'Filter by Doctor',
+                  color: AppTheme.backgroundColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  onSelected: (value) {
+                    setState(() {
+                      _selectedDoctorId = value == 'ALL' ? null : value;
+                    });
+                  },
+                  itemBuilder: (context) => [
+                    const PopupMenuItem<String>(
+                      value: 'ALL',
+                      child: Text('All Doctors'),
+                    ),
+                    const PopupMenuItem<String>(
+                      value: _preferredFilterKey,
+                      child: Text('Preferred'),
+                    ),
+                    ...doctorsList.map(
+                      (doc) => PopupMenuItem<String>(
+                        value: doc.id,
+                        child: Text(
+                          doc.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.backgroundColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppTheme.primaryGreen.withValues(alpha: 0.25),
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppTheme.shadowInsetDark,
+                          offset: Offset(2, 2),
+                          blurRadius: 4,
+                          spreadRadius: -1,
+                        ),
+                        BoxShadow(
+                          color: Colors.white,
+                          offset: Offset(-2, -2),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.filter_list,
+                          size: 18,
+                          color: AppTheme.primaryGreen,
+                        ),
+                        const SizedBox(width: 6),
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 130),
+                          child: Text(
+                            _selectedDoctorId == null
+                                ? 'All Doctors'
+                                : (_selectedDoctorId == _preferredFilterKey
+                                    ? 'Preferred'
+                                    : (doctorsList
+                                            .where(
+                                              (d) => d.id == _selectedDoctorId,
+                                            )
+                                            .firstOrNull
+                                            ?.name ??
+                                        'Doctor')),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                              color: AppTheme.primaryGreen,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.arrow_drop_down,
+                          size: 18,
+                          color: AppTheme.primaryGreen,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 16),
             Expanded(
@@ -83,14 +196,40 @@ class AppointmentsScreen extends ConsumerWidget {
                 loading: () => const NeumorphicLoader(),
                 error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
                 data: (appts) {
-                  if (appts.isEmpty) {
+                  final filteredAppts = _selectedDoctorId == null
+                      ? appts
+                      : (_selectedDoctorId == _preferredFilterKey
+                          ? appts
+                              .where(
+                                (a) => doctorsList
+                                    .every((d) => d.id != a.doctorId),
+                              )
+                              .toList()
+                          : appts
+                              .where((a) => a.doctorId == _selectedDoctorId)
+                              .toList());
+
+                  if (filteredAppts.isEmpty) {
                     return Center(
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           Icon(Icons.calendar_month_outlined, size: 80, color: AppTheme.textSecondary.withValues(alpha: 0.3)),
                           const SizedBox(height: 16),
-                          const Text('No appointments booked yet.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 16)),
+                          Text(
+                            _selectedDoctorId == null
+                                ? 'No appointments booked yet.'
+                                : 'No appointments found for this filter.',
+                            style: const TextStyle(color: AppTheme.textSecondary, fontSize: 16),
+                          ),
+                          if (_selectedDoctorId != null) ...[
+                            const SizedBox(height: 12),
+                            TextButton(
+                              onPressed: () =>
+                                  setState(() => _selectedDoctorId = null),
+                              child: const Text('Show All Doctors'),
+                            ),
+                          ],
                         ],
                       ),
                     );
@@ -105,15 +244,15 @@ class AppointmentsScreen extends ConsumerWidget {
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
                         padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
-                        itemCount: appts.length,
+                        itemCount: filteredAppts.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 16),
                         itemBuilder: (context, index) {
-                          final appt = appts[index];
+                          final appt = filteredAppts[index];
                           final doctor = doctorsList
                               .where((d) => d.id == appt.doctorId)
                               .firstOrNull;
                           final doctorName =
-                              doctor != null ? doctor.name : 'Unknown Doctor';
+                              doctor != null ? doctor.name : 'Preferred';
                           final isCompleted =
                               appt.status.toUpperCase() == 'COMPLETED';
 
