@@ -1,125 +1,121 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/logout_dialog.dart';
 
-class DashboardShell extends ConsumerWidget {
+class _NavItem {
+  final int branchIndex;
+  final String label;
+  final IconData icon;
+
+  const _NavItem({
+    required this.branchIndex,
+    required this.label,
+    required this.icon,
+  });
+}
+
+class _NavSection {
+  final String title;
+  final IconData icon;
+  final List<_NavItem> items;
+
+  const _NavSection({
+    required this.title,
+    required this.icon,
+    required this.items,
+  });
+}
+
+class DashboardShell extends ConsumerStatefulWidget {
   final StatefulNavigationShell navigationShell;
+
+  /// Key attached to the mobile Scaffold so AdminAppBar can open the drawer.
+  static final GlobalKey<ScaffoldState> mobileScaffoldKey =
+      GlobalKey<ScaffoldState>();
 
   const DashboardShell({super.key, required this.navigationShell});
 
+  @override
+  ConsumerState<DashboardShell> createState() => _DashboardShellState();
+}
+
+class _DashboardShellState extends ConsumerState<DashboardShell> {
+  bool _isDesktopDrawerOpen = true;
+
+  static const List<_NavSection> _sections = [
+    _NavSection(
+      title: 'Application',
+      icon: Icons.apps,
+      items: [
+        _NavItem(branchIndex: 0, label: 'Overview', icon: Icons.dashboard),
+        _NavItem(
+          branchIndex: 1,
+          label: 'Doctors',
+          icon: Icons.health_and_safety,
+        ),
+        _NavItem(
+          branchIndex: 2,
+          label: 'Appointments',
+          icon: Icons.event_available,
+        ),
+        _NavItem(
+          branchIndex: 3,
+          label: 'Lab Bookings',
+          icon: Icons.science_outlined,
+        ),
+        _NavItem(branchIndex: 4, label: 'Lab Tests', icon: Icons.biotech),
+        _NavItem(
+          branchIndex: 5,
+          label: 'Testimonials',
+          icon: Icons.format_quote,
+        ),
+      ],
+    ),
+    _NavSection(
+      title: 'Outdoor Screen',
+      icon: Icons.tv,
+      items: [
+        _NavItem(branchIndex: 6, label: 'Department', icon: Icons.apartment),
+        _NavItem(
+          branchIndex: 7,
+          label: 'Doctors',
+          icon: Icons.health_and_safety,
+        ),
+        _NavItem(branchIndex: 8, label: 'Lab Tests', icon: Icons.biotech),
+      ],
+    ),
+    _NavSection(
+      title: 'Waiting Screen',
+      icon: Icons.hourglass_top,
+      items: [
+        _NavItem(branchIndex: 9, label: 'Department', icon: Icons.apartment),
+        _NavItem(
+          branchIndex: 10,
+          label: 'Doctors',
+          icon: Icons.health_and_safety,
+        ),
+        _NavItem(branchIndex: 11, label: 'Lab Tests', icon: Icons.biotech),
+      ],
+    ),
+  ];
+
   void _goBranch(int index) {
-    navigationShell.goBranch(
+    widget.navigationShell.goBranch(
       index,
-      initialLocation: index == navigationShell.currentIndex,
-    );
-  }
-    Widget _buildMobileNavBar() {
-    final currentIndex = navigationShell.currentIndex;
-
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.backgroundColor,
-        boxShadow: [
-          BoxShadow(
-            color: AppTheme.shadowDark.withValues(alpha: 0.4),
-            offset: const Offset(0, -2),
-            blurRadius: 8,
-          ),
-        ],
-      ),
-      child: SafeArea(
-        top: false,
-        child: SizedBox(
-          height: 62,
-          child: Row(
-            children: [
-              _buildMobileNavItem(
-                icon: Icons.dashboard,
-                label: 'Overview',
-                isSelected: currentIndex == 0,
-                onTap: () => _goBranch(0),
-              ),
-              _buildMobileNavItem(
-                icon: Icons.health_and_safety,
-                label: 'Doctors',
-                isSelected: currentIndex == 1,
-                onTap: () => _goBranch(1),
-              ),
-              _buildMobileNavItem(
-                icon: Icons.event_available,
-                label: 'Appts',
-                isSelected: currentIndex == 2,
-                onTap: () => _goBranch(2),
-              ),
-              _buildMobileNavItem(
-                icon: Icons.science_outlined,
-                label: 'Labs',
-                isSelected: currentIndex == 3,
-                onTap: () => _goBranch(3),
-              ),
-              _buildMobileNavItem(
-                icon: Icons.biotech,
-                label: 'Tests',
-                isSelected: currentIndex == 4,
-                onTap: () => _goBranch(4),
-              ),
-              _buildMobileNavItem(
-                icon: Icons.format_quote,
-                label: 'Reviews',
-                isSelected: currentIndex == 5,
-                onTap: () => _goBranch(5),
-              ),
-            ],
-          ),
-        ),
-      ),
+      initialLocation: index == widget.navigationShell.currentIndex,
     );
   }
 
-  Widget _buildMobileNavItem({
-    required IconData icon,
-    required String label,
-    required bool isSelected,
-    required VoidCallback onTap,
-  }) {
-    final color = isSelected ? AppTheme.primaryGreen : AppTheme.textSecondary;
-
-    return Expanded(
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-              decoration: BoxDecoration(
-                color: isSelected
-                    ? AppTheme.primaryGreen.withValues(alpha: 0.12)
-                    : Colors.transparent,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Icon(icon, size: 20, color: color),
-            ),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              maxLines: 1,
-              softWrap: false,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 9.5,
-                fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-                color: color,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
+  void _onSelectItem(int branchIndex, {required bool isMobile}) {
+    _goBranch(branchIndex);
+    if (isMobile) {
+      Navigator.of(context).pop();
+    } else {
+      setState(() => _isDesktopDrawerOpen = false);
+    }
   }
 
   Future<void> _showExitDialog(BuildContext context) async {
@@ -170,75 +166,273 @@ class DashboardShell extends ConsumerWidget {
     }
   }
 
+  Widget _buildExpandedDrawerContent({required bool isMobile}) {
+    final currentIndex = widget.navigationShell.currentIndex;
+
+    return Container(
+      width: 260,
+      color: AppTheme.backgroundColor,
+      child: Column(
+        children: [
+          // Header with Logo + Collapse/Close button
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 8, 8),
+            child: Row(
+              children: [
+                Image.asset(
+                  'assets/manju.png',
+                  height: 32,
+                  errorBuilder: (_, _, _) => const Icon(
+                    Icons.local_pharmacy,
+                    color: AppTheme.primaryGreen,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'Manju Admin',
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.primaryGreen,
+                    ),
+                  ),
+                ),
+                IconButton(
+                  icon: Icon(
+                    isMobile ? Icons.close : Icons.menu_open,
+                    color: AppTheme.primaryGreen,
+                  ),
+                  tooltip: isMobile ? 'Close Menu' : 'Collapse Drawer',
+                  onPressed: () {
+                    if (isMobile) {
+                      Navigator.of(context).pop();
+                    } else {
+                      setState(() => _isDesktopDrawerOpen = false);
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          // 3 Dropdown Sections
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 8),
+              children: _sections.map((section) {
+                final hasActiveChild = section.items.any(
+                  (item) => item.branchIndex == currentIndex,
+                );
+
+                return Theme(
+                  data: Theme.of(
+                    context,
+                  ).copyWith(dividerColor: Colors.transparent),
+                  child: ExpansionTile(
+                    initiallyExpanded:
+                        hasActiveChild || section.title == 'Application',
+                    leading: Icon(
+                      section.icon,
+                      color: hasActiveChild
+                          ? AppTheme.primaryGreen
+                          : AppTheme.textSecondary,
+                      size: 20,
+                    ),
+                    title: Text(
+                      section.title,
+                      style: TextStyle(
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
+                        color: hasActiveChild
+                            ? AppTheme.primaryGreen
+                            : AppTheme.textPrimary,
+                      ),
+                    ),
+                    iconColor: AppTheme.primaryGreen,
+                    collapsedIconColor: AppTheme.textSecondary,
+                    tilePadding: const EdgeInsets.symmetric(horizontal: 12),
+                    childrenPadding: const EdgeInsets.only(left: 12, bottom: 4),
+                    children: section.items.map((item) {
+                      final isSelected = item.branchIndex == currentIndex;
+
+                      return Padding(
+                        padding: const EdgeInsets.only(bottom: 2),
+                        child: ListTile(
+                          dense: true,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          selected: isSelected,
+                          selectedTileColor: AppTheme.primaryGreen.withValues(
+                            alpha: 0.12,
+                          ),
+                          leading: Icon(
+                            item.icon,
+                            size: 19,
+                            color: isSelected
+                                ? AppTheme.primaryGreen
+                                : AppTheme.textSecondary,
+                          ),
+                          title: Text(
+                            item.label,
+                            style: TextStyle(
+                              fontSize: 13.5,
+                              fontWeight: isSelected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: isSelected
+                                  ? AppTheme.primaryGreen
+                                  : AppTheme.textPrimary,
+                            ),
+                          ),
+                          onTap: () =>
+                              _onSelectItem(item.branchIndex, isMobile: isMobile),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
+          const Divider(height: 1),
+          // Logout
+          Padding(
+            padding: const EdgeInsets.all(12),
+            child: ListTile(
+              dense: true,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              leading: const Icon(Icons.logout, color: AppTheme.pricePink),
+              title: const Text(
+                'Logout',
+                style: TextStyle(
+                  color: AppTheme.pricePink,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              onTap: () => showLogoutConfirmationDialog(context, ref),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildThinIconSidebar() {
+    final currentIndex = widget.navigationShell.currentIndex;
+
+    return Container(
+      width: 68,
+      color: AppTheme.backgroundColor,
+      child: Column(
+        children: [
+          const SizedBox(height: 12),
+          IconButton(
+            icon: const Icon(Icons.menu, color: AppTheme.primaryGreen),
+            tooltip: 'Open Drawer',
+            onPressed: () => setState(() => _isDesktopDrawerOpen = true),
+          ),
+          const Divider(height: 16),
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              children: [
+                for (int s = 0; s < _sections.length; s++) ...[
+                  if (s > 0)
+                    const Padding(
+                      padding: EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+                      child: Divider(height: 1),
+                    ),
+                  for (final item in _sections[s].items)
+                    Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 3,
+                      ),
+                      child: Tooltip(
+                        message: '${_sections[s].title} • ${item.label}',
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(12),
+                          onTap: () =>
+                              _onSelectItem(item.branchIndex, isMobile: false),
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(vertical: 10),
+                            decoration: BoxDecoration(
+                              color: item.branchIndex == currentIndex
+                                  ? AppTheme.primaryGreen.withValues(
+                                      alpha: 0.14,
+                                    )
+                                  : Colors.transparent,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Icon(
+                              item.icon,
+                              size: 21,
+                              color: item.branchIndex == currentIndex
+                                  ? AppTheme.primaryGreen
+                                  : AppTheme.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ],
+            ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 16),
+            child: IconButton(
+              icon: const Icon(Icons.logout, color: AppTheme.pricePink),
+              tooltip: 'Logout',
+              onPressed: () => showLogoutConfirmationDialog(context, ref),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    // Determine if we should show a sidebar or bottom nav based on screen width
+  Widget build(BuildContext context) {
     final isDesktop = MediaQuery.of(context).size.width >= 800;
 
-    Widget scaffoldContent;
-    if (isDesktop) {
-      scaffoldContent = Scaffold(
-        body: Row(
-          children: [
-            Container(
-              color: AppTheme.backgroundColor,
-              child: Column(
-                children: [
-                  Expanded(
-                    child: NavigationRail(
-                      selectedIndex: navigationShell.currentIndex,
-                      onDestinationSelected: _goBranch,
-                      labelType: NavigationRailLabelType.all,
-                      destinations: const [
-                        NavigationRailDestination(
-                          icon: Icon(Icons.dashboard),
-                          label: Text('Overview'),
+    final Widget scaffoldContent = isDesktop
+        ? Scaffold(
+            body: Row(
+              children: [
+                AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 200),
+                  child: _isDesktopDrawerOpen
+                      ? KeyedSubtree(
+                          key: const ValueKey('expanded_drawer'),
+                          child: _buildExpandedDrawerContent(isMobile: false),
+                        )
+                      : KeyedSubtree(
+                          key: const ValueKey('thin_sidebar'),
+                          child: _buildThinIconSidebar(),
                         ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.health_and_safety),
-                          label: Text('Doctors'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.event_available),
-                          label: Text('Appointments'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.science_outlined),
-                          label: Text('Lab Bookings'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.biotech),
-                          label: Text('Lab Tests'),
-                        ),
-                        NavigationRailDestination(
-                          icon: Icon(Icons.format_quote),
-                          label: Text('Testimonials'),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 24.0),
-                    child: IconButton(
-                      icon: const Icon(Icons.logout, color: AppTheme.pricePink),
-                      tooltip: 'Logout',
-                      onPressed: () => showLogoutConfirmationDialog(context, ref),
-                    ),
-                  ),
-                ],
+                ),
+                const VerticalDivider(thickness: 1, width: 1),
+                Expanded(child: widget.navigationShell),
+              ],
+            ),
+          )
+        : Scaffold(
+            key: DashboardShell.mobileScaffoldKey,
+            drawer: Drawer(
+              backgroundColor: AppTheme.backgroundColor,
+              child: SafeArea(
+                child: _buildExpandedDrawerContent(isMobile: true),
               ),
             ),
-            const VerticalDivider(thickness: 1, width: 1),
-            Expanded(child: navigationShell),
-          ],
-        ),
-      );
-        } else {
-      scaffoldContent = Scaffold(
-        body: navigationShell,
-        bottomNavigationBar: _buildMobileNavBar(),
-      );
-    }
+            body: widget.navigationShell,
+          );
 
     return Focus(
       autofocus: true,
@@ -246,9 +440,8 @@ class DashboardShell extends ConsumerWidget {
       onKeyEvent: (node, event) {
         if (event is KeyDownEvent &&
             event.logicalKey == LogicalKeyboardKey.backspace) {
-          // Only trigger if no other focus node has primary focus (like a text field)
           if (FocusManager.instance.primaryFocus == node) {
-            if (navigationShell.currentIndex != 0) {
+            if (widget.navigationShell.currentIndex != 0) {
               _goBranch(0);
             } else {
               _showExitDialog(context);
@@ -258,19 +451,7 @@ class DashboardShell extends ConsumerWidget {
         }
         return KeyEventResult.ignored;
       },
-      child: PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, result) async {
-          if (didPop) return;
-
-          if (navigationShell.currentIndex != 0) {
-            _goBranch(0);
-          } else {
-            await _showExitDialog(context);
-          }
-        },
-        child: scaffoldContent,
-      ),
+      child: scaffoldContent,
     );
   }
 }
