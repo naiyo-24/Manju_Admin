@@ -9,13 +9,16 @@ import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_doctor_details_dialog.dart';
 import 'widgets/outdoor_doctor_form_dialog.dart';
+import 'widgets/screen_type_badge.dart';
 
 class OutdoorDoctorsScreen extends ConsumerWidget {
   final String sectionName;
+  final bool isWaiting;
 
   const OutdoorDoctorsScreen({
     super.key,
     this.sectionName = 'Outdoor Screen',
+    this.isWaiting = true,
   });
 
   String? _resolveUrl(String? url) {
@@ -25,7 +28,7 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final doctorsAsync = ref.watch(outdoorDoctorProvider);
+    final doctorsAsync = ref.watch(outdoorDoctorProvider(isWaiting));
 
     return Scaffold(
       appBar: AdminAppBar(
@@ -36,7 +39,7 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
             onPressed: () =>
-                ref.read(outdoorDoctorProvider.notifier).refresh(),
+                ref.read(outdoorDoctorProvider(isWaiting).notifier).refresh(),
           ),
         ],
       ),
@@ -45,7 +48,7 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
         foregroundColor: Colors.white,
         onPressed: () => showDialog(
           context: context,
-          builder: (_) => const OutdoorDoctorFormDialog(),
+          builder: (_) => OutdoorDoctorFormDialog(defaultIsWaiting: isWaiting),
         ),
         icon: const Icon(Icons.add),
         label: const Text('Add Doctor'),
@@ -168,6 +171,8 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                                         fontSize: isCompact ? 12 : 13,
                                       ),
                                     ),
+                                    const SizedBox(height: 6),
+                                    ScreenTypeBadge(isWaiting: doc.isWaiting),
                                   ],
                                 ),
                               ),
@@ -179,8 +184,10 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                                 tooltip: 'Edit Doctor',
                                 onPressed: () => showDialog(
                                   context: context,
-                                  builder: (_) =>
-                                      OutdoorDoctorFormDialog(existing: doc),
+                                  builder: (_) => OutdoorDoctorFormDialog(
+                                    existing: doc,
+                                    defaultIsWaiting: isWaiting,
+                                  ),
                                 ),
                               ),
                             ],

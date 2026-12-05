@@ -8,13 +8,16 @@ import '../../../widgets/admin_stat_card.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_category_form_dialog.dart';
+import 'widgets/screen_type_badge.dart';
 
 class OutdoorCategoriesScreen extends ConsumerWidget {
   final String sectionName;
+  final bool isWaiting;
 
   const OutdoorCategoriesScreen({
     super.key,
     this.sectionName = 'Outdoor Screen',
+    this.isWaiting = true,
   });
 
   void _showDetails(
@@ -45,7 +48,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
             Text('English Title: ${category.titleEn ?? "-"}'),
             const Divider(height: 20),
             Text(
-              'Active: ${category.isActive ? "Yes" : "No"} • Order: ${category.sortOrder}',
+              'Screen: ${category.isWaiting ? "Outdoor / Waiting" : "Indoor"} • Active: ${category.isActive ? "Yes" : "No"} • Order: ${category.sortOrder}',
             ),
           ],
         ),
@@ -65,8 +68,10 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
               Navigator.pop(ctx);
               showDialog(
                 context: context,
-                builder: (_) =>
-                    OutdoorCategoryFormDialog(existing: category),
+                builder: (_) => OutdoorCategoryFormDialog(
+                  existing: category,
+                  defaultIsWaiting: isWaiting,
+                ),
               );
             },
             child: const Text('Edit'),
@@ -115,7 +120,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
 
     try {
       await ref
-          .read(outdoorCategoryProvider.notifier)
+          .read(outdoorCategoryProvider(isWaiting).notifier)
           .deleteCategory(category.id);
     } catch (e) {
       if (context.mounted) {
@@ -128,7 +133,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final categoriesAsync = ref.watch(outdoorCategoryProvider);
+    final categoriesAsync = ref.watch(outdoorCategoryProvider(isWaiting));
 
     return Scaffold(
       appBar: AdminAppBar(
@@ -139,7 +144,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
             onPressed: () =>
-                ref.read(outdoorCategoryProvider.notifier).refresh(),
+                ref.read(outdoorCategoryProvider(isWaiting).notifier).refresh(),
           ),
         ],
       ),
@@ -148,7 +153,8 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
         foregroundColor: Colors.white,
         onPressed: () => showDialog(
           context: context,
-          builder: (_) => const OutdoorCategoryFormDialog(),
+          builder: (_) =>
+              OutdoorCategoryFormDialog(defaultIsWaiting: isWaiting),
         ),
         icon: const Icon(Icons.add),
         label: const Text('Add Department'),
@@ -261,6 +267,8 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                                         fontSize: isCompact ? 12 : 13,
                                       ),
                                     ),
+                                    const SizedBox(height: 6),
+                                    ScreenTypeBadge(isWaiting: cat.isWaiting),
                                   ],
                                 ),
                               ),
@@ -272,8 +280,10 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                                 tooltip: 'Edit Department',
                                 onPressed: () => showDialog(
                                   context: context,
-                                  builder: (_) =>
-                                      OutdoorCategoryFormDialog(existing: cat),
+                                  builder: (_) => OutdoorCategoryFormDialog(
+                                    existing: cat,
+                                    defaultIsWaiting: isWaiting,
+                                  ),
                                 ),
                               ),
                             ],

@@ -8,13 +8,16 @@ import '../../../widgets/admin_stat_card.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_lab_test_form_dialog.dart';
+import 'widgets/screen_type_badge.dart';
 
 class OutdoorLabTestsScreen extends ConsumerWidget {
   final String sectionName;
+  final bool isWaiting;
 
   const OutdoorLabTestsScreen({
     super.key,
     this.sectionName = 'Outdoor Screen',
+    this.isWaiting = true,
   });
 
   void _showDetails(
@@ -54,7 +57,9 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                   child: Text('English Desc: ${test.descriptionEn}'),
                 ),
               const Divider(height: 20),
-              Text('Active: ${test.isActive ? "Yes" : "No"} • Order: ${test.sortOrder}'),
+              Text(
+                'Screen: ${test.isWaiting ? "Outdoor / Waiting" : "Indoor"} • Active: ${test.isActive ? "Yes" : "No"} • Order: ${test.sortOrder}',
+              ),
             ],
           ),
         ),
@@ -74,7 +79,10 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
               Navigator.pop(ctx);
               showDialog(
                 context: context,
-                builder: (_) => OutdoorLabTestFormDialog(existing: test),
+                builder: (_) => OutdoorLabTestFormDialog(
+                  existing: test,
+                  defaultIsWaiting: isWaiting,
+                ),
               );
             },
             child: const Text('Edit'),
@@ -122,7 +130,9 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
     if (confirmed != true) return;
 
     try {
-      await ref.read(outdoorLabTestProvider.notifier).deleteLabTest(test.id);
+      await ref
+          .read(outdoorLabTestProvider(isWaiting).notifier)
+          .deleteLabTest(test.id);
     } catch (e) {
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -134,7 +144,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final testsAsync = ref.watch(outdoorLabTestProvider);
+    final testsAsync = ref.watch(outdoorLabTestProvider(isWaiting));
 
     return Scaffold(
       appBar: AdminAppBar(
@@ -145,7 +155,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
             onPressed: () =>
-                ref.read(outdoorLabTestProvider.notifier).refresh(),
+                ref.read(outdoorLabTestProvider(isWaiting).notifier).refresh(),
           ),
         ],
       ),
@@ -154,7 +164,8 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
         foregroundColor: Colors.white,
         onPressed: () => showDialog(
           context: context,
-          builder: (_) => const OutdoorLabTestFormDialog(),
+          builder: (_) =>
+              OutdoorLabTestFormDialog(defaultIsWaiting: isWaiting),
         ),
         icon: const Icon(Icons.add),
         label: const Text('Add Lab Test'),
@@ -270,6 +281,8 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                                         ),
                                       ),
                                     ],
+                                    const SizedBox(height: 6),
+                                    ScreenTypeBadge(isWaiting: test.isWaiting),
                                   ],
                                 ),
                               ),
@@ -281,8 +294,10 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                                 tooltip: 'Edit Lab Test',
                                 onPressed: () => showDialog(
                                   context: context,
-                                  builder: (_) =>
-                                      OutdoorLabTestFormDialog(existing: test),
+                                  builder: (_) => OutdoorLabTestFormDialog(
+                                    existing: test,
+                                    defaultIsWaiting: isWaiting,
+                                  ),
                                 ),
                               ),
                             ],

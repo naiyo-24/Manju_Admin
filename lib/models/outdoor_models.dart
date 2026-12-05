@@ -28,6 +28,7 @@ class OutdoorDoctor {
   final String? imageUrl;
   final String? diseaseImageUrl;
   final bool isActive;
+  final bool isWaiting;
   final int sortOrder;
   final DateTime? createdAt;
 
@@ -56,6 +57,7 @@ class OutdoorDoctor {
     this.imageUrl,
     this.diseaseImageUrl,
     this.isActive = true,
+    this.isWaiting = true,
     this.sortOrder = 0,
     this.createdAt,
     this.imageBytes,
@@ -83,6 +85,7 @@ class OutdoorDoctor {
     String? imageUrl,
     String? diseaseImageUrl,
     bool? isActive,
+    bool? isWaiting,
     int? sortOrder,
     DateTime? createdAt,
     Uint8List? imageBytes,
@@ -109,6 +112,7 @@ class OutdoorDoctor {
       imageUrl: imageUrl ?? this.imageUrl,
       diseaseImageUrl: diseaseImageUrl ?? this.diseaseImageUrl,
       isActive: isActive ?? this.isActive,
+      isWaiting: isWaiting ?? this.isWaiting,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       imageBytes: imageBytes ?? this.imageBytes,
@@ -147,6 +151,7 @@ class OutdoorDoctor {
       diseaseImageUrl:
           (json['diseaseImageUrl'] ?? json['disease_image_url']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
+      isWaiting: (json['isWaiting'] ?? json['is_waiting']) as bool? ?? true,
       sortOrder:
           ((json['sortOrder'] ?? json['sort_order']) as num?)?.toInt() ?? 0,
       createdAt: createdRaw != null ? DateTime.tryParse(createdRaw) : null,
@@ -170,6 +175,7 @@ class OutdoorDoctor {
       'schedule_time_en': scheduleTimeEn,
       'address_en': addressEn,
       'is_active': isActive,
+      'isWaiting': isWaiting,
       'sort_order': sortOrder,
     };
   }
@@ -183,6 +189,7 @@ class OutdoorLabTest {
   final String? descriptionEn;
   final String? imageUrl;
   final bool isActive;
+  final bool isWaiting;
   final int sortOrder;
   final DateTime? createdAt;
 
@@ -194,6 +201,7 @@ class OutdoorLabTest {
     this.descriptionEn,
     this.imageUrl,
     this.isActive = true,
+    this.isWaiting = true,
     this.sortOrder = 0,
     this.createdAt,
   });
@@ -206,6 +214,7 @@ class OutdoorLabTest {
     String? descriptionEn,
     String? imageUrl,
     bool? isActive,
+    bool? isWaiting,
     int? sortOrder,
     DateTime? createdAt,
   }) {
@@ -217,6 +226,7 @@ class OutdoorLabTest {
       descriptionEn: descriptionEn ?? this.descriptionEn,
       imageUrl: imageUrl ?? this.imageUrl,
       isActive: isActive ?? this.isActive,
+      isWaiting: isWaiting ?? this.isWaiting,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -233,6 +243,7 @@ class OutdoorLabTest {
           (json['descriptionEn'] ?? json['description_en']) as String?,
       imageUrl: (json['imageUrl'] ?? json['image_url']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
+      isWaiting: (json['isWaiting'] ?? json['is_waiting']) as bool? ?? true,
       sortOrder:
           ((json['sortOrder'] ?? json['sort_order']) as num?)?.toInt() ?? 0,
       createdAt: createdRaw != null ? DateTime.tryParse(createdRaw) : null,
@@ -246,6 +257,7 @@ class OutdoorLabTest {
       'name_en': nameEn,
       'description_en': descriptionEn,
       'is_active': isActive,
+      'isWaiting': isWaiting,
       'sort_order': sortOrder,
     };
   }
@@ -256,6 +268,7 @@ class OutdoorCategory {
   final String title;
   final String? titleEn;
   final bool isActive;
+  final bool isWaiting;
   final int sortOrder;
   final DateTime? createdAt;
 
@@ -264,6 +277,7 @@ class OutdoorCategory {
     required this.title,
     this.titleEn,
     this.isActive = true,
+    this.isWaiting = true,
     this.sortOrder = 0,
     this.createdAt,
   });
@@ -273,6 +287,7 @@ class OutdoorCategory {
     String? title,
     String? titleEn,
     bool? isActive,
+    bool? isWaiting,
     int? sortOrder,
     DateTime? createdAt,
   }) {
@@ -281,6 +296,7 @@ class OutdoorCategory {
       title: title ?? this.title,
       titleEn: titleEn ?? this.titleEn,
       isActive: isActive ?? this.isActive,
+      isWaiting: isWaiting ?? this.isWaiting,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
     );
@@ -293,6 +309,7 @@ class OutdoorCategory {
       title: json['title'] as String? ?? '',
       titleEn: (json['titleEn'] ?? json['title_en']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
+      isWaiting: (json['isWaiting'] ?? json['is_waiting']) as bool? ?? true,
       sortOrder:
           ((json['sortOrder'] ?? json['sort_order']) as num?)?.toInt() ?? 0,
       createdAt: createdRaw != null ? DateTime.tryParse(createdRaw) : null,
@@ -304,6 +321,7 @@ class OutdoorCategory {
       'title': title,
       'title_en': titleEn,
       'is_active': isActive,
+      'isWaiting': isWaiting,
       'sort_order': sortOrder,
     };
   }

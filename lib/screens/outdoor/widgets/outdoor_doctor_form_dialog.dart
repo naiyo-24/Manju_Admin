@@ -9,8 +9,13 @@ import '../../../themes/app_theme.dart';
 
 class OutdoorDoctorFormDialog extends ConsumerStatefulWidget {
   final OutdoorDoctor? existing;
+  final bool defaultIsWaiting;
 
-  const OutdoorDoctorFormDialog({super.key, this.existing});
+  const OutdoorDoctorFormDialog({
+    super.key,
+    this.existing,
+    this.defaultIsWaiting = true,
+  });
 
   @override
   ConsumerState<OutdoorDoctorFormDialog> createState() =>
@@ -42,6 +47,7 @@ class _OutdoorDoctorFormDialogState
 
   late final TextEditingController _sortOrderController;
   late bool _isActive;
+  late bool _isWaiting;
 
   Uint8List? _imageBytes;
   String? _imageName;
@@ -79,6 +85,7 @@ class _OutdoorDoctorFormDialogState
       text: (e?.sortOrder ?? 0).toString(),
     );
     _isActive = e?.isActive ?? true;
+    _isWaiting = e?.isWaiting ?? widget.defaultIsWaiting;
   }
 
   @override
@@ -160,6 +167,7 @@ class _OutdoorDoctorFormDialogState
         imageUrl: widget.existing?.imageUrl,
         diseaseImageUrl: widget.existing?.diseaseImageUrl,
         isActive: _isActive,
+        isWaiting: _isWaiting,
         sortOrder: int.tryParse(_sortOrderController.text.trim()) ?? 0,
         imageBytes: _imageBytes,
         imageFileName: _imageName,
@@ -167,7 +175,9 @@ class _OutdoorDoctorFormDialogState
         diseaseImageFileName: _diseaseImageName,
       );
 
-      final notifier = ref.read(outdoorDoctorProvider.notifier);
+      final notifier = ref.read(
+        outdoorDoctorProvider(widget.defaultIsWaiting).notifier,
+      );
       if (_isEditing) {
         await notifier.updateDoctor(doctor);
       } else {
@@ -335,6 +345,19 @@ class _OutdoorDoctorFormDialogState
                   _sortOrderController,
                   'Sort Order',
                   keyboardType: TextInputType.number,
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show on Outdoor / Waiting Screen'),
+                  subtitle: Text(
+                    _isWaiting ? 'Outdoor / Waiting Screen' : 'Indoor Screen',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  value: _isWaiting,
+                  activeThumbColor: AppTheme.primaryGreen,
+                  onChanged: _isSaving
+                      ? null
+                      : (v) => setState(() => _isWaiting = v),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

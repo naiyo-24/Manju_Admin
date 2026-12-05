@@ -1,16 +1,21 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/outdoor_models.dart';
+import '../providers/outdoor_providers.dart';
 import '../services/outdoor_service.dart';
 
 class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
+  final bool isWaiting;
   final OutdoorService _service = OutdoorService();
 
+  OutdoorDoctorNotifier(this.isWaiting);
+
   @override
-  Future<List<OutdoorDoctor>> build() => _service.getDoctors();
+  Future<List<OutdoorDoctor>> build() =>
+      _service.getDoctors(isWaiting: isWaiting);
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_service.getDoctors);
+    state = await AsyncValue.guard(() => _service.getDoctors(isWaiting: isWaiting));
   }
 
   Future<OutdoorDoctor> _uploadPendingImages(
@@ -42,18 +47,30 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
   Future<void> addDoctor(OutdoorDoctor doctor) async {
     var created = await _service.createDoctor(doctor);
     created = await _uploadPendingImages(created, doctor);
-    if (state.hasValue) {
+    if (created.isWaiting == isWaiting && state.hasValue) {
       state = AsyncValue.data([created, ...state.value!]);
+    } else {
+      ref.invalidate(outdoorDoctorProvider(created.isWaiting));
     }
   }
 
   Future<void> updateDoctor(OutdoorDoctor doctor) async {
     var updated = await _service.updateDoctor(doctor);
     updated = await _uploadPendingImages(updated, doctor);
-    if (state.hasValue) {
+    if (updated.isWaiting == isWaiting && state.hasValue) {
+      final existsHere = state.value!.any((d) => d.id == doctor.id);
       state = AsyncValue.data(
-        state.value!.map((d) => d.id == doctor.id ? updated : d).toList(),
+        existsHere
+            ? state.value!.map((d) => d.id == doctor.id ? updated : d).toList()
+            : [updated, ...state.value!],
       );
+    } else {
+      if (state.hasValue) {
+        state = AsyncValue.data(
+          state.value!.where((d) => d.id != doctor.id).toList(),
+        );
+      }
+      ref.invalidate(outdoorDoctorProvider(updated.isWaiting));
     }
   }
 
@@ -68,29 +85,47 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
 }
 
 class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
+  final bool isWaiting;
   final OutdoorService _service = OutdoorService();
 
+  OutdoorLabTestNotifier(this.isWaiting);
+
   @override
-  Future<List<OutdoorLabTest>> build() => _service.getLabTests();
+  Future<List<OutdoorLabTest>> build() =>
+      _service.getLabTests(isWaiting: isWaiting);
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_service.getLabTests);
+    state = await AsyncValue.guard(
+      () => _service.getLabTests(isWaiting: isWaiting),
+    );
   }
 
   Future<void> addLabTest(OutdoorLabTest test) async {
     final created = await _service.createLabTest(test);
-    if (state.hasValue) {
+    if (created.isWaiting == isWaiting && state.hasValue) {
       state = AsyncValue.data([created, ...state.value!]);
+    } else {
+      ref.invalidate(outdoorLabTestProvider(created.isWaiting));
     }
   }
 
   Future<void> updateLabTest(OutdoorLabTest test) async {
     final updated = await _service.updateLabTest(test);
-    if (state.hasValue) {
+    if (updated.isWaiting == isWaiting && state.hasValue) {
+      final existsHere = state.value!.any((t) => t.id == test.id);
       state = AsyncValue.data(
-        state.value!.map((t) => t.id == test.id ? updated : t).toList(),
+        existsHere
+            ? state.value!.map((t) => t.id == test.id ? updated : t).toList()
+            : [updated, ...state.value!],
       );
+    } else {
+      if (state.hasValue) {
+        state = AsyncValue.data(
+          state.value!.where((t) => t.id != test.id).toList(),
+        );
+      }
+      ref.invalidate(outdoorLabTestProvider(updated.isWaiting));
     }
   }
 
@@ -105,29 +140,47 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
 }
 
 class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
+  final bool isWaiting;
   final OutdoorService _service = OutdoorService();
 
+  OutdoorCategoryNotifier(this.isWaiting);
+
   @override
-  Future<List<OutdoorCategory>> build() => _service.getCategories();
+  Future<List<OutdoorCategory>> build() =>
+      _service.getCategories(isWaiting: isWaiting);
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(_service.getCategories);
+    state = await AsyncValue.guard(
+      () => _service.getCategories(isWaiting: isWaiting),
+    );
   }
 
   Future<void> addCategory(OutdoorCategory category) async {
     final created = await _service.createCategory(category);
-    if (state.hasValue) {
+    if (created.isWaiting == isWaiting && state.hasValue) {
       state = AsyncValue.data([...state.value!, created]);
+    } else {
+      ref.invalidate(outdoorCategoryProvider(created.isWaiting));
     }
   }
 
   Future<void> updateCategory(OutdoorCategory category) async {
     final updated = await _service.updateCategory(category);
-    if (state.hasValue) {
+    if (updated.isWaiting == isWaiting && state.hasValue) {
+      final existsHere = state.value!.any((c) => c.id == category.id);
       state = AsyncValue.data(
-        state.value!.map((c) => c.id == category.id ? updated : c).toList(),
+        existsHere
+            ? state.value!.map((c) => c.id == category.id ? updated : c).toList()
+            : [...state.value!, updated],
       );
+    } else {
+      if (state.hasValue) {
+        state = AsyncValue.data(
+          state.value!.where((c) => c.id != category.id).toList(),
+        );
+      }
+      ref.invalidate(outdoorCategoryProvider(updated.isWaiting));
     }
   }
 

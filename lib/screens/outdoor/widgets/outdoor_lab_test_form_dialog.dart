@@ -6,8 +6,13 @@ import '../../../themes/app_theme.dart';
 
 class OutdoorLabTestFormDialog extends ConsumerStatefulWidget {
   final OutdoorLabTest? existing;
+  final bool defaultIsWaiting;
 
-  const OutdoorLabTestFormDialog({super.key, this.existing});
+  const OutdoorLabTestFormDialog({
+    super.key,
+    this.existing,
+    this.defaultIsWaiting = true,
+  });
 
   @override
   ConsumerState<OutdoorLabTestFormDialog> createState() =>
@@ -24,6 +29,7 @@ class _OutdoorLabTestFormDialogState
   late final TextEditingController _descEn;
   late final TextEditingController _sortOrder;
   late bool _isActive;
+  late bool _isWaiting;
   bool _isSaving = false;
 
   bool get _isEditing => widget.existing != null;
@@ -38,6 +44,7 @@ class _OutdoorLabTestFormDialogState
     _descEn = TextEditingController(text: e?.descriptionEn ?? '');
     _sortOrder = TextEditingController(text: (e?.sortOrder ?? 0).toString());
     _isActive = e?.isActive ?? true;
+    _isWaiting = e?.isWaiting ?? widget.defaultIsWaiting;
   }
 
   @override
@@ -68,10 +75,13 @@ class _OutdoorLabTestFormDialogState
         descriptionEn: _opt(_descEn),
         imageUrl: widget.existing?.imageUrl,
         isActive: _isActive,
+        isWaiting: _isWaiting,
         sortOrder: int.tryParse(_sortOrder.text.trim()) ?? 0,
       );
 
-      final notifier = ref.read(outdoorLabTestProvider.notifier);
+      final notifier = ref.read(
+        outdoorLabTestProvider(widget.defaultIsWaiting).notifier,
+      );
       if (_isEditing) {
         await notifier.updateLabTest(test);
       } else {
@@ -178,6 +188,19 @@ class _OutdoorLabTestFormDialogState
                     labelText: 'Sort Order',
                     border: OutlineInputBorder(),
                   ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show on Outdoor / Waiting Screen'),
+                  subtitle: Text(
+                    _isWaiting ? 'Outdoor / Waiting Screen' : 'Indoor Screen',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  value: _isWaiting,
+                  activeThumbColor: AppTheme.primaryGreen,
+                  onChanged: _isSaving
+                      ? null
+                      : (v) => setState(() => _isWaiting = v),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

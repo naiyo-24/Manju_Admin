@@ -6,8 +6,13 @@ import '../../../themes/app_theme.dart';
 
 class OutdoorCategoryFormDialog extends ConsumerStatefulWidget {
   final OutdoorCategory? existing;
+  final bool defaultIsWaiting;
 
-  const OutdoorCategoryFormDialog({super.key, this.existing});
+  const OutdoorCategoryFormDialog({
+    super.key,
+    this.existing,
+    this.defaultIsWaiting = true,
+  });
 
   @override
   ConsumerState<OutdoorCategoryFormDialog> createState() =>
@@ -22,6 +27,7 @@ class _OutdoorCategoryFormDialogState
   late final TextEditingController _titleEn;
   late final TextEditingController _sortOrder;
   late bool _isActive;
+  late bool _isWaiting;
   bool _isSaving = false;
 
   bool get _isEditing => widget.existing != null;
@@ -34,6 +40,7 @@ class _OutdoorCategoryFormDialogState
     _titleEn = TextEditingController(text: e?.titleEn ?? '');
     _sortOrder = TextEditingController(text: (e?.sortOrder ?? 0).toString());
     _isActive = e?.isActive ?? true;
+    _isWaiting = e?.isWaiting ?? widget.defaultIsWaiting;
   }
 
   @override
@@ -55,10 +62,13 @@ class _OutdoorCategoryFormDialogState
         title: _titleBn.text.trim(),
         titleEn: en.isEmpty ? null : en,
         isActive: _isActive,
+        isWaiting: _isWaiting,
         sortOrder: int.tryParse(_sortOrder.text.trim()) ?? 0,
       );
 
-      final notifier = ref.read(outdoorCategoryProvider.notifier);
+      final notifier = ref.read(
+        outdoorCategoryProvider(widget.defaultIsWaiting).notifier,
+      );
       if (_isEditing) {
         await notifier.updateCategory(category);
       } else {
@@ -145,6 +155,19 @@ class _OutdoorCategoryFormDialogState
                     labelText: 'Sort Order',
                     border: OutlineInputBorder(),
                   ),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  title: const Text('Show on Outdoor / Waiting Screen'),
+                  subtitle: Text(
+                    _isWaiting ? 'Outdoor / Waiting Screen' : 'Indoor Screen',
+                    style: const TextStyle(fontSize: 12),
+                  ),
+                  value: _isWaiting,
+                  activeThumbColor: AppTheme.primaryGreen,
+                  onChanged: _isSaving
+                      ? null
+                      : (v) => setState(() => _isWaiting = v),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

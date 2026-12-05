@@ -10,9 +10,14 @@ class OutdoorService {
   // Outdoor Doctors
   // -------------------------------------------------------------------------
 
-  Future<List<OutdoorDoctor>> getDoctors() async {
+  Future<List<OutdoorDoctor>> getDoctors({bool? isWaiting}) async {
     try {
-      final response = await _dio.get('/api/outdoor/doctors');
+      final response = await _dio.get(
+        '/api/outdoor/doctors',
+        queryParameters: {
+          'is_waiting': ?isWaiting,
+        },
+      );
       final list = response.data as List<dynamic>;
       return list
           .map((e) => OutdoorDoctor.fromJson(e as Map<String, dynamic>))
@@ -79,9 +84,14 @@ class OutdoorService {
   // Outdoor Lab Tests
   // -------------------------------------------------------------------------
 
-  Future<List<OutdoorLabTest>> getLabTests() async {
+  Future<List<OutdoorLabTest>> getLabTests({bool? isWaiting}) async {
     try {
-      final response = await _dio.get('/api/outdoor/lab-tests');
+      final response = await _dio.get(
+        '/api/outdoor/lab-tests',
+        queryParameters: {
+          'is_waiting': ?isWaiting,
+        },
+      );
       final list = response.data as List<dynamic>;
       return list
           .map((e) => OutdoorLabTest.fromJson(e as Map<String, dynamic>))
@@ -127,9 +137,14 @@ class OutdoorService {
   // Outdoor Categories / Departments
   // -------------------------------------------------------------------------
 
-  Future<List<OutdoorCategory>> getCategories() async {
+  Future<List<OutdoorCategory>> getCategories({bool? isWaiting}) async {
     try {
-      final response = await _dio.get('/api/outdoor/categories');
+      final response = await _dio.get(
+        '/api/outdoor/categories',
+        queryParameters: {
+          'is_waiting': ?isWaiting,
+        },
+      );
       final list = response.data as List<dynamic>;
       return list
           .map((e) => OutdoorCategory.fromJson(e as Map<String, dynamic>))

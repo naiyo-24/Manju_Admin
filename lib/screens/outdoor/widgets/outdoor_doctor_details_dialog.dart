@@ -84,7 +84,7 @@ class _OutdoorDoctorDetailsDialogState
     setState(() => _isDeleting = true);
     try {
       await ref
-          .read(outdoorDoctorProvider.notifier)
+          .read(outdoorDoctorProvider(widget.doctor.isWaiting).notifier)
           .deleteDoctor(widget.doctor.id);
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -182,6 +182,7 @@ class _OutdoorDoctorDetailsDialogState
               _row('Time', d.scheduleTimeEn),
               _row('Address', d.addressEn),
               const Divider(height: 24),
+              _row('Screen', d.isWaiting ? 'Outdoor / Waiting' : 'Indoor'),
               _row('Active', d.isActive ? 'Yes' : 'No'),
               _row('Sort Order', d.sortOrder.toString()),
             ],
@@ -203,7 +204,10 @@ class _OutdoorDoctorDetailsDialogState
                   Navigator.pop(context);
                   showDialog(
                     context: context,
-                    builder: (_) => OutdoorDoctorFormDialog(existing: d),
+                    builder: (_) => OutdoorDoctorFormDialog(
+                      existing: d,
+                      defaultIsWaiting: d.isWaiting,
+                    ),
                   );
                 },
           child: const Text('Edit'),
