@@ -1,15 +1,16 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../providers/auth_provider.dart';
 import '../screens/appointments/appointments_screen.dart';
 import '../screens/auth/login_screen.dart';
-import '../screens/common/section_placeholder_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/dashboard/dashboard_shell.dart';
 import '../screens/doctors/doctor_bookings_screen.dart';
 import '../screens/lab_bookings/lab_bookings_screen.dart';
 import '../screens/lab_tests/lab_tests_screen.dart';
+import '../screens/outdoor/outdoor_categories_screen.dart';
+import '../screens/outdoor/outdoor_doctors_screen.dart';
+import '../screens/outdoor/outdoor_lab_tests_screen.dart';
 import '../screens/testimonials/testimonials_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -89,10 +90,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/outdoor/departments',
-                builder: (context, state) => const SectionPlaceholderScreen(
+                builder: (context, state) => const OutdoorCategoriesScreen(
                   sectionName: 'Outdoor Screen',
-                  title: 'Department',
-                  icon: Icons.apartment,
                 ),
               ),
             ],
@@ -101,10 +100,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/outdoor/doctors',
-                builder: (context, state) => const SectionPlaceholderScreen(
+                builder: (context, state) => const OutdoorDoctorsScreen(
                   sectionName: 'Outdoor Screen',
-                  title: 'Doctors',
-                  icon: Icons.health_and_safety,
                 ),
               ),
             ],
@@ -113,10 +110,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/outdoor/lab-tests',
-                builder: (context, state) => const SectionPlaceholderScreen(
+                builder: (context, state) => const OutdoorLabTestsScreen(
                   sectionName: 'Outdoor Screen',
-                  title: 'Lab Tests',
-                  icon: Icons.biotech,
                 ),
               ),
             ],
@@ -126,10 +121,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/waiting/departments',
-                builder: (context, state) => const SectionPlaceholderScreen(
+                builder: (context, state) => const OutdoorCategoriesScreen(
                   sectionName: 'Waiting Screen',
-                  title: 'Department',
-                  icon: Icons.apartment,
                 ),
               ),
             ],
@@ -138,10 +131,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/waiting/doctors',
-                builder: (context, state) => const SectionPlaceholderScreen(
+                builder: (context, state) => const OutdoorDoctorsScreen(
                   sectionName: 'Waiting Screen',
-                  title: 'Doctors',
-                  icon: Icons.health_and_safety,
                 ),
               ),
             ],
@@ -150,10 +141,8 @@ final routerProvider = Provider<GoRouter>((ref) {
             routes: [
               GoRoute(
                 path: '/waiting/lab-tests',
-                builder: (context, state) => const SectionPlaceholderScreen(
+                builder: (context, state) => const OutdoorLabTestsScreen(
                   sectionName: 'Waiting Screen',
-                  title: 'Lab Tests',
-                  icon: Icons.biotech,
                 ),
               ),
             ],
