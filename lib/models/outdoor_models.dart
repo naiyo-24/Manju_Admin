@@ -175,6 +175,7 @@ class OutdoorDoctor {
       'schedule_time_en': scheduleTimeEn,
       'address_en': addressEn,
       'is_active': isActive,
+      'is_waiting': isWaiting,
       'isWaiting': isWaiting,
       'sort_order': sortOrder,
     };
@@ -257,6 +258,7 @@ class OutdoorLabTest {
       'name_en': nameEn,
       'description_en': descriptionEn,
       'is_active': isActive,
+      'is_waiting': isWaiting,
       'isWaiting': isWaiting,
       'sort_order': sortOrder,
     };
@@ -321,6 +323,7 @@ class OutdoorCategory {
       'title': title,
       'title_en': titleEn,
       'is_active': isActive,
+      'is_waiting': isWaiting,
       'isWaiting': isWaiting,
       'sort_order': sortOrder,
     };

@@ -48,6 +48,7 @@ class _OutdoorDoctorFormDialogState
   late final TextEditingController _sortOrderController;
   late bool _isActive;
   late bool _isWaiting;
+  bool _alsoAddToOtherScreen = false;
 
   Uint8List? _imageBytes;
   String? _imageName;
@@ -182,6 +183,13 @@ class _OutdoorDoctorFormDialogState
         await notifier.updateDoctor(doctor);
       } else {
         await notifier.addDoctor(doctor);
+      }
+
+      if (_alsoAddToOtherScreen) {
+        final otherIsWaiting = !widget.defaultIsWaiting;
+        await ref
+            .read(outdoorDoctorProvider(otherIsWaiting).notifier)
+            .syncDoctor(doctor.copyWith(isWaiting: otherIsWaiting));
       }
 
       if (mounted) Navigator.pop(context);
@@ -348,16 +356,20 @@ class _OutdoorDoctorFormDialogState
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Show on Outdoor Screen'),
-                  subtitle: Text(
-                    _isWaiting ? 'Outdoor Screen' : 'Indoor Screen',
-                    style: const TextStyle(fontSize: 12),
+                  title: Text(
+                    widget.defaultIsWaiting
+                        ? 'Also add to Outdoor Screen'
+                        : 'Also add to Indoor Screen',
                   ),
-                  value: _isWaiting,
+                  subtitle: const Text(
+                    'Creates a copy on the other screen as well',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  value: _alsoAddToOtherScreen,
                   activeThumbColor: AppTheme.primaryGreen,
                   onChanged: _isSaving
                       ? null
-                      : (v) => setState(() => _isWaiting = v),
+                      : (v) => setState(() => _alsoAddToOtherScreen = v),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

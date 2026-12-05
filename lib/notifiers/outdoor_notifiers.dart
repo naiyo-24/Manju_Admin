@@ -54,6 +54,30 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
     }
   }
 
+  /// Updates an existing matching doctor on this screen instead of creating a duplicate.
+  Future<void> syncDoctor(OutdoorDoctor doctor) async {
+    final currentList =
+        state.value ?? await _service.getDoctors(isWaiting: isWaiting);
+    final match = currentList.where((d) {
+      return d.nameEn.trim().toLowerCase() ==
+              doctor.nameEn.trim().toLowerCase() &&
+          d.name.trim().toLowerCase() == doctor.name.trim().toLowerCase();
+    }).firstOrNull;
+
+    if (match != null) {
+      await updateDoctor(
+        doctor.copyWith(
+          id: match.id,
+          isWaiting: isWaiting,
+          imageUrl: doctor.imageUrl ?? match.imageUrl,
+          diseaseImageUrl: doctor.diseaseImageUrl ?? match.diseaseImageUrl,
+        ),
+      );
+    } else {
+      await addDoctor(doctor.copyWith(id: '', isWaiting: isWaiting));
+    }
+  }
+
   Future<void> updateDoctor(OutdoorDoctor doctor) async {
     var updated = await _service.updateDoctor(doctor);
     updated = await _uploadPendingImages(updated, doctor);
@@ -110,6 +134,29 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
     }
   }
 
+  /// Updates an existing matching lab test on this screen instead of creating a duplicate.
+  Future<void> syncLabTest(OutdoorLabTest test) async {
+    final currentList =
+        state.value ?? await _service.getLabTests(isWaiting: isWaiting);
+    final match = currentList.where((t) {
+      return t.nameEn.trim().toLowerCase() ==
+              test.nameEn.trim().toLowerCase() &&
+          t.name.trim().toLowerCase() == test.name.trim().toLowerCase();
+    }).firstOrNull;
+
+    if (match != null) {
+      await updateLabTest(
+        test.copyWith(
+          id: match.id,
+          isWaiting: isWaiting,
+          imageUrl: test.imageUrl ?? match.imageUrl,
+        ),
+      );
+    } else {
+      await addLabTest(test.copyWith(id: '', isWaiting: isWaiting));
+    }
+  }
+
   Future<void> updateLabTest(OutdoorLabTest test) async {
     final updated = await _service.updateLabTest(test);
     if (updated.isWaiting == isWaiting && state.hasValue) {
@@ -162,6 +209,26 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
       state = AsyncValue.data([...state.value!, created]);
     } else {
       ref.invalidate(outdoorCategoryProvider(created.isWaiting));
+    }
+  }
+
+  /// Updates an existing matching department on this screen instead of creating a duplicate.
+  Future<void> syncCategory(OutdoorCategory category) async {
+    final currentList =
+        state.value ?? await _service.getCategories(isWaiting: isWaiting);
+    final match = currentList.where((c) {
+      return c.title.trim().toLowerCase() ==
+              category.title.trim().toLowerCase() &&
+          (c.titleEn ?? '').trim().toLowerCase() ==
+              (category.titleEn ?? '').trim().toLowerCase();
+    }).firstOrNull;
+
+    if (match != null) {
+      await updateCategory(
+        category.copyWith(id: match.id, isWaiting: isWaiting),
+      );
+    } else {
+      await addCategory(category.copyWith(id: '', isWaiting: isWaiting));
     }
   }
 

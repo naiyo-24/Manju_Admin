@@ -30,6 +30,7 @@ class _OutdoorLabTestFormDialogState
   late final TextEditingController _sortOrder;
   late bool _isActive;
   late bool _isWaiting;
+  bool _alsoAddToOtherScreen = false;
   bool _isSaving = false;
 
   bool get _isEditing => widget.existing != null;
@@ -86,6 +87,13 @@ class _OutdoorLabTestFormDialogState
         await notifier.updateLabTest(test);
       } else {
         await notifier.addLabTest(test);
+      }
+
+      if (_alsoAddToOtherScreen) {
+        final otherIsWaiting = !widget.defaultIsWaiting;
+        await ref
+            .read(outdoorLabTestProvider(otherIsWaiting).notifier)
+            .syncLabTest(test.copyWith(isWaiting: otherIsWaiting));
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -191,16 +199,20 @@ class _OutdoorLabTestFormDialogState
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Show on Outdoor Screen'),
-                  subtitle: Text(
-                    _isWaiting ? 'Outdoor Screen' : 'Indoor Screen',
-                    style: const TextStyle(fontSize: 12),
+                  title: Text(
+                    widget.defaultIsWaiting
+                        ? 'Also add to Outdoor Screen'
+                        : 'Also add to Indoor Screen',
                   ),
-                  value: _isWaiting,
+                  subtitle: const Text(
+                    'Creates a copy on the other screen as well',
+                    style: TextStyle(fontSize: 12),
+                  ),
+                  value: _alsoAddToOtherScreen,
                   activeThumbColor: AppTheme.primaryGreen,
                   onChanged: _isSaving
                       ? null
-                      : (v) => setState(() => _isWaiting = v),
+                      : (v) => setState(() => _alsoAddToOtherScreen = v),
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,

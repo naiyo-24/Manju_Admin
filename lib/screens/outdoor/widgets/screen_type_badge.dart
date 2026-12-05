@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../../themes/app_theme.dart';
 
-/// Displays whether an item targets the Outdoor/Waiting screen or Indoor screen.
+/// Displays whether an item targets the Indoor (`isWaiting: true`) or Outdoor (`isWaiting: false`) screen.
 class ScreenTypeBadge extends StatelessWidget {
   final bool isWaiting;
 
@@ -17,7 +17,7 @@ class ScreenTypeBadge extends StatelessWidget {
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
-        isWaiting ? 'Outdoor' : 'Indoor',
+        isWaiting ? 'Indoor' : 'Outdoor',
         style: TextStyle(
           fontSize: 11,
           fontWeight: FontWeight.w700,

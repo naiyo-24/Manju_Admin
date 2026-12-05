@@ -48,7 +48,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
             Text('English Title: ${category.titleEn ?? "-"}'),
             const Divider(height: 20),
             Text(
-              'Screen: ${category.isWaiting ? "Outdoor" : "Indoor"} • Active: ${category.isActive ? "Yes" : "No"} • Order: ${category.sortOrder}',
+              'Screen: ${category.isWaiting ? "Indoor" : "Outdoor"} • Active: ${category.isActive ? "Yes" : "No"} • Order: ${category.sortOrder}',
             ),
           ],
         ),
