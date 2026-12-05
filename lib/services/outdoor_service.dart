@@ -13,7 +13,7 @@ class OutdoorService {
   Future<List<OutdoorDoctor>> getDoctors({bool? isWaiting}) async {
     try {
       final response = await _dio.get(
-        '/api/outdoor/doctors',
+        '/api/admin/outdoor/doctors',
         queryParameters: {
           'is_waiting': ?isWaiting,
         },
@@ -87,7 +87,7 @@ class OutdoorService {
   Future<List<OutdoorLabTest>> getLabTests({bool? isWaiting}) async {
     try {
       final response = await _dio.get(
-        '/api/outdoor/lab-tests',
+        '/api/admin/outdoor/lab-tests',
         queryParameters: {
           'is_waiting': ?isWaiting,
         },
@@ -140,7 +140,7 @@ class OutdoorService {
   Future<List<OutdoorCategory>> getCategories({bool? isWaiting}) async {
     try {
       final response = await _dio.get(
-        '/api/outdoor/categories',
+        '/api/admin/outdoor/categories',
         queryParameters: {
           'is_waiting': ?isWaiting,
         },
