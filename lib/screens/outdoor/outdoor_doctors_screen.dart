@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../models/outdoor_models.dart';
 import '../../../providers/outdoor_providers.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
@@ -9,16 +10,13 @@ import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_doctor_details_dialog.dart';
 import 'widgets/outdoor_doctor_form_dialog.dart';
-import 'widgets/screen_type_badge.dart';
 
 class OutdoorDoctorsScreen extends ConsumerWidget {
-  final String sectionName;
-  final bool isWaiting;
+  final DisplayScope scope;
 
   const OutdoorDoctorsScreen({
     super.key,
-    this.sectionName = 'Outdoor Screen',
-    this.isWaiting = true,
+    this.scope = DisplayScope.outdoor,
   });
 
   String? _resolveUrl(String? url) {
@@ -28,18 +26,18 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final doctorsAsync = ref.watch(outdoorDoctorProvider(isWaiting));
+    final doctorsAsync = ref.watch(outdoorDoctorProvider(scope));
 
     return Scaffold(
       appBar: AdminAppBar(
-        title: '$sectionName • Doctors',
+        title: '${scope.screenTitle} • Doctors',
         icon: Icons.health_and_safety,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
             onPressed: () =>
-                ref.read(outdoorDoctorProvider(isWaiting).notifier).refresh(),
+                ref.read(outdoorDoctorProvider(scope).notifier).refresh(),
           ),
         ],
       ),
@@ -48,7 +46,7 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
         foregroundColor: Colors.white,
         onPressed: () => showDialog(
           context: context,
-          builder: (_) => OutdoorDoctorFormDialog(defaultIsWaiting: isWaiting),
+          builder: (_) => OutdoorDoctorFormDialog(scope: scope),
         ),
         icon: const Icon(Icons.add),
         label: const Text('Add Doctor'),
@@ -127,8 +125,10 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                           padding: isCompact ? 12 : 16,
                           onTap: () => showDialog(
                             context: context,
-                            builder: (_) =>
-                                OutdoorDoctorDetailsDialog(doctor: doc),
+                            builder: (_) => OutdoorDoctorDetailsDialog(
+                              doctor: doc,
+                              scope: scope,
+                            ),
                           ),
                           child: Row(
                             children: [
@@ -171,8 +171,6 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                                         fontSize: isCompact ? 12 : 13,
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
-                                    ScreenTypeBadge(isWaiting: doc.isWaiting),
                                   ],
                                 ),
                               ),
@@ -186,7 +184,7 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                                   context: context,
                                   builder: (_) => OutdoorDoctorFormDialog(
                                     existing: doc,
-                                    defaultIsWaiting: isWaiting,
+                                    scope: scope,
                                   ),
                                 ),
                               ),

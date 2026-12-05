@@ -1,5 +1,19 @@
 import 'dart:typed_data';
 
+enum DisplayScope {
+  outdoor,
+  indoor;
+
+  String get adminBasePath =>
+      this == DisplayScope.outdoor ? '/api/admin/outdoor' : '/api/admin/indoor';
+
+  String get screenTitle =>
+      this == DisplayScope.outdoor ? 'Outdoor Screen' : 'Indoor Screen';
+
+  DisplayScope get other =>
+      this == DisplayScope.outdoor ? DisplayScope.indoor : DisplayScope.outdoor;
+}
+
 List<String> _parseStringList(dynamic raw) {
   if (raw is List) {
     return raw.map((e) => e.toString()).where((s) => s.isNotEmpty).toList();
@@ -28,7 +42,6 @@ class OutdoorDoctor {
   final String? imageUrl;
   final String? diseaseImageUrl;
   final bool isActive;
-  final bool isWaiting;
   final int sortOrder;
   final DateTime? createdAt;
 
@@ -57,7 +70,6 @@ class OutdoorDoctor {
     this.imageUrl,
     this.diseaseImageUrl,
     this.isActive = true,
-    this.isWaiting = true,
     this.sortOrder = 0,
     this.createdAt,
     this.imageBytes,
@@ -85,7 +97,6 @@ class OutdoorDoctor {
     String? imageUrl,
     String? diseaseImageUrl,
     bool? isActive,
-    bool? isWaiting,
     int? sortOrder,
     DateTime? createdAt,
     Uint8List? imageBytes,
@@ -112,7 +123,6 @@ class OutdoorDoctor {
       imageUrl: imageUrl ?? this.imageUrl,
       diseaseImageUrl: diseaseImageUrl ?? this.diseaseImageUrl,
       isActive: isActive ?? this.isActive,
-      isWaiting: isWaiting ?? this.isWaiting,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       imageBytes: imageBytes ?? this.imageBytes,
@@ -151,7 +161,6 @@ class OutdoorDoctor {
       diseaseImageUrl:
           (json['diseaseImageUrl'] ?? json['disease_image_url']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
-      isWaiting: (json['isWaiting'] ?? json['is_waiting']) as bool? ?? true,
       sortOrder:
           ((json['sortOrder'] ?? json['sort_order']) as num?)?.toInt() ?? 0,
       createdAt: createdRaw != null ? DateTime.tryParse(createdRaw) : null,
@@ -175,9 +184,9 @@ class OutdoorDoctor {
       'schedule_time_en': scheduleTimeEn,
       'address_en': addressEn,
       'is_active': isActive,
-      'is_waiting': isWaiting,
-      'isWaiting': isWaiting,
       'sort_order': sortOrder,
+      if (imageUrl != null) 'image_url': imageUrl,
+      if (diseaseImageUrl != null) 'disease_image_url': diseaseImageUrl,
     };
   }
 }
@@ -191,7 +200,6 @@ class OutdoorLabTest {
   final String? imageUrl;
   final String? videoUrl;
   final bool isActive;
-  final bool isWaiting;
   final int sortOrder;
   final DateTime? createdAt;
 
@@ -208,7 +216,6 @@ class OutdoorLabTest {
     this.imageUrl,
     this.videoUrl,
     this.isActive = true,
-    this.isWaiting = true,
     this.sortOrder = 0,
     this.createdAt,
     this.mediaBytes,
@@ -224,7 +231,6 @@ class OutdoorLabTest {
     String? imageUrl,
     String? videoUrl,
     bool? isActive,
-    bool? isWaiting,
     int? sortOrder,
     DateTime? createdAt,
     Uint8List? mediaBytes,
@@ -239,7 +245,6 @@ class OutdoorLabTest {
       imageUrl: imageUrl ?? this.imageUrl,
       videoUrl: videoUrl ?? this.videoUrl,
       isActive: isActive ?? this.isActive,
-      isWaiting: isWaiting ?? this.isWaiting,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       mediaBytes: mediaBytes ?? this.mediaBytes,
@@ -259,7 +264,6 @@ class OutdoorLabTest {
       imageUrl: (json['imageUrl'] ?? json['image_url']) as String?,
       videoUrl: (json['videoUrl'] ?? json['video_url']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
-      isWaiting: (json['isWaiting'] ?? json['is_waiting']) as bool? ?? true,
       sortOrder:
           ((json['sortOrder'] ?? json['sort_order']) as num?)?.toInt() ?? 0,
       createdAt: createdRaw != null ? DateTime.tryParse(createdRaw) : null,
@@ -273,9 +277,9 @@ class OutdoorLabTest {
       'name_en': nameEn,
       'description_en': descriptionEn,
       'is_active': isActive,
-      'is_waiting': isWaiting,
-      'isWaiting': isWaiting,
       'sort_order': sortOrder,
+      if (imageUrl != null) 'image_url': imageUrl,
+      if (videoUrl != null) 'video_url': videoUrl,
     };
   }
 }
@@ -287,7 +291,6 @@ class OutdoorCategory {
   final String? imageUrl;
   final String? videoUrl;
   final bool isActive;
-  final bool isWaiting;
   final int sortOrder;
   final DateTime? createdAt;
 
@@ -302,7 +305,6 @@ class OutdoorCategory {
     this.imageUrl,
     this.videoUrl,
     this.isActive = true,
-    this.isWaiting = true,
     this.sortOrder = 0,
     this.createdAt,
     this.mediaBytes,
@@ -316,7 +318,6 @@ class OutdoorCategory {
     String? imageUrl,
     String? videoUrl,
     bool? isActive,
-    bool? isWaiting,
     int? sortOrder,
     DateTime? createdAt,
     Uint8List? mediaBytes,
@@ -329,7 +330,6 @@ class OutdoorCategory {
       imageUrl: imageUrl ?? this.imageUrl,
       videoUrl: videoUrl ?? this.videoUrl,
       isActive: isActive ?? this.isActive,
-      isWaiting: isWaiting ?? this.isWaiting,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
       mediaBytes: mediaBytes ?? this.mediaBytes,
@@ -346,7 +346,6 @@ class OutdoorCategory {
       imageUrl: (json['imageUrl'] ?? json['image_url']) as String?,
       videoUrl: (json['videoUrl'] ?? json['video_url']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
-      isWaiting: (json['isWaiting'] ?? json['is_waiting']) as bool? ?? true,
       sortOrder:
           ((json['sortOrder'] ?? json['sort_order']) as num?)?.toInt() ?? 0,
       createdAt: createdRaw != null ? DateTime.tryParse(createdRaw) : null,
@@ -358,9 +357,9 @@ class OutdoorCategory {
       'title': title,
       'title_en': titleEn,
       'is_active': isActive,
-      'is_waiting': isWaiting,
-      'isWaiting': isWaiting,
       'sort_order': sortOrder,
+      if (imageUrl != null) 'image_url': imageUrl,
+      if (videoUrl != null) 'video_url': videoUrl,
     };
   }
 }

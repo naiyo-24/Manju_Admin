@@ -9,16 +9,13 @@ import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_lab_test_form_dialog.dart';
 import 'widgets/outdoor_media_widgets.dart';
-import 'widgets/screen_type_badge.dart';
 
 class OutdoorLabTestsScreen extends ConsumerWidget {
-  final String sectionName;
-  final bool isWaiting;
+  final DisplayScope scope;
 
   const OutdoorLabTestsScreen({
     super.key,
-    this.sectionName = 'Outdoor Screen',
-    this.isWaiting = true,
+    this.scope = DisplayScope.outdoor,
   });
 
   void _showDetails(
@@ -68,7 +65,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                 ),
               const Divider(height: 20),
               Text(
-                'Screen: ${test.isWaiting ? "Indoor" : "Outdoor"} • Active: ${test.isActive ? "Yes" : "No"} • Order: ${test.sortOrder}',
+                'Screen: ${scope.screenTitle} • Active: ${test.isActive ? "Yes" : "No"} • Order: ${test.sortOrder}',
               ),
             ],
           ),
@@ -91,7 +88,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                 context: context,
                 builder: (_) => OutdoorLabTestFormDialog(
                   existing: test,
-                  defaultIsWaiting: isWaiting,
+                  scope: scope,
                 ),
               );
             },
@@ -141,7 +138,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
 
     try {
       await ref
-          .read(outdoorLabTestProvider(isWaiting).notifier)
+          .read(outdoorLabTestProvider(scope).notifier)
           .deleteLabTest(test.id);
     } catch (e) {
       if (context.mounted) {
@@ -154,18 +151,18 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final testsAsync = ref.watch(outdoorLabTestProvider(isWaiting));
+    final testsAsync = ref.watch(outdoorLabTestProvider(scope));
 
     return Scaffold(
       appBar: AdminAppBar(
-        title: '$sectionName • Lab Tests',
+        title: '${scope.screenTitle} • Lab Tests',
         icon: Icons.biotech,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
             onPressed: () =>
-                ref.read(outdoorLabTestProvider(isWaiting).notifier).refresh(),
+                ref.read(outdoorLabTestProvider(scope).notifier).refresh(),
           ),
         ],
       ),
@@ -174,8 +171,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
         foregroundColor: Colors.white,
         onPressed: () => showDialog(
           context: context,
-          builder: (_) =>
-              OutdoorLabTestFormDialog(defaultIsWaiting: isWaiting),
+          builder: (_) => OutdoorLabTestFormDialog(scope: scope),
         ),
         icon: const Icon(Icons.add),
         label: const Text('Add Lab Test'),
@@ -288,8 +284,6 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                                         ),
                                       ),
                                     ],
-                                    const SizedBox(height: 6),
-                                    ScreenTypeBadge(isWaiting: test.isWaiting),
                                   ],
                                 ),
                               ),
@@ -303,7 +297,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                                   context: context,
                                   builder: (_) => OutdoorLabTestFormDialog(
                                     existing: test,
-                                    defaultIsWaiting: isWaiting,
+                                    scope: scope,
                                   ),
                                 ),
                               ),

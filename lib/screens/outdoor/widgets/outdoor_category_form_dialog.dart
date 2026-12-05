@@ -8,12 +8,12 @@ import 'outdoor_media_widgets.dart';
 
 class OutdoorCategoryFormDialog extends ConsumerStatefulWidget {
   final OutdoorCategory? existing;
-  final bool defaultIsWaiting;
+  final DisplayScope scope;
 
   const OutdoorCategoryFormDialog({
     super.key,
     this.existing,
-    this.defaultIsWaiting = true,
+    this.scope = DisplayScope.outdoor,
   });
 
   @override
@@ -29,7 +29,6 @@ class _OutdoorCategoryFormDialogState
   late final TextEditingController _titleEn;
   late final TextEditingController _sortOrder;
   late bool _isActive;
-  late bool _isWaiting;
   bool _alsoAddToOtherScreen = false;
   bool _isSaving = false;
   Uint8List? _mediaBytes;
@@ -45,7 +44,6 @@ class _OutdoorCategoryFormDialogState
     _titleEn = TextEditingController(text: e?.titleEn ?? '');
     _sortOrder = TextEditingController(text: (e?.sortOrder ?? 0).toString());
     _isActive = e?.isActive ?? true;
-    _isWaiting = e?.isWaiting ?? widget.defaultIsWaiting;
   }
 
   @override
@@ -69,15 +67,12 @@ class _OutdoorCategoryFormDialogState
         imageUrl: widget.existing?.imageUrl,
         videoUrl: widget.existing?.videoUrl,
         isActive: _isActive,
-        isWaiting: _isWaiting,
         sortOrder: int.tryParse(_sortOrder.text.trim()) ?? 0,
         mediaBytes: _mediaBytes,
         mediaFileName: _mediaFileName,
       );
 
-      final notifier = ref.read(
-        outdoorCategoryProvider(widget.defaultIsWaiting).notifier,
-      );
+      final notifier = ref.read(outdoorCategoryProvider(widget.scope).notifier);
       if (_isEditing) {
         await notifier.updateCategory(category);
       } else {
@@ -85,10 +80,9 @@ class _OutdoorCategoryFormDialogState
       }
 
       if (_alsoAddToOtherScreen) {
-        final otherIsWaiting = !widget.defaultIsWaiting;
         await ref
-            .read(outdoorCategoryProvider(otherIsWaiting).notifier)
-            .syncCategory(category.copyWith(isWaiting: otherIsWaiting));
+            .read(outdoorCategoryProvider(widget.scope.other).notifier)
+            .syncCategory(category);
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -108,7 +102,9 @@ class _OutdoorCategoryFormDialogState
       backgroundColor: AppTheme.backgroundColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        _isEditing ? 'Edit Department' : 'Add Department',
+        _isEditing
+            ? 'Edit ${widget.scope.screenTitle} Department'
+            : 'Add ${widget.scope.screenTitle} Department',
         style: const TextStyle(
           color: AppTheme.primaryGreen,
           fontWeight: FontWeight.bold,
@@ -195,7 +191,7 @@ class _OutdoorCategoryFormDialogState
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    widget.defaultIsWaiting
+                    widget.scope == DisplayScope.indoor
                         ? 'Also add to Outdoor Screen'
                         : 'Also add to Indoor Screen',
                   ),

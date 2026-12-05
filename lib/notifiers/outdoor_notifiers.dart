@@ -1,21 +1,19 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/outdoor_models.dart';
-import '../providers/outdoor_providers.dart';
 import '../services/outdoor_service.dart';
 
 class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
-  final bool isWaiting;
+  final DisplayScope scope;
   final OutdoorService _service = OutdoorService();
 
-  OutdoorDoctorNotifier(this.isWaiting);
+  OutdoorDoctorNotifier(this.scope);
 
   @override
-  Future<List<OutdoorDoctor>> build() =>
-      _service.getDoctors(isWaiting: isWaiting);
+  Future<List<OutdoorDoctor>> build() => _service.getDoctors(scope);
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _service.getDoctors(isWaiting: isWaiting));
+    state = await AsyncValue.guard(() => _service.getDoctors(scope));
   }
 
   Future<OutdoorDoctor> _uploadPendingImages(
@@ -25,6 +23,7 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
     var result = saved;
     if (source.imageBytes != null) {
       final url = await _service.uploadDoctorImage(
+        scope,
         saved.id,
         source.imageBytes!,
         field: 'imageUrl',
@@ -34,6 +33,7 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
     }
     if (source.diseaseImageBytes != null) {
       final url = await _service.uploadDoctorImage(
+        scope,
         saved.id,
         source.diseaseImageBytes!,
         field: 'diseaseImageUrl',
@@ -45,19 +45,16 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
   }
 
   Future<void> addDoctor(OutdoorDoctor doctor) async {
-    var created = await _service.createDoctor(doctor);
+    var created = await _service.createDoctor(scope, doctor);
     created = await _uploadPendingImages(created, doctor);
-    if (created.isWaiting == isWaiting && state.hasValue) {
+    if (state.hasValue) {
       state = AsyncValue.data([created, ...state.value!]);
-    } else {
-      ref.invalidate(outdoorDoctorProvider(created.isWaiting));
     }
   }
 
-  /// Updates an existing matching doctor on this screen instead of creating a duplicate.
+  /// Updates an existing matching doctor on this scope instead of creating a duplicate.
   Future<void> syncDoctor(OutdoorDoctor doctor) async {
-    final currentList =
-        state.value ?? await _service.getDoctors(isWaiting: isWaiting);
+    final currentList = state.value ?? await _service.getDoctors(scope);
     final match = currentList.where((d) {
       return d.nameEn.trim().toLowerCase() ==
               doctor.nameEn.trim().toLowerCase() &&
@@ -68,38 +65,27 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
       await updateDoctor(
         doctor.copyWith(
           id: match.id,
-          isWaiting: isWaiting,
           imageUrl: doctor.imageUrl ?? match.imageUrl,
           diseaseImageUrl: doctor.diseaseImageUrl ?? match.diseaseImageUrl,
         ),
       );
     } else {
-      await addDoctor(doctor.copyWith(id: '', isWaiting: isWaiting));
+      await addDoctor(doctor.copyWith(id: ''));
     }
   }
 
   Future<void> updateDoctor(OutdoorDoctor doctor) async {
-    var updated = await _service.updateDoctor(doctor);
+    var updated = await _service.updateDoctor(scope, doctor);
     updated = await _uploadPendingImages(updated, doctor);
-    if (updated.isWaiting == isWaiting && state.hasValue) {
-      final existsHere = state.value!.any((d) => d.id == doctor.id);
+    if (state.hasValue) {
       state = AsyncValue.data(
-        existsHere
-            ? state.value!.map((d) => d.id == doctor.id ? updated : d).toList()
-            : [updated, ...state.value!],
+        state.value!.map((d) => d.id == doctor.id ? updated : d).toList(),
       );
-    } else {
-      if (state.hasValue) {
-        state = AsyncValue.data(
-          state.value!.where((d) => d.id != doctor.id).toList(),
-        );
-      }
-      ref.invalidate(outdoorDoctorProvider(updated.isWaiting));
     }
   }
 
   Future<void> deleteDoctor(String id) async {
-    await _service.deleteDoctor(id);
+    await _service.deleteDoctor(scope, id);
     if (state.hasValue) {
       state = AsyncValue.data(
         state.value!.where((d) => d.id != id).toList(),
@@ -109,20 +95,17 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
 }
 
 class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
-  final bool isWaiting;
+  final DisplayScope scope;
   final OutdoorService _service = OutdoorService();
 
-  OutdoorLabTestNotifier(this.isWaiting);
+  OutdoorLabTestNotifier(this.scope);
 
   @override
-  Future<List<OutdoorLabTest>> build() =>
-      _service.getLabTests(isWaiting: isWaiting);
+  Future<List<OutdoorLabTest>> build() => _service.getLabTests(scope);
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
-      () => _service.getLabTests(isWaiting: isWaiting),
-    );
+    state = await AsyncValue.guard(() => _service.getLabTests(scope));
   }
 
   Future<OutdoorLabTest> _uploadPendingMedia(
@@ -131,30 +114,30 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
   ) async {
     if (source.mediaBytes == null) return saved;
     final res = await _service.uploadLabTestMedia(
+      scope,
       saved.id,
       source.mediaBytes!,
       source.mediaFileName ?? 'media.jpg',
     );
     return saved.copyWith(
-      imageUrl: (res['imageUrl'] ?? res['image_url']) as String? ?? saved.imageUrl,
-      videoUrl: (res['videoUrl'] ?? res['video_url']) as String? ?? saved.videoUrl,
+      imageUrl:
+          (res['imageUrl'] ?? res['image_url']) as String? ?? saved.imageUrl,
+      videoUrl:
+          (res['videoUrl'] ?? res['video_url']) as String? ?? saved.videoUrl,
     );
   }
 
   Future<void> addLabTest(OutdoorLabTest test) async {
-    var created = await _service.createLabTest(test);
+    var created = await _service.createLabTest(scope, test);
     created = await _uploadPendingMedia(created, test);
-    if (created.isWaiting == isWaiting && state.hasValue) {
+    if (state.hasValue) {
       state = AsyncValue.data([created, ...state.value!]);
-    } else {
-      ref.invalidate(outdoorLabTestProvider(created.isWaiting));
     }
   }
 
-  /// Updates an existing matching lab test on this screen instead of creating a duplicate.
+  /// Updates an existing matching lab test on this scope instead of creating a duplicate.
   Future<void> syncLabTest(OutdoorLabTest test) async {
-    final currentList =
-        state.value ?? await _service.getLabTests(isWaiting: isWaiting);
+    final currentList = state.value ?? await _service.getLabTests(scope);
     final match = currentList.where((t) {
       return t.nameEn.trim().toLowerCase() ==
               test.nameEn.trim().toLowerCase() &&
@@ -165,38 +148,27 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
       await updateLabTest(
         test.copyWith(
           id: match.id,
-          isWaiting: isWaiting,
           imageUrl: test.imageUrl ?? match.imageUrl,
           videoUrl: test.videoUrl ?? match.videoUrl,
         ),
       );
     } else {
-      await addLabTest(test.copyWith(id: '', isWaiting: isWaiting));
+      await addLabTest(test.copyWith(id: ''));
     }
   }
 
   Future<void> updateLabTest(OutdoorLabTest test) async {
-    var updated = await _service.updateLabTest(test);
+    var updated = await _service.updateLabTest(scope, test);
     updated = await _uploadPendingMedia(updated, test);
-    if (updated.isWaiting == isWaiting && state.hasValue) {
-      final existsHere = state.value!.any((t) => t.id == test.id);
+    if (state.hasValue) {
       state = AsyncValue.data(
-        existsHere
-            ? state.value!.map((t) => t.id == test.id ? updated : t).toList()
-            : [updated, ...state.value!],
+        state.value!.map((t) => t.id == test.id ? updated : t).toList(),
       );
-    } else {
-      if (state.hasValue) {
-        state = AsyncValue.data(
-          state.value!.where((t) => t.id != test.id).toList(),
-        );
-      }
-      ref.invalidate(outdoorLabTestProvider(updated.isWaiting));
     }
   }
 
   Future<void> deleteLabTest(String id) async {
-    await _service.deleteLabTest(id);
+    await _service.deleteLabTest(scope, id);
     if (state.hasValue) {
       state = AsyncValue.data(
         state.value!.where((t) => t.id != id).toList(),
@@ -206,20 +178,17 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
 }
 
 class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
-  final bool isWaiting;
+  final DisplayScope scope;
   final OutdoorService _service = OutdoorService();
 
-  OutdoorCategoryNotifier(this.isWaiting);
+  OutdoorCategoryNotifier(this.scope);
 
   @override
-  Future<List<OutdoorCategory>> build() =>
-      _service.getCategories(isWaiting: isWaiting);
+  Future<List<OutdoorCategory>> build() => _service.getCategories(scope);
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(
-      () => _service.getCategories(isWaiting: isWaiting),
-    );
+    state = await AsyncValue.guard(() => _service.getCategories(scope));
   }
 
   Future<OutdoorCategory> _uploadPendingMedia(
@@ -228,30 +197,30 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
   ) async {
     if (source.mediaBytes == null) return saved;
     final res = await _service.uploadCategoryMedia(
+      scope,
       saved.id,
       source.mediaBytes!,
       source.mediaFileName ?? 'media.jpg',
     );
     return saved.copyWith(
-      imageUrl: (res['imageUrl'] ?? res['image_url']) as String? ?? saved.imageUrl,
-      videoUrl: (res['videoUrl'] ?? res['video_url']) as String? ?? saved.videoUrl,
+      imageUrl:
+          (res['imageUrl'] ?? res['image_url']) as String? ?? saved.imageUrl,
+      videoUrl:
+          (res['videoUrl'] ?? res['video_url']) as String? ?? saved.videoUrl,
     );
   }
 
   Future<void> addCategory(OutdoorCategory category) async {
-    var created = await _service.createCategory(category);
+    var created = await _service.createCategory(scope, category);
     created = await _uploadPendingMedia(created, category);
-    if (created.isWaiting == isWaiting && state.hasValue) {
+    if (state.hasValue) {
       state = AsyncValue.data([...state.value!, created]);
-    } else {
-      ref.invalidate(outdoorCategoryProvider(created.isWaiting));
     }
   }
 
-  /// Updates an existing matching department on this screen instead of creating a duplicate.
+  /// Updates an existing matching department on this scope instead of creating a duplicate.
   Future<void> syncCategory(OutdoorCategory category) async {
-    final currentList =
-        state.value ?? await _service.getCategories(isWaiting: isWaiting);
+    final currentList = state.value ?? await _service.getCategories(scope);
     final match = currentList.where((c) {
       return c.title.trim().toLowerCase() ==
               category.title.trim().toLowerCase() &&
@@ -263,38 +232,27 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
       await updateCategory(
         category.copyWith(
           id: match.id,
-          isWaiting: isWaiting,
           imageUrl: category.imageUrl ?? match.imageUrl,
           videoUrl: category.videoUrl ?? match.videoUrl,
         ),
       );
     } else {
-      await addCategory(category.copyWith(id: '', isWaiting: isWaiting));
+      await addCategory(category.copyWith(id: ''));
     }
   }
 
   Future<void> updateCategory(OutdoorCategory category) async {
-    var updated = await _service.updateCategory(category);
+    var updated = await _service.updateCategory(scope, category);
     updated = await _uploadPendingMedia(updated, category);
-    if (updated.isWaiting == isWaiting && state.hasValue) {
-      final existsHere = state.value!.any((c) => c.id == category.id);
+    if (state.hasValue) {
       state = AsyncValue.data(
-        existsHere
-            ? state.value!.map((c) => c.id == category.id ? updated : c).toList()
-            : [...state.value!, updated],
+        state.value!.map((c) => c.id == category.id ? updated : c).toList(),
       );
-    } else {
-      if (state.hasValue) {
-        state = AsyncValue.data(
-          state.value!.where((c) => c.id != category.id).toList(),
-        );
-      }
-      ref.invalidate(outdoorCategoryProvider(updated.isWaiting));
     }
   }
 
   Future<void> deleteCategory(String id) async {
-    await _service.deleteCategory(id);
+    await _service.deleteCategory(scope, id);
     if (state.hasValue) {
       state = AsyncValue.data(
         state.value!.where((c) => c.id != id).toList(),

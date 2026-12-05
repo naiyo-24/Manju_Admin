@@ -9,16 +9,13 @@ import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_category_form_dialog.dart';
 import 'widgets/outdoor_media_widgets.dart';
-import 'widgets/screen_type_badge.dart';
 
 class OutdoorCategoriesScreen extends ConsumerWidget {
-  final String sectionName;
-  final bool isWaiting;
+  final DisplayScope scope;
 
   const OutdoorCategoriesScreen({
     super.key,
-    this.sectionName = 'Outdoor Screen',
-    this.isWaiting = true,
+    this.scope = DisplayScope.outdoor,
   });
 
   void _showDetails(
@@ -58,7 +55,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
             Text('English Title: ${category.titleEn ?? "-"}'),
             const Divider(height: 20),
             Text(
-              'Screen: ${category.isWaiting ? "Indoor" : "Outdoor"} • Active: ${category.isActive ? "Yes" : "No"} • Order: ${category.sortOrder}',
+              'Screen: ${scope.screenTitle} • Active: ${category.isActive ? "Yes" : "No"} • Order: ${category.sortOrder}',
             ),
           ],
         ),
@@ -80,7 +77,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                 context: context,
                 builder: (_) => OutdoorCategoryFormDialog(
                   existing: category,
-                  defaultIsWaiting: isWaiting,
+                  scope: scope,
                 ),
               );
             },
@@ -130,7 +127,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
 
     try {
       await ref
-          .read(outdoorCategoryProvider(isWaiting).notifier)
+          .read(outdoorCategoryProvider(scope).notifier)
           .deleteCategory(category.id);
     } catch (e) {
       if (context.mounted) {
@@ -143,18 +140,18 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final categoriesAsync = ref.watch(outdoorCategoryProvider(isWaiting));
+    final categoriesAsync = ref.watch(outdoorCategoryProvider(scope));
 
     return Scaffold(
       appBar: AdminAppBar(
-        title: '$sectionName • Department',
+        title: '${scope.screenTitle} • Department',
         icon: Icons.apartment,
         actions: [
           IconButton(
             icon: const Icon(Icons.refresh),
             tooltip: 'Refresh',
             onPressed: () =>
-                ref.read(outdoorCategoryProvider(isWaiting).notifier).refresh(),
+                ref.read(outdoorCategoryProvider(scope).notifier).refresh(),
           ),
         ],
       ),
@@ -163,8 +160,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
         foregroundColor: Colors.white,
         onPressed: () => showDialog(
           context: context,
-          builder: (_) =>
-              OutdoorCategoryFormDialog(defaultIsWaiting: isWaiting),
+          builder: (_) => OutdoorCategoryFormDialog(scope: scope),
         ),
         icon: const Icon(Icons.add),
         label: const Text('Add Department'),
@@ -274,8 +270,6 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                                         fontSize: isCompact ? 12 : 13,
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
-                                    ScreenTypeBadge(isWaiting: cat.isWaiting),
                                   ],
                                 ),
                               ),
@@ -289,7 +283,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                                   context: context,
                                   builder: (_) => OutdoorCategoryFormDialog(
                                     existing: cat,
-                                    defaultIsWaiting: isWaiting,
+                                    scope: scope,
                                   ),
                                 ),
                               ),

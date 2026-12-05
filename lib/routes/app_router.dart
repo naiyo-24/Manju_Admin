@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../models/outdoor_models.dart';
 import '../providers/auth_provider.dart';
 import '../screens/appointments/appointments_screen.dart';
 import '../screens/auth/login_screen.dart';
@@ -85,14 +86,13 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // 6-8: Outdoor Screen (is_waiting=false)
+          // 6-8: Outdoor Screen
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/outdoor/departments',
                 builder: (context, state) => const OutdoorCategoriesScreen(
-                  sectionName: 'Outdoor Screen',
-                  isWaiting: false,
+                  scope: DisplayScope.outdoor,
                 ),
               ),
             ],
@@ -102,8 +102,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/outdoor/doctors',
                 builder: (context, state) => const OutdoorDoctorsScreen(
-                  sectionName: 'Outdoor Screen',
-                  isWaiting: false,
+                  scope: DisplayScope.outdoor,
                 ),
               ),
             ],
@@ -113,20 +112,18 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/outdoor/lab-tests',
                 builder: (context, state) => const OutdoorLabTestsScreen(
-                  sectionName: 'Outdoor Screen',
-                  isWaiting: false,
+                  scope: DisplayScope.outdoor,
                 ),
               ),
             ],
           ),
-          // 9-11: Indoor Screen (is_waiting=true)
+          // 9-11: Indoor Screen
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/indoor/departments',
                 builder: (context, state) => const OutdoorCategoriesScreen(
-                  sectionName: 'Indoor Screen',
-                  isWaiting: true,
+                  scope: DisplayScope.indoor,
                 ),
               ),
             ],
@@ -136,8 +133,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/indoor/doctors',
                 builder: (context, state) => const OutdoorDoctorsScreen(
-                  sectionName: 'Indoor Screen',
-                  isWaiting: true,
+                  scope: DisplayScope.indoor,
                 ),
               ),
             ],
@@ -147,8 +143,7 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/indoor/lab-tests',
                 builder: (context, state) => const OutdoorLabTestsScreen(
-                  sectionName: 'Indoor Screen',
-                  isWaiting: true,
+                  scope: DisplayScope.indoor,
                 ),
               ),
             ],

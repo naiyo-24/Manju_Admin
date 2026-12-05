@@ -9,12 +9,12 @@ import '../../../themes/app_theme.dart';
 
 class OutdoorDoctorFormDialog extends ConsumerStatefulWidget {
   final OutdoorDoctor? existing;
-  final bool defaultIsWaiting;
+  final DisplayScope scope;
 
   const OutdoorDoctorFormDialog({
     super.key,
     this.existing,
-    this.defaultIsWaiting = true,
+    this.scope = DisplayScope.outdoor,
   });
 
   @override
@@ -47,7 +47,6 @@ class _OutdoorDoctorFormDialogState
 
   late final TextEditingController _sortOrderController;
   late bool _isActive;
-  late bool _isWaiting;
   bool _alsoAddToOtherScreen = false;
 
   Uint8List? _imageBytes;
@@ -86,7 +85,6 @@ class _OutdoorDoctorFormDialogState
       text: (e?.sortOrder ?? 0).toString(),
     );
     _isActive = e?.isActive ?? true;
-    _isWaiting = e?.isWaiting ?? widget.defaultIsWaiting;
   }
 
   @override
@@ -168,7 +166,6 @@ class _OutdoorDoctorFormDialogState
         imageUrl: widget.existing?.imageUrl,
         diseaseImageUrl: widget.existing?.diseaseImageUrl,
         isActive: _isActive,
-        isWaiting: _isWaiting,
         sortOrder: int.tryParse(_sortOrderController.text.trim()) ?? 0,
         imageBytes: _imageBytes,
         imageFileName: _imageName,
@@ -176,9 +173,7 @@ class _OutdoorDoctorFormDialogState
         diseaseImageFileName: _diseaseImageName,
       );
 
-      final notifier = ref.read(
-        outdoorDoctorProvider(widget.defaultIsWaiting).notifier,
-      );
+      final notifier = ref.read(outdoorDoctorProvider(widget.scope).notifier);
       if (_isEditing) {
         await notifier.updateDoctor(doctor);
       } else {
@@ -186,10 +181,9 @@ class _OutdoorDoctorFormDialogState
       }
 
       if (_alsoAddToOtherScreen) {
-        final otherIsWaiting = !widget.defaultIsWaiting;
         await ref
-            .read(outdoorDoctorProvider(otherIsWaiting).notifier)
-            .syncDoctor(doctor.copyWith(isWaiting: otherIsWaiting));
+            .read(outdoorDoctorProvider(widget.scope.other).notifier)
+            .syncDoctor(doctor);
       }
 
       if (mounted) Navigator.pop(context);
@@ -287,7 +281,9 @@ class _OutdoorDoctorFormDialogState
       backgroundColor: AppTheme.backgroundColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        _isEditing ? 'Edit Outdoor Doctor' : 'Add Outdoor Doctor',
+        _isEditing
+            ? 'Edit ${widget.scope.screenTitle} Doctor'
+            : 'Add ${widget.scope.screenTitle} Doctor',
         style: const TextStyle(
           color: AppTheme.primaryGreen,
           fontWeight: FontWeight.bold,
@@ -357,7 +353,7 @@ class _OutdoorDoctorFormDialogState
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    widget.defaultIsWaiting
+                    widget.scope == DisplayScope.indoor
                         ? 'Also add to Outdoor Screen'
                         : 'Also add to Indoor Screen',
                   ),

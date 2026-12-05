@@ -8,12 +8,12 @@ import 'outdoor_media_widgets.dart';
 
 class OutdoorLabTestFormDialog extends ConsumerStatefulWidget {
   final OutdoorLabTest? existing;
-  final bool defaultIsWaiting;
+  final DisplayScope scope;
 
   const OutdoorLabTestFormDialog({
     super.key,
     this.existing,
-    this.defaultIsWaiting = true,
+    this.scope = DisplayScope.outdoor,
   });
 
   @override
@@ -31,7 +31,6 @@ class _OutdoorLabTestFormDialogState
   late final TextEditingController _descEn;
   late final TextEditingController _sortOrder;
   late bool _isActive;
-  late bool _isWaiting;
   bool _alsoAddToOtherScreen = false;
   bool _isSaving = false;
   Uint8List? _mediaBytes;
@@ -49,7 +48,6 @@ class _OutdoorLabTestFormDialogState
     _descEn = TextEditingController(text: e?.descriptionEn ?? '');
     _sortOrder = TextEditingController(text: (e?.sortOrder ?? 0).toString());
     _isActive = e?.isActive ?? true;
-    _isWaiting = e?.isWaiting ?? widget.defaultIsWaiting;
   }
 
   @override
@@ -81,15 +79,12 @@ class _OutdoorLabTestFormDialogState
         imageUrl: widget.existing?.imageUrl,
         videoUrl: widget.existing?.videoUrl,
         isActive: _isActive,
-        isWaiting: _isWaiting,
         sortOrder: int.tryParse(_sortOrder.text.trim()) ?? 0,
         mediaBytes: _mediaBytes,
         mediaFileName: _mediaFileName,
       );
 
-      final notifier = ref.read(
-        outdoorLabTestProvider(widget.defaultIsWaiting).notifier,
-      );
+      final notifier = ref.read(outdoorLabTestProvider(widget.scope).notifier);
       if (_isEditing) {
         await notifier.updateLabTest(test);
       } else {
@@ -97,10 +92,9 @@ class _OutdoorLabTestFormDialogState
       }
 
       if (_alsoAddToOtherScreen) {
-        final otherIsWaiting = !widget.defaultIsWaiting;
         await ref
-            .read(outdoorLabTestProvider(otherIsWaiting).notifier)
-            .syncLabTest(test.copyWith(isWaiting: otherIsWaiting));
+            .read(outdoorLabTestProvider(widget.scope.other).notifier)
+            .syncLabTest(test);
       }
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -120,7 +114,9 @@ class _OutdoorLabTestFormDialogState
       backgroundColor: AppTheme.backgroundColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
-        _isEditing ? 'Edit Outdoor Lab Test' : 'Add Outdoor Lab Test',
+        _isEditing
+            ? 'Edit ${widget.scope.screenTitle} Lab Test'
+            : 'Add ${widget.scope.screenTitle} Lab Test',
         style: const TextStyle(
           color: AppTheme.primaryGreen,
           fontWeight: FontWeight.bold,
@@ -227,7 +223,7 @@ class _OutdoorLabTestFormDialogState
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
                   title: Text(
-                    widget.defaultIsWaiting
+                    widget.scope == DisplayScope.indoor
                         ? 'Also add to Outdoor Screen'
                         : 'Also add to Indoor Screen',
                   ),

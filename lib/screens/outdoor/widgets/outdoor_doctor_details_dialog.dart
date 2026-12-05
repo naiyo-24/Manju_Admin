@@ -8,8 +8,13 @@ import 'outdoor_doctor_form_dialog.dart';
 
 class OutdoorDoctorDetailsDialog extends ConsumerStatefulWidget {
   final OutdoorDoctor doctor;
+  final DisplayScope scope;
 
-  const OutdoorDoctorDetailsDialog({super.key, required this.doctor});
+  const OutdoorDoctorDetailsDialog({
+    super.key,
+    required this.doctor,
+    this.scope = DisplayScope.outdoor,
+  });
 
   @override
   ConsumerState<OutdoorDoctorDetailsDialog> createState() =>
@@ -84,7 +89,7 @@ class _OutdoorDoctorDetailsDialogState
     setState(() => _isDeleting = true);
     try {
       await ref
-          .read(outdoorDoctorProvider(widget.doctor.isWaiting).notifier)
+          .read(outdoorDoctorProvider(widget.scope).notifier)
           .deleteDoctor(widget.doctor.id);
       if (mounted) Navigator.pop(context);
     } catch (e) {
@@ -182,7 +187,7 @@ class _OutdoorDoctorDetailsDialogState
               _row('Time', d.scheduleTimeEn),
               _row('Address', d.addressEn),
               const Divider(height: 24),
-              _row('Screen', d.isWaiting ? 'Indoor' : 'Outdoor'),
+              _row('Screen', widget.scope.screenTitle),
               _row('Active', d.isActive ? 'Yes' : 'No'),
               _row('Sort Order', d.sortOrder.toString()),
             ],
@@ -206,7 +211,7 @@ class _OutdoorDoctorDetailsDialogState
                     context: context,
                     builder: (_) => OutdoorDoctorFormDialog(
                       existing: d,
-                      defaultIsWaiting: d.isWaiting,
+                      scope: widget.scope,
                     ),
                   );
                 },

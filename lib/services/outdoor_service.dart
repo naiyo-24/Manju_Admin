@@ -7,17 +7,12 @@ class OutdoorService {
   Dio get _dio => ApiClient().dio;
 
   // -------------------------------------------------------------------------
-  // Outdoor Doctors
+  // Doctors (/api/admin/outdoor/doctors | /api/admin/indoor/doctors)
   // -------------------------------------------------------------------------
 
-  Future<List<OutdoorDoctor>> getDoctors({bool? isWaiting}) async {
+  Future<List<OutdoorDoctor>> getDoctors(DisplayScope scope) async {
     try {
-      final response = await _dio.get(
-        '/api/admin/outdoor/doctors',
-        queryParameters: {
-          'is_waiting': ?isWaiting,
-        },
-      );
+      final response = await _dio.get('${scope.adminBasePath}/doctors');
       final list = response.data as List<dynamic>;
       return list
           .map((e) => OutdoorDoctor.fromJson(e as Map<String, dynamic>))
@@ -27,10 +22,13 @@ class OutdoorService {
     }
   }
 
-  Future<OutdoorDoctor> createDoctor(OutdoorDoctor doctor) async {
+  Future<OutdoorDoctor> createDoctor(
+    DisplayScope scope,
+    OutdoorDoctor doctor,
+  ) async {
     try {
       final response = await _dio.post(
-        '/api/admin/outdoor/doctors',
+        '${scope.adminBasePath}/doctors',
         data: doctor.toJson(),
       );
       return OutdoorDoctor.fromJson(response.data as Map<String, dynamic>);
@@ -39,10 +37,13 @@ class OutdoorService {
     }
   }
 
-  Future<OutdoorDoctor> updateDoctor(OutdoorDoctor doctor) async {
+  Future<OutdoorDoctor> updateDoctor(
+    DisplayScope scope,
+    OutdoorDoctor doctor,
+  ) async {
     try {
       final response = await _dio.put(
-        '/api/admin/outdoor/doctors/${doctor.id}',
+        '${scope.adminBasePath}/doctors/${doctor.id}',
         data: doctor.toJson(),
       );
       return OutdoorDoctor.fromJson(response.data as Map<String, dynamic>);
@@ -51,15 +52,16 @@ class OutdoorService {
     }
   }
 
-  Future<void> deleteDoctor(String id) async {
+  Future<void> deleteDoctor(DisplayScope scope, String id) async {
     try {
-      await _dio.delete('/api/admin/outdoor/doctors/$id');
+      await _dio.delete('${scope.adminBasePath}/doctors/$id');
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }
   }
 
   Future<String> uploadDoctorImage(
+    DisplayScope scope,
     String doctorId,
     Uint8List bytes, {
     required String field, // 'imageUrl' or 'diseaseImageUrl'
@@ -70,7 +72,7 @@ class OutdoorService {
         'file': MultipartFile.fromBytes(bytes, filename: fileName),
       });
       final response = await _dio.post(
-        '/api/admin/outdoor/doctors/$doctorId/upload-image',
+        '${scope.adminBasePath}/doctors/$doctorId/upload-image',
         queryParameters: {'field': field},
         data: formData,
       );
@@ -81,17 +83,12 @@ class OutdoorService {
   }
 
   // -------------------------------------------------------------------------
-  // Outdoor Lab Tests
+  // Lab Tests (/api/admin/outdoor/lab-tests | /api/admin/indoor/lab-tests)
   // -------------------------------------------------------------------------
 
-  Future<List<OutdoorLabTest>> getLabTests({bool? isWaiting}) async {
+  Future<List<OutdoorLabTest>> getLabTests(DisplayScope scope) async {
     try {
-      final response = await _dio.get(
-        '/api/admin/outdoor/lab-tests',
-        queryParameters: {
-          'is_waiting': ?isWaiting,
-        },
-      );
+      final response = await _dio.get('${scope.adminBasePath}/lab-tests');
       final list = response.data as List<dynamic>;
       return list
           .map((e) => OutdoorLabTest.fromJson(e as Map<String, dynamic>))
@@ -101,10 +98,13 @@ class OutdoorService {
     }
   }
 
-  Future<OutdoorLabTest> createLabTest(OutdoorLabTest test) async {
+  Future<OutdoorLabTest> createLabTest(
+    DisplayScope scope,
+    OutdoorLabTest test,
+  ) async {
     try {
       final response = await _dio.post(
-        '/api/admin/outdoor/lab-tests',
+        '${scope.adminBasePath}/lab-tests',
         data: test.toJson(),
       );
       return OutdoorLabTest.fromJson(response.data as Map<String, dynamic>);
@@ -113,10 +113,13 @@ class OutdoorService {
     }
   }
 
-  Future<OutdoorLabTest> updateLabTest(OutdoorLabTest test) async {
+  Future<OutdoorLabTest> updateLabTest(
+    DisplayScope scope,
+    OutdoorLabTest test,
+  ) async {
     try {
       final response = await _dio.put(
-        '/api/admin/outdoor/lab-tests/${test.id}',
+        '${scope.adminBasePath}/lab-tests/${test.id}',
         data: test.toJson(),
       );
       return OutdoorLabTest.fromJson(response.data as Map<String, dynamic>);
@@ -125,15 +128,16 @@ class OutdoorService {
     }
   }
 
-  Future<void> deleteLabTest(String id) async {
+  Future<void> deleteLabTest(DisplayScope scope, String id) async {
     try {
-      await _dio.delete('/api/admin/outdoor/lab-tests/$id');
+      await _dio.delete('${scope.adminBasePath}/lab-tests/$id');
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }
   }
 
   Future<Map<String, dynamic>> uploadLabTestMedia(
+    DisplayScope scope,
     String testId,
     Uint8List bytes,
     String fileName,
@@ -143,7 +147,7 @@ class OutdoorService {
         'file': MultipartFile.fromBytes(bytes, filename: fileName),
       });
       final response = await _dio.post(
-        '/api/admin/outdoor/lab-tests/$testId/upload-media',
+        '${scope.adminBasePath}/lab-tests/$testId/upload-media',
         data: formData,
       );
       return Map<String, dynamic>.from(response.data as Map);
@@ -153,17 +157,12 @@ class OutdoorService {
   }
 
   // -------------------------------------------------------------------------
-  // Outdoor Categories / Departments
+  // Categories (/api/admin/outdoor/categories | /api/admin/indoor/categories)
   // -------------------------------------------------------------------------
 
-  Future<List<OutdoorCategory>> getCategories({bool? isWaiting}) async {
+  Future<List<OutdoorCategory>> getCategories(DisplayScope scope) async {
     try {
-      final response = await _dio.get(
-        '/api/admin/outdoor/categories',
-        queryParameters: {
-          'is_waiting': ?isWaiting,
-        },
-      );
+      final response = await _dio.get('${scope.adminBasePath}/categories');
       final list = response.data as List<dynamic>;
       return list
           .map((e) => OutdoorCategory.fromJson(e as Map<String, dynamic>))
@@ -173,10 +172,13 @@ class OutdoorService {
     }
   }
 
-  Future<OutdoorCategory> createCategory(OutdoorCategory category) async {
+  Future<OutdoorCategory> createCategory(
+    DisplayScope scope,
+    OutdoorCategory category,
+  ) async {
     try {
       final response = await _dio.post(
-        '/api/admin/outdoor/categories',
+        '${scope.adminBasePath}/categories',
         data: category.toJson(),
       );
       return OutdoorCategory.fromJson(response.data as Map<String, dynamic>);
@@ -185,10 +187,13 @@ class OutdoorService {
     }
   }
 
-  Future<OutdoorCategory> updateCategory(OutdoorCategory category) async {
+  Future<OutdoorCategory> updateCategory(
+    DisplayScope scope,
+    OutdoorCategory category,
+  ) async {
     try {
       final response = await _dio.put(
-        '/api/admin/outdoor/categories/${category.id}',
+        '${scope.adminBasePath}/categories/${category.id}',
         data: category.toJson(),
       );
       return OutdoorCategory.fromJson(response.data as Map<String, dynamic>);
@@ -197,15 +202,16 @@ class OutdoorService {
     }
   }
 
-  Future<void> deleteCategory(String id) async {
+  Future<void> deleteCategory(DisplayScope scope, String id) async {
     try {
-      await _dio.delete('/api/admin/outdoor/categories/$id');
+      await _dio.delete('${scope.adminBasePath}/categories/$id');
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }
   }
 
   Future<Map<String, dynamic>> uploadCategoryMedia(
+    DisplayScope scope,
     String categoryId,
     Uint8List bytes,
     String fileName,
@@ -215,7 +221,7 @@ class OutdoorService {
         'file': MultipartFile.fromBytes(bytes, filename: fileName),
       });
       final response = await _dio.post(
-        '/api/admin/outdoor/categories/$categoryId/upload-media',
+        '${scope.adminBasePath}/categories/$categoryId/upload-media',
         data: formData,
       );
       return Map<String, dynamic>.from(response.data as Map);
