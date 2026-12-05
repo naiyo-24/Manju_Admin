@@ -133,6 +133,25 @@ class OutdoorService {
     }
   }
 
+  Future<Map<String, dynamic>> uploadLabTestMedia(
+    String testId,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final formData = FormData.fromMap({
+        'file': MultipartFile.fromBytes(bytes, filename: fileName),
+      });
+      final response = await _dio.post(
+        '/api/admin/outdoor/lab-tests/$testId/upload-media',
+        data: formData,
+      );
+      return Map<String, dynamic>.from(response.data as Map);
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Outdoor Categories / Departments
   // -------------------------------------------------------------------------
@@ -181,6 +200,25 @@ class OutdoorService {
   Future<void> deleteCategory(String id) async {
     try {
       await _dio.delete('/api/admin/outdoor/categories/$id');
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
+  Future<Map<String, dynamic>> uploadCategoryMedia(
+    String categoryId,
+    Uint8List bytes,
+    String fileName,
+  ) async {
+    try {
+      final formData = FormData.fromMap({
+        'file': MultipartFile.fromBytes(bytes, filename: fileName),
+      });
+      final response = await _dio.post(
+        '/api/admin/outdoor/categories/$categoryId/upload-media',
+        data: formData,
+      );
+      return Map<String, dynamic>.from(response.data as Map);
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }

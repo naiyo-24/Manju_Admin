@@ -125,8 +125,25 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
     );
   }
 
+  Future<OutdoorLabTest> _uploadPendingMedia(
+    OutdoorLabTest saved,
+    OutdoorLabTest source,
+  ) async {
+    if (source.mediaBytes == null) return saved;
+    final res = await _service.uploadLabTestMedia(
+      saved.id,
+      source.mediaBytes!,
+      source.mediaFileName ?? 'media.jpg',
+    );
+    return saved.copyWith(
+      imageUrl: (res['imageUrl'] ?? res['image_url']) as String? ?? saved.imageUrl,
+      videoUrl: (res['videoUrl'] ?? res['video_url']) as String? ?? saved.videoUrl,
+    );
+  }
+
   Future<void> addLabTest(OutdoorLabTest test) async {
-    final created = await _service.createLabTest(test);
+    var created = await _service.createLabTest(test);
+    created = await _uploadPendingMedia(created, test);
     if (created.isWaiting == isWaiting && state.hasValue) {
       state = AsyncValue.data([created, ...state.value!]);
     } else {
@@ -150,6 +167,7 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
           id: match.id,
           isWaiting: isWaiting,
           imageUrl: test.imageUrl ?? match.imageUrl,
+          videoUrl: test.videoUrl ?? match.videoUrl,
         ),
       );
     } else {
@@ -158,7 +176,8 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
   }
 
   Future<void> updateLabTest(OutdoorLabTest test) async {
-    final updated = await _service.updateLabTest(test);
+    var updated = await _service.updateLabTest(test);
+    updated = await _uploadPendingMedia(updated, test);
     if (updated.isWaiting == isWaiting && state.hasValue) {
       final existsHere = state.value!.any((t) => t.id == test.id);
       state = AsyncValue.data(
@@ -203,8 +222,25 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
     );
   }
 
+  Future<OutdoorCategory> _uploadPendingMedia(
+    OutdoorCategory saved,
+    OutdoorCategory source,
+  ) async {
+    if (source.mediaBytes == null) return saved;
+    final res = await _service.uploadCategoryMedia(
+      saved.id,
+      source.mediaBytes!,
+      source.mediaFileName ?? 'media.jpg',
+    );
+    return saved.copyWith(
+      imageUrl: (res['imageUrl'] ?? res['image_url']) as String? ?? saved.imageUrl,
+      videoUrl: (res['videoUrl'] ?? res['video_url']) as String? ?? saved.videoUrl,
+    );
+  }
+
   Future<void> addCategory(OutdoorCategory category) async {
-    final created = await _service.createCategory(category);
+    var created = await _service.createCategory(category);
+    created = await _uploadPendingMedia(created, category);
     if (created.isWaiting == isWaiting && state.hasValue) {
       state = AsyncValue.data([...state.value!, created]);
     } else {
@@ -225,7 +261,12 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
 
     if (match != null) {
       await updateCategory(
-        category.copyWith(id: match.id, isWaiting: isWaiting),
+        category.copyWith(
+          id: match.id,
+          isWaiting: isWaiting,
+          imageUrl: category.imageUrl ?? match.imageUrl,
+          videoUrl: category.videoUrl ?? match.videoUrl,
+        ),
       );
     } else {
       await addCategory(category.copyWith(id: '', isWaiting: isWaiting));
@@ -233,7 +274,8 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
   }
 
   Future<void> updateCategory(OutdoorCategory category) async {
-    final updated = await _service.updateCategory(category);
+    var updated = await _service.updateCategory(category);
+    updated = await _uploadPendingMedia(updated, category);
     if (updated.isWaiting == isWaiting && state.hasValue) {
       final existsHere = state.value!.any((c) => c.id == category.id);
       state = AsyncValue.data(

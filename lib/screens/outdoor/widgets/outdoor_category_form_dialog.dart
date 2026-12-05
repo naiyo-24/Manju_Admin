@@ -1,8 +1,10 @@
+import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/outdoor_models.dart';
 import '../../../providers/outdoor_providers.dart';
 import '../../../themes/app_theme.dart';
+import 'outdoor_media_widgets.dart';
 
 class OutdoorCategoryFormDialog extends ConsumerStatefulWidget {
   final OutdoorCategory? existing;
@@ -30,6 +32,8 @@ class _OutdoorCategoryFormDialogState
   late bool _isWaiting;
   bool _alsoAddToOtherScreen = false;
   bool _isSaving = false;
+  Uint8List? _mediaBytes;
+  String? _mediaFileName;
 
   bool get _isEditing => widget.existing != null;
 
@@ -62,9 +66,13 @@ class _OutdoorCategoryFormDialogState
         id: widget.existing?.id ?? '',
         title: _titleBn.text.trim(),
         titleEn: en.isEmpty ? null : en,
+        imageUrl: widget.existing?.imageUrl,
+        videoUrl: widget.existing?.videoUrl,
         isActive: _isActive,
         isWaiting: _isWaiting,
         sortOrder: int.tryParse(_sortOrder.text.trim()) ?? 0,
+        mediaBytes: _mediaBytes,
+        mediaFileName: _mediaFileName,
       );
 
       final notifier = ref.read(
@@ -114,6 +122,26 @@ class _OutdoorCategoryFormDialogState
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
+                const Text(
+                  'Media (Image or Video)',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.primaryGreen,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                OutdoorMediaPickerField(
+                  localBytes: _mediaBytes,
+                  localFileName: _mediaFileName,
+                  existingImageUrl: widget.existing?.imageUrl,
+                  existingVideoUrl: widget.existing?.videoUrl,
+                  disabled: _isSaving,
+                  onPicked: (bytes, name) => setState(() {
+                    _mediaBytes = bytes;
+                    _mediaFileName = name;
+                  }),
+                ),
+                const SizedBox(height: 18),
                 const Text(
                   '1. Bengali (বাংলা)',
                   style: TextStyle(

@@ -189,10 +189,15 @@ class OutdoorLabTest {
   final String nameEn;
   final String? descriptionEn;
   final String? imageUrl;
+  final String? videoUrl;
   final bool isActive;
   final bool isWaiting;
   final int sortOrder;
   final DateTime? createdAt;
+
+  // Local pending media upload (image or video)
+  final Uint8List? mediaBytes;
+  final String? mediaFileName;
 
   OutdoorLabTest({
     this.id = '',
@@ -201,10 +206,13 @@ class OutdoorLabTest {
     required this.nameEn,
     this.descriptionEn,
     this.imageUrl,
+    this.videoUrl,
     this.isActive = true,
     this.isWaiting = true,
     this.sortOrder = 0,
     this.createdAt,
+    this.mediaBytes,
+    this.mediaFileName,
   });
 
   OutdoorLabTest copyWith({
@@ -214,10 +222,13 @@ class OutdoorLabTest {
     String? nameEn,
     String? descriptionEn,
     String? imageUrl,
+    String? videoUrl,
     bool? isActive,
     bool? isWaiting,
     int? sortOrder,
     DateTime? createdAt,
+    Uint8List? mediaBytes,
+    String? mediaFileName,
   }) {
     return OutdoorLabTest(
       id: id ?? this.id,
@@ -226,10 +237,13 @@ class OutdoorLabTest {
       nameEn: nameEn ?? this.nameEn,
       descriptionEn: descriptionEn ?? this.descriptionEn,
       imageUrl: imageUrl ?? this.imageUrl,
+      videoUrl: videoUrl ?? this.videoUrl,
       isActive: isActive ?? this.isActive,
       isWaiting: isWaiting ?? this.isWaiting,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      mediaBytes: mediaBytes ?? this.mediaBytes,
+      mediaFileName: mediaFileName ?? this.mediaFileName,
     );
   }
 
@@ -243,6 +257,7 @@ class OutdoorLabTest {
       descriptionEn:
           (json['descriptionEn'] ?? json['description_en']) as String?,
       imageUrl: (json['imageUrl'] ?? json['image_url']) as String?,
+      videoUrl: (json['videoUrl'] ?? json['video_url']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
       isWaiting: (json['isWaiting'] ?? json['is_waiting']) as bool? ?? true,
       sortOrder:
@@ -269,38 +284,56 @@ class OutdoorCategory {
   final String id;
   final String title;
   final String? titleEn;
+  final String? imageUrl;
+  final String? videoUrl;
   final bool isActive;
   final bool isWaiting;
   final int sortOrder;
   final DateTime? createdAt;
 
+  // Local pending media upload (image or video)
+  final Uint8List? mediaBytes;
+  final String? mediaFileName;
+
   OutdoorCategory({
     this.id = '',
     required this.title,
     this.titleEn,
+    this.imageUrl,
+    this.videoUrl,
     this.isActive = true,
     this.isWaiting = true,
     this.sortOrder = 0,
     this.createdAt,
+    this.mediaBytes,
+    this.mediaFileName,
   });
 
   OutdoorCategory copyWith({
     String? id,
     String? title,
     String? titleEn,
+    String? imageUrl,
+    String? videoUrl,
     bool? isActive,
     bool? isWaiting,
     int? sortOrder,
     DateTime? createdAt,
+    Uint8List? mediaBytes,
+    String? mediaFileName,
   }) {
     return OutdoorCategory(
       id: id ?? this.id,
       title: title ?? this.title,
       titleEn: titleEn ?? this.titleEn,
+      imageUrl: imageUrl ?? this.imageUrl,
+      videoUrl: videoUrl ?? this.videoUrl,
       isActive: isActive ?? this.isActive,
       isWaiting: isWaiting ?? this.isWaiting,
       sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
+      mediaBytes: mediaBytes ?? this.mediaBytes,
+      mediaFileName: mediaFileName ?? this.mediaFileName,
     );
   }
 
@@ -310,6 +343,8 @@ class OutdoorCategory {
       id: json['id']?.toString() ?? '',
       title: json['title'] as String? ?? '',
       titleEn: (json['titleEn'] ?? json['title_en']) as String?,
+      imageUrl: (json['imageUrl'] ?? json['image_url']) as String?,
+      videoUrl: (json['videoUrl'] ?? json['video_url']) as String?,
       isActive: (json['isActive'] ?? json['is_active']) as bool? ?? true,
       isWaiting: (json['isWaiting'] ?? json['is_waiting']) as bool? ?? true,
       sortOrder:

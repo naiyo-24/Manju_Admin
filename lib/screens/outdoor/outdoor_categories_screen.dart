@@ -8,6 +8,7 @@ import '../../../widgets/admin_stat_card.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_category_form_dialog.dart';
+import 'widgets/outdoor_media_widgets.dart';
 import 'widgets/screen_type_badge.dart';
 
 class OutdoorCategoriesScreen extends ConsumerWidget {
@@ -43,6 +44,15 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            if (category.imageUrl != null || category.videoUrl != null) ...[
+              OutdoorMediaPreview(
+                imageUrl: category.imageUrl,
+                videoUrl: category.videoUrl,
+                fallbackIcon: Icons.apartment,
+                size: 64,
+              ),
+              const SizedBox(height: 12),
+            ],
             Text('Bengali Title: ${category.title}'),
             const SizedBox(height: 8),
             Text('English Title: ${category.titleEn ?? "-"}'),
@@ -233,14 +243,11 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                           onTap: () => _showDetails(context, ref, cat),
                           child: Row(
                             children: [
-                              CircleAvatar(
-                                radius: isCompact ? 20 : 22,
-                                backgroundColor: AppTheme.primaryGreen
-                                    .withValues(alpha: 0.1),
-                                child: const Icon(
-                                  Icons.apartment,
-                                  color: AppTheme.primaryGreen,
-                                ),
+                              OutdoorMediaPreview(
+                                imageUrl: cat.imageUrl,
+                                videoUrl: cat.videoUrl,
+                                fallbackIcon: Icons.apartment,
+                                size: isCompact ? 42 : 48,
                               ),
                               SizedBox(width: isCompact ? 12 : 16),
                               Expanded(
