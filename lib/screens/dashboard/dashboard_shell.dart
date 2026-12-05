@@ -169,10 +169,11 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
   Widget _buildExpandedDrawerContent({required bool isMobile}) {
     final currentIndex = widget.navigationShell.currentIndex;
 
-    return Container(
-      width: 260,
+    return Material(
       color: AppTheme.backgroundColor,
-      child: Column(
+      child: SizedBox(
+        width: 260,
+        child: Column(
         children: [
           // Header with Logo + Collapse/Close button
           Padding(
@@ -318,6 +319,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             ),
           ),
         ],
+      ),
       ),
     );
   }
