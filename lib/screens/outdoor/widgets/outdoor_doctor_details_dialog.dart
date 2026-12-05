@@ -182,7 +182,7 @@ class _OutdoorDoctorDetailsDialogState
               _row('Time', d.scheduleTimeEn),
               _row('Address', d.addressEn),
               const Divider(height: 24),
-              _row('Screen', d.isWaiting ? 'Outdoor / Waiting' : 'Indoor'),
+              _row('Screen', d.isWaiting ? 'Outdoor' : 'Indoor'),
               _row('Active', d.isActive ? 'Yes' : 'No'),
               _row('Sort Order', d.sortOrder.toString()),
             ],

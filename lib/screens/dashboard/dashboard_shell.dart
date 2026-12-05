@@ -88,8 +88,8 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       ],
     ),
     _NavSection(
-      title: 'Waiting Screen',
-      icon: Icons.hourglass_top,
+      title: 'Indoor Screen',
+      icon: Icons.meeting_room,
       items: [
         _NavItem(branchIndex: 9, label: 'Department', icon: Icons.apartment),
         _NavItem(

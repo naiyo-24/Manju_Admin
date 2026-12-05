@@ -58,7 +58,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                 ),
               const Divider(height: 20),
               Text(
-                'Screen: ${test.isWaiting ? "Outdoor / Waiting" : "Indoor"} • Active: ${test.isActive ? "Yes" : "No"} • Order: ${test.sortOrder}',
+                'Screen: ${test.isWaiting ? "Outdoor" : "Indoor"} • Active: ${test.isActive ? "Yes" : "No"} • Order: ${test.sortOrder}',
               ),
             ],
           ),

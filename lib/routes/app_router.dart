@@ -85,14 +85,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // 6-8: Outdoor Screen (Indoor / Non-waiting: is_waiting=false)
+          // 6-8: Outdoor Screen (is_waiting=true)
           StatefulShellBranch(
             routes: [
               GoRoute(
                 path: '/outdoor/departments',
                 builder: (context, state) => const OutdoorCategoriesScreen(
                   sectionName: 'Outdoor Screen',
-                  isWaiting: false,
+                  isWaiting: true,
                 ),
               ),
             ],
@@ -103,7 +103,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/outdoor/doctors',
                 builder: (context, state) => const OutdoorDoctorsScreen(
                   sectionName: 'Outdoor Screen',
-                  isWaiting: false,
+                  isWaiting: true,
                 ),
               ),
             ],
@@ -114,30 +114,30 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/outdoor/lab-tests',
                 builder: (context, state) => const OutdoorLabTestsScreen(
                   sectionName: 'Outdoor Screen',
+                  isWaiting: true,
+                ),
+              ),
+            ],
+          ),
+          // 9-11: Indoor Screen (is_waiting=false)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/indoor/departments',
+                builder: (context, state) => const OutdoorCategoriesScreen(
+                  sectionName: 'Indoor Screen',
                   isWaiting: false,
                 ),
               ),
             ],
           ),
-          // 9-11: Waiting Screen (is_waiting=true)
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/waiting/departments',
-                builder: (context, state) => const OutdoorCategoriesScreen(
-                  sectionName: 'Waiting Screen',
-                  isWaiting: true,
-                ),
-              ),
-            ],
-          ),
-          StatefulShellBranch(
-            routes: [
-              GoRoute(
-                path: '/waiting/doctors',
+                path: '/indoor/doctors',
                 builder: (context, state) => const OutdoorDoctorsScreen(
-                  sectionName: 'Waiting Screen',
-                  isWaiting: true,
+                  sectionName: 'Indoor Screen',
+                  isWaiting: false,
                 ),
               ),
             ],
@@ -145,10 +145,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           StatefulShellBranch(
             routes: [
               GoRoute(
-                path: '/waiting/lab-tests',
+                path: '/indoor/lab-tests',
                 builder: (context, state) => const OutdoorLabTestsScreen(
-                  sectionName: 'Waiting Screen',
-                  isWaiting: true,
+                  sectionName: 'Indoor Screen',
+                  isWaiting: false,
                 ),
               ),
             ],

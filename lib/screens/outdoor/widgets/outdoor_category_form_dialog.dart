@@ -158,9 +158,9 @@ class _OutdoorCategoryFormDialogState
                 ),
                 SwitchListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Show on Outdoor / Waiting Screen'),
+                  title: const Text('Show on Outdoor Screen'),
                   subtitle: Text(
-                    _isWaiting ? 'Outdoor / Waiting Screen' : 'Indoor Screen',
+                    _isWaiting ? 'Outdoor Screen' : 'Indoor Screen',
                     style: const TextStyle(fontSize: 12),
                   ),
                   value: _isWaiting,
