@@ -162,15 +162,29 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                                       ),
                                     ),
                                     const SizedBox(height: 4),
-                                    Text(
-                                      '${doc.specialtyEn} • ${doc.specialty}',
-                                      maxLines: 1,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                        color: AppTheme.textSecondary,
-                                        fontSize: isCompact ? 12 : 13,
+                                    if ((doc.category?.titleEn ??
+                                                doc.specialtyEn) !=
+                                            null ||
+                                        (doc.category?.title ??
+                                                doc.specialty) !=
+                                            null)
+                                      Text(
+                                        [
+                                          doc.category?.titleEn ??
+                                              doc.specialtyEn,
+                                          doc.category?.title ?? doc.specialty,
+                                        ]
+                                            .where(
+                                              (s) => s != null && s.isNotEmpty,
+                                            )
+                                            .join(' • '),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: isCompact ? 12 : 13,
+                                        ),
                                       ),
-                                    ),
                                   ],
                                 ),
                               ),

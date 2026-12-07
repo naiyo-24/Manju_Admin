@@ -53,7 +53,10 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
   }
 
   /// Updates an existing matching doctor on this scope instead of creating a duplicate.
-  Future<void> syncDoctor(OutdoorDoctor doctor) async {
+  Future<void> syncDoctor(
+    OutdoorDoctor doctor, {
+    DisplayScope? sourceScope,
+  }) async {
     final currentList = state.value ?? await _service.getDoctors(scope);
     final match = currentList.where((d) {
       return d.nameEn.trim().toLowerCase() ==
@@ -61,16 +64,57 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
           d.name.trim().toLowerCase() == doctor.name.trim().toLowerCase();
     }).firstOrNull;
 
+    // Resolve matching department ID on this scope (avoid cross-table FK errors)
+    String? targetCategoryId;
+    if (doctor.categoryId != null && sourceScope != null) {
+      final sourceCats = await _service.getCategories(sourceScope);
+      final srcCat =
+          sourceCats.where((c) => c.id == doctor.categoryId).firstOrNull;
+      if (srcCat != null) {
+        final targetCats = await _service.getCategories(scope);
+        targetCategoryId = targetCats
+            .where(
+              (c) =>
+                  c.title.trim().toLowerCase() ==
+                      srcCat.title.trim().toLowerCase() ||
+                  (srcCat.titleEn != null &&
+                      (c.titleEn ?? '').trim().toLowerCase() ==
+                          srcCat.titleEn!.trim().toLowerCase()),
+            )
+            .firstOrNull
+            ?.id;
+      }
+    }
+
+    final payload = OutdoorDoctor(
+      id: match?.id ?? '',
+      name: doctor.name,
+      qualifications: doctor.qualifications,
+      experienceBadge: doctor.experienceBadge,
+      scheduleDay: doctor.scheduleDay,
+      scheduleTime: doctor.scheduleTime,
+      address: doctor.address,
+      nameEn: doctor.nameEn,
+      qualificationsEn: doctor.qualificationsEn,
+      experienceBadgeEn: doctor.experienceBadgeEn,
+      scheduleDayEn: doctor.scheduleDayEn,
+      scheduleTimeEn: doctor.scheduleTimeEn,
+      addressEn: doctor.addressEn,
+      categoryId: targetCategoryId,
+      imageUrl: doctor.imageUrl ?? match?.imageUrl,
+      diseaseImageUrl: doctor.diseaseImageUrl ?? match?.diseaseImageUrl,
+      isActive: doctor.isActive,
+      sortOrder: doctor.sortOrder,
+      imageBytes: doctor.imageBytes,
+      imageFileName: doctor.imageFileName,
+      diseaseImageBytes: doctor.diseaseImageBytes,
+      diseaseImageFileName: doctor.diseaseImageFileName,
+    );
+
     if (match != null) {
-      await updateDoctor(
-        doctor.copyWith(
-          id: match.id,
-          imageUrl: doctor.imageUrl ?? match.imageUrl,
-          diseaseImageUrl: doctor.diseaseImageUrl ?? match.diseaseImageUrl,
-        ),
-      );
+      await updateDoctor(payload);
     } else {
-      await addDoctor(doctor.copyWith(id: ''));
+      await addDoctor(payload);
     }
   }
 

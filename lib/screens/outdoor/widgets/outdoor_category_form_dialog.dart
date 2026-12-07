@@ -148,8 +148,14 @@ class _OutdoorCategoryFormDialogState
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _titleBn,
+                  hintLocales: const [
+                    Locale('bn', 'BD'),
+                    Locale('bn', 'IN'),
+                    Locale('bn'),
+                  ],
                   decoration: const InputDecoration(
                     labelText: 'Department Title (Bengali) *',
+                    hintText: 'e.g. হৃদরোগ বিভাগ',
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) =>
@@ -166,8 +172,10 @@ class _OutdoorCategoryFormDialogState
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _titleEn,
+                  hintLocales: const [Locale('en', 'US'), Locale('en')],
                   decoration: const InputDecoration(
                     labelText: 'Department Title (English)',
+                    hintText: 'e.g. Cardiology',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -185,6 +193,7 @@ class _OutdoorCategoryFormDialogState
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Sort Order',
+                    hintText: 'e.g. 0 (lower appears first)',
                     border: OutlineInputBorder(),
                   ),
                 ),

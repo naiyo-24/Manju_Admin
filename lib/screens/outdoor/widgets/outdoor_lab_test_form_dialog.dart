@@ -108,6 +108,38 @@ class _OutdoorLabTestFormDialogState
     }
   }
 
+  static const List<Locale> _bengaliHintLocales = [
+    Locale('bn', 'BD'),
+    Locale('bn', 'IN'),
+    Locale('bn'),
+  ];
+  static const List<Locale> _englishHintLocales = [
+    Locale('en', 'US'),
+    Locale('en'),
+  ];
+
+  Widget _bengaliField({
+    required TextEditingController controller,
+    required String label,
+    required String hint,
+    bool requiredField = false,
+    int maxLines = 1,
+  }) {
+    return TextFormField(
+      controller: controller,
+      maxLines: maxLines,
+      hintLocales: _bengaliHintLocales,
+      decoration: InputDecoration(
+        labelText: label,
+        hintText: hint,
+        border: const OutlineInputBorder(),
+      ),
+      validator: requiredField
+          ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null
+          : null,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -158,23 +190,18 @@ class _OutdoorLabTestFormDialogState
                   ),
                 ),
                 const SizedBox(height: 10),
-                TextFormField(
+                _bengaliField(
                   controller: _nameBn,
-                  decoration: const InputDecoration(
-                    labelText: 'Test Name (Bengali) *',
-                    border: OutlineInputBorder(),
-                  ),
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Required' : null,
+                  label: 'Test Name (Bengali) *',
+                  hint: 'e.g. সম্পূর্ণ রক্ত পরীক্ষা (সিবিসি)',
+                  requiredField: true,
                 ),
                 const SizedBox(height: 12),
-                TextFormField(
+                _bengaliField(
                   controller: _descBn,
+                  label: 'Description (Bengali)',
+                  hint: 'e.g. হিমোগ্লোবিন, ডব্লিউবিসি এবং প্লেটলেট গণনা',
                   maxLines: 2,
-                  decoration: const InputDecoration(
-                    labelText: 'Description (Bengali)',
-                    border: OutlineInputBorder(),
-                  ),
                 ),
                 const SizedBox(height: 18),
                 const Text(
@@ -187,8 +214,10 @@ class _OutdoorLabTestFormDialogState
                 const SizedBox(height: 10),
                 TextFormField(
                   controller: _nameEn,
+                  hintLocales: _englishHintLocales,
                   decoration: const InputDecoration(
                     labelText: 'Test Name (English) *',
+                    hintText: 'e.g. Complete Blood Count (CBC)',
                     border: OutlineInputBorder(),
                   ),
                   validator: (v) =>
@@ -198,8 +227,10 @@ class _OutdoorLabTestFormDialogState
                 TextFormField(
                   controller: _descEn,
                   maxLines: 2,
+                  hintLocales: _englishHintLocales,
                   decoration: const InputDecoration(
                     labelText: 'Description (English)',
+                    hintText: 'e.g. Measures hemoglobin, WBC, and platelets',
                     border: OutlineInputBorder(),
                   ),
                 ),
@@ -217,6 +248,7 @@ class _OutdoorLabTestFormDialogState
                   keyboardType: TextInputType.number,
                   decoration: const InputDecoration(
                     labelText: 'Sort Order',
+                    hintText: 'e.g. 0 (lower appears first)',
                     border: OutlineInputBorder(),
                   ),
                 ),

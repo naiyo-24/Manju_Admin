@@ -24,7 +24,7 @@ List<String> _parseStringList(dynamic raw) {
 class OutdoorDoctor {
   final String id;
   final String name;
-  final String specialty;
+  final String? specialty;
   final List<String> qualifications;
   final String? experienceBadge;
   final String? scheduleDay;
@@ -32,13 +32,15 @@ class OutdoorDoctor {
   final String? address;
 
   final String nameEn;
-  final String specialtyEn;
+  final String? specialtyEn;
   final List<String> qualificationsEn;
   final String? experienceBadgeEn;
   final String? scheduleDayEn;
   final String? scheduleTimeEn;
   final String? addressEn;
 
+  final String? categoryId;
+  final OutdoorCategory? category;
   final String? imageUrl;
   final String? diseaseImageUrl;
   final bool isActive;
@@ -54,19 +56,21 @@ class OutdoorDoctor {
   OutdoorDoctor({
     this.id = '',
     required this.name,
-    required this.specialty,
+    this.specialty,
     this.qualifications = const [],
     this.experienceBadge,
     this.scheduleDay,
     this.scheduleTime,
     this.address,
     required this.nameEn,
-    required this.specialtyEn,
+    this.specialtyEn,
     this.qualificationsEn = const [],
     this.experienceBadgeEn,
     this.scheduleDayEn,
     this.scheduleTimeEn,
     this.addressEn,
+    this.categoryId,
+    this.category,
     this.imageUrl,
     this.diseaseImageUrl,
     this.isActive = true,
@@ -94,6 +98,8 @@ class OutdoorDoctor {
     String? scheduleDayEn,
     String? scheduleTimeEn,
     String? addressEn,
+    String? categoryId,
+    OutdoorCategory? category,
     String? imageUrl,
     String? diseaseImageUrl,
     bool? isActive,
@@ -120,6 +126,8 @@ class OutdoorDoctor {
       scheduleDayEn: scheduleDayEn ?? this.scheduleDayEn,
       scheduleTimeEn: scheduleTimeEn ?? this.scheduleTimeEn,
       addressEn: addressEn ?? this.addressEn,
+      categoryId: categoryId ?? this.categoryId,
+      category: category ?? this.category,
       imageUrl: imageUrl ?? this.imageUrl,
       diseaseImageUrl: diseaseImageUrl ?? this.diseaseImageUrl,
       isActive: isActive ?? this.isActive,
@@ -134,10 +142,15 @@ class OutdoorDoctor {
 
   factory OutdoorDoctor.fromJson(Map<String, dynamic> json) {
     final createdRaw = (json['createdAt'] ?? json['created_at']) as String?;
+    final rawCategory = json['category'];
+    final parsedCategory = rawCategory is Map<String, dynamic>
+        ? OutdoorCategory.fromJson(rawCategory)
+        : null;
+
     return OutdoorDoctor(
       id: json['id']?.toString() ?? '',
       name: json['name'] as String? ?? '',
-      specialty: json['specialty'] as String? ?? '',
+      specialty: json['specialty'] as String?,
       qualifications: _parseStringList(json['qualifications']),
       experienceBadge:
           (json['experienceBadge'] ?? json['experience_badge']) as String?,
@@ -145,8 +158,7 @@ class OutdoorDoctor {
       scheduleTime: (json['scheduleTime'] ?? json['schedule_time']) as String?,
       address: json['address'] as String?,
       nameEn: (json['nameEn'] ?? json['name_en']) as String? ?? '',
-      specialtyEn:
-          (json['specialtyEn'] ?? json['specialty_en']) as String? ?? '',
+      specialtyEn: (json['specialtyEn'] ?? json['specialty_en']) as String?,
       qualificationsEn: _parseStringList(
         json['qualificationsEn'] ?? json['qualifications_en'],
       ),
@@ -157,6 +169,9 @@ class OutdoorDoctor {
       scheduleTimeEn:
           (json['scheduleTimeEn'] ?? json['schedule_time_en']) as String?,
       addressEn: (json['addressEn'] ?? json['address_en']) as String?,
+      categoryId: (json['categoryId'] ?? json['category_id'])?.toString() ??
+          parsedCategory?.id,
+      category: parsedCategory,
       imageUrl: (json['imageUrl'] ?? json['image_url']) as String?,
       diseaseImageUrl:
           (json['diseaseImageUrl'] ?? json['disease_image_url']) as String?,
@@ -170,19 +185,18 @@ class OutdoorDoctor {
   Map<String, dynamic> toJson() {
     return {
       'name': name,
-      'specialty': specialty,
       'qualifications': qualifications,
       'experience_badge': experienceBadge,
       'schedule_day': scheduleDay,
       'schedule_time': scheduleTime,
       'address': address,
       'name_en': nameEn,
-      'specialty_en': specialtyEn,
       'qualifications_en': qualificationsEn,
       'experience_badge_en': experienceBadgeEn,
       'schedule_day_en': scheduleDayEn,
       'schedule_time_en': scheduleTimeEn,
       'address_en': addressEn,
+      'categoryId': categoryId,
       'is_active': isActive,
       'sort_order': sortOrder,
       if (imageUrl != null) 'image_url': imageUrl,
