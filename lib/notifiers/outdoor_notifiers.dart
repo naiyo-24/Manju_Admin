@@ -1,3 +1,4 @@
+import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/outdoor_models.dart';
 import '../services/outdoor_service.dart';
@@ -86,6 +87,28 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
       }
     }
 
+    Uint8List? imageBytes = doctor.imageBytes;
+    String? imageFileName = doctor.imageFileName;
+    if (imageBytes == null && (doctor.imageUrl?.isNotEmpty ?? false)) {
+      final downloaded = await _service.downloadMediaBytes(doctor.imageUrl);
+      if (downloaded != null) {
+        imageBytes = downloaded.$1;
+        imageFileName = downloaded.$2;
+      }
+    }
+
+    Uint8List? diseaseImageBytes = doctor.diseaseImageBytes;
+    String? diseaseImageFileName = doctor.diseaseImageFileName;
+    if (diseaseImageBytes == null &&
+        (doctor.diseaseImageUrl?.isNotEmpty ?? false)) {
+      final downloaded =
+          await _service.downloadMediaBytes(doctor.diseaseImageUrl);
+      if (downloaded != null) {
+        diseaseImageBytes = downloaded.$1;
+        diseaseImageFileName = downloaded.$2;
+      }
+    }
+
     final payload = OutdoorDoctor(
       id: match?.id ?? '',
       name: doctor.name,
@@ -105,10 +128,10 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
       diseaseImageUrl: doctor.diseaseImageUrl ?? match?.diseaseImageUrl,
       isActive: doctor.isActive,
       sortOrder: doctor.sortOrder,
-      imageBytes: doctor.imageBytes,
-      imageFileName: doctor.imageFileName,
-      diseaseImageBytes: doctor.diseaseImageBytes,
-      diseaseImageFileName: doctor.diseaseImageFileName,
+      imageBytes: imageBytes,
+      imageFileName: imageFileName,
+      diseaseImageBytes: diseaseImageBytes,
+      diseaseImageFileName: diseaseImageFileName,
     );
 
     if (match != null) {
@@ -188,16 +211,31 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
           t.name.trim().toLowerCase() == test.name.trim().toLowerCase();
     }).firstOrNull;
 
+    var source = test;
+    if (source.mediaBytes == null) {
+      final existingMediaUrl =
+          (source.videoUrl?.isNotEmpty == true)
+              ? source.videoUrl
+              : source.imageUrl;
+      final downloaded = await _service.downloadMediaBytes(existingMediaUrl);
+      if (downloaded != null) {
+        source = source.copyWith(
+          mediaBytes: downloaded.$1,
+          mediaFileName: downloaded.$2,
+        );
+      }
+    }
+
     if (match != null) {
       await updateLabTest(
-        test.copyWith(
+        source.copyWith(
           id: match.id,
-          imageUrl: test.imageUrl ?? match.imageUrl,
-          videoUrl: test.videoUrl ?? match.videoUrl,
+          imageUrl: source.imageUrl ?? match.imageUrl,
+          videoUrl: source.videoUrl ?? match.videoUrl,
         ),
       );
     } else {
-      await addLabTest(test.copyWith(id: ''));
+      await addLabTest(source.copyWith(id: ''));
     }
   }
 
@@ -272,16 +310,31 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
               (category.titleEn ?? '').trim().toLowerCase();
     }).firstOrNull;
 
+    var source = category;
+    if (source.mediaBytes == null) {
+      final existingMediaUrl =
+          (source.videoUrl?.isNotEmpty == true)
+              ? source.videoUrl
+              : source.imageUrl;
+      final downloaded = await _service.downloadMediaBytes(existingMediaUrl);
+      if (downloaded != null) {
+        source = source.copyWith(
+          mediaBytes: downloaded.$1,
+          mediaFileName: downloaded.$2,
+        );
+      }
+    }
+
     if (match != null) {
       await updateCategory(
-        category.copyWith(
+        source.copyWith(
           id: match.id,
-          imageUrl: category.imageUrl ?? match.imageUrl,
-          videoUrl: category.videoUrl ?? match.videoUrl,
+          imageUrl: source.imageUrl ?? match.imageUrl,
+          videoUrl: source.videoUrl ?? match.videoUrl,
         ),
       );
     } else {
-      await addCategory(category.copyWith(id: ''));
+      await addCategory(source.copyWith(id: ''));
     }
   }
 
