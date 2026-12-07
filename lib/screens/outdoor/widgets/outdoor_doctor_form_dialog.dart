@@ -208,6 +208,16 @@ class _OutdoorDoctorFormDialogState
     );
   }
 
+  static const List<Locale> _bengaliHintLocales = [
+    Locale('bn', 'BD'),
+    Locale('bn', 'IN'),
+    Locale('bn'),
+  ];
+  static const List<Locale> _englishHintLocales = [
+    Locale('en', 'US'),
+    Locale('en'),
+  ];
+
   Widget _field(
     TextEditingController controller,
     String label, {
@@ -215,6 +225,8 @@ class _OutdoorDoctorFormDialogState
     String? hint,
     int maxLines = 1,
     TextInputType? keyboardType,
+    bool isBengali = false,
+    Widget? suffixIcon,
   }) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 12),
@@ -222,16 +234,93 @@ class _OutdoorDoctorFormDialogState
         controller: controller,
         maxLines: maxLines,
         keyboardType: keyboardType,
+        hintLocales: isBengali ? _bengaliHintLocales : _englishHintLocales,
         decoration: InputDecoration(
           labelText: requiredField ? '$label *' : label,
           hintText: hint,
           border: const OutlineInputBorder(),
+          suffixIcon: suffixIcon,
         ),
         validator: requiredField
             ? (v) => (v == null || v.trim().isEmpty) ? 'Required' : null
             : null,
       ),
     );
+  }
+
+  String _toBengaliDigits(String input) {
+    const en = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+    const bn = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    var out = input;
+    for (var i = 0; i < en.length; i++) {
+      out = out.replaceAll(en[i], bn[i]);
+    }
+    return out;
+  }
+
+  String _formatTimeEn(TimeOfDay t) {
+    final h = t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod;
+    final m = t.minute.toString().padLeft(2, '0');
+    final period = t.period == DayPeriod.am ? 'AM' : 'PM';
+    return '${h.toString().padLeft(2, '0')}:$m $period';
+  }
+
+  String _formatTimeBn(TimeOfDay t) {
+    final hour = t.hour;
+    final String period;
+    if (hour < 4) {
+      period = 'রাত';
+    } else if (hour < 6) {
+      period = 'ভোর';
+    } else if (hour < 12) {
+      period = 'সকাল';
+    } else if (hour < 16) {
+      period = 'দুপুর';
+    } else if (hour < 18) {
+      period = 'বিকাল';
+    } else if (hour < 20) {
+      period = 'সন্ধ্যা';
+    } else {
+      period = 'রাত';
+    }
+    final h = (t.hourOfPeriod == 0 ? 12 : t.hourOfPeriod)
+        .toString()
+        .padLeft(2, '0');
+    final m = t.minute.toString().padLeft(2, '0');
+    return '$period ${_toBengaliDigits('$h:$m')}';
+  }
+
+  Future<void> _pickScheduleTimeRange({required bool isBengali}) async {
+    final start = await showTimePicker(
+      context: context,
+      initialTime: const TimeOfDay(hour: 10, minute: 0),
+      helpText: 'Select Start Time',
+    );
+    if (start == null || !mounted) return;
+
+    final end = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay(hour: (start.hour + 4) % 24, minute: start.minute),
+      helpText: 'Select End Time',
+    );
+    if (end == null || !mounted) return;
+
+    final formattedEn = '${_formatTimeEn(start)} - ${_formatTimeEn(end)}';
+    final formattedBn = '${_formatTimeBn(start)} - ${_formatTimeBn(end)}';
+
+    setState(() {
+      if (isBengali) {
+        _timeBn.text = formattedBn;
+        if (_timeEn.text.trim().isEmpty) {
+          _timeEn.text = formattedEn;
+        }
+      } else {
+        _timeEn.text = formattedEn;
+        if (_timeBn.text.trim().isEmpty) {
+          _timeBn.text = formattedBn;
+        }
+      }
+    });
   }
 
   Widget _imagePickerTile({
@@ -427,33 +516,98 @@ class _OutdoorDoctorFormDialogState
                 _buildDepartmentSelector(),
 
                 _sectionHeader('1. Bengali (বাংলা) Details'),
-                _field(_nameBn, 'Name (Bengali)', requiredField: true),
+                _field(
+                  _nameBn,
+                  'Name (Bengali)',
+                  requiredField: true,
+                  hint: 'e.g. ডাঃ অর্জুন সেন',
+                  isBengali: true,
+                ),
                 _field(
                   _qualificationsBn,
                   'Qualifications (Bengali)',
                   hint: 'Comma separated, e.g. এমবিবিএস, এমডি',
+                  isBengali: true,
                 ),
-                _field(_expBadgeBn, 'Experience Badge (Bengali)'),
-                _field(_dayBn, 'Schedule Day (Bengali)'),
-                _field(_timeBn, 'Schedule Time (Bengali)'),
-                _field(_addressBn, 'Address (Bengali)', maxLines: 2),
+                _field(
+                  _expBadgeBn,
+                  'Experience Badge (Bengali)',
+                  hint: 'e.g. ১৫+ বছরের অভিজ্ঞতা',
+                  isBengali: true,
+                ),
+                _field(
+                  _dayBn,
+                  'Schedule Day (Bengali)',
+                  hint: 'e.g. সোম - শনি',
+                  isBengali: true,
+                ),
+                _field(
+                  _timeBn,
+                  'Schedule Time (Bengali)',
+                  hint: 'e.g. সকাল ১০:০০ - দুপুর ০২:০০',
+                  isBengali: true,
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.access_time),
+                    tooltip: 'Pick Schedule Time',
+                    onPressed: _isSaving
+                        ? null
+                        : () => _pickScheduleTimeRange(isBengali: true),
+                  ),
+                ),
+                _field(
+                  _addressBn,
+                  'Address (Bengali)',
+                  hint: 'e.g. রুম নং ২০২, দ্বিতীয় তলা',
+                  maxLines: 2,
+                  isBengali: true,
+                ),
 
                 _sectionHeader('2. English Details'),
-                _field(_nameEn, 'Name (English)', requiredField: true),
+                _field(
+                  _nameEn,
+                  'Name (English)',
+                  requiredField: true,
+                  hint: 'e.g. Dr. Arjun Sen',
+                ),
                 _field(
                   _qualificationsEn,
                   'Qualifications (English)',
                   hint: 'Comma separated, e.g. MBBS, MD',
                 ),
-                _field(_expBadgeEn, 'Experience Badge (English)'),
-                _field(_dayEn, 'Schedule Day (English)'),
-                _field(_timeEn, 'Schedule Time (English)'),
-                _field(_addressEn, 'Address (English)', maxLines: 2),
+                _field(
+                  _expBadgeEn,
+                  'Experience Badge (English)',
+                  hint: 'e.g. 15+ Years Exp',
+                ),
+                _field(
+                  _dayEn,
+                  'Schedule Day (English)',
+                  hint: 'e.g. Mon - Sat',
+                ),
+                _field(
+                  _timeEn,
+                  'Schedule Time (English)',
+                  hint: 'e.g. 10:00 AM - 02:00 PM',
+                  suffixIcon: IconButton(
+                    icon: const Icon(Icons.access_time),
+                    tooltip: 'Pick Schedule Time',
+                    onPressed: _isSaving
+                        ? null
+                        : () => _pickScheduleTimeRange(isBengali: false),
+                  ),
+                ),
+                _field(
+                  _addressEn,
+                  'Address (English)',
+                  hint: 'e.g. Room 202, 2nd Floor',
+                  maxLines: 2,
+                ),
 
                 _sectionHeader('3. Display Settings'),
                 _field(
                   _sortOrderController,
                   'Sort Order',
+                  hint: 'e.g. 0 (lower appears first)',
                   keyboardType: TextInputType.number,
                 ),
                 SwitchListTile(
