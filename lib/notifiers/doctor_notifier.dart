@@ -5,12 +5,10 @@ import '../models/doctor.dart';
 import '../services/doctor_service.dart';
 
 class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
-  late final DoctorService _doctorService;
-
+  final DoctorService _doctorService = DoctorService();
 
   @override
   Future<List<Doctor>> build() async {
-    _doctorService = DoctorService();
     return _fetchDoctors();
   }
 
