@@ -10,11 +10,25 @@ import 'widgets/add_lab_booking_dialog.dart';
 import 'widgets/lab_booking_details_dialog.dart';
 import '../../widgets/neumorphic_loader.dart';
 
-class LabBookingsScreen extends ConsumerWidget {
+class LabBookingsScreen extends ConsumerStatefulWidget {
   const LabBookingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LabBookingsScreen> createState() => _LabBookingsScreenState();
+}
+
+class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final labBookingsAsync = ref.watch(labBookingProvider);
 
     return Scaffold(
@@ -69,12 +83,47 @@ class LabBookingsScreen extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: Text('Recent Lab Bookings', style: Theme.of(context).textTheme.titleLarge),
             ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              decoration: InputDecoration(
+                hintText: 'Search by patient name...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
             Expanded(
               child: labBookingsAsync.when(
                 loading: () => const NeumorphicLoader(),
                 error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
                 data: (bookings) {
+                  final query = _searchQuery.trim().toLowerCase();
+                  final filteredBookings = query.isEmpty
+                      ? bookings
+                      : bookings.where((b) {
+                          final name =
+                              b.formDetails?['patient_name']?.toString() ?? '';
+                          return name.toLowerCase().contains(query);
+                        }).toList();
+
                   if (bookings.isEmpty) {
                     return Center(
                       child: Column(
@@ -84,6 +133,18 @@ class LabBookingsScreen extends ConsumerWidget {
                           const SizedBox(height: 16),
                           const Text('No lab bookings yet.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 16)),
                         ],
+                      ),
+                    );
+                  }
+
+                  if (filteredBookings.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No lab bookings found for "$_searchQuery"',
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 16,
+                        ),
                       ),
                     );
                   }
@@ -97,10 +158,10 @@ class LabBookingsScreen extends ConsumerWidget {
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
                         padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
-                        itemCount: bookings.length,
+                        itemCount: filteredBookings.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 16),
                         itemBuilder: (context, index) {
-                          final booking = bookings[index];
+                          final booking = filteredBookings[index];
                           final patientName =
                               (booking.formDetails?['patient_name']
                                           ?.toString()
