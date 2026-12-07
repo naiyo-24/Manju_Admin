@@ -4,6 +4,7 @@ import '../providers/appointment_provider.dart';
 import '../providers/doctor_provider.dart';
 import '../providers/lab_booking_provider.dart';
 import '../providers/lab_test_provider.dart';
+import '../providers/outdoor_providers.dart';
 import '../providers/testimonial_provider.dart';
 import '../services/api_client.dart';
 
@@ -41,6 +42,9 @@ class AuthNotifier extends Notifier<bool> {
     ref.invalidate(labBookingProvider);
     ref.invalidate(labTestProvider);
     ref.invalidate(testimonialProvider);
+    ref.invalidate(outdoorDoctorProvider);
+    ref.invalidate(outdoorLabTestProvider);
+    ref.invalidate(outdoorCategoryProvider);
   }
 
   Future<void> _clearSessionStorage() async {

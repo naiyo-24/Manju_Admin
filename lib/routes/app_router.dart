@@ -1,14 +1,17 @@
-import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../models/outdoor_models.dart';
 import '../providers/auth_provider.dart';
-import '../screens/auth/login_screen.dart';
-import '../screens/dashboard/dashboard_shell.dart';
-import '../screens/dashboard/dashboard_screen.dart';
-import '../screens/doctors/doctor_bookings_screen.dart';
-
-import '../screens/lab_tests/lab_tests_screen.dart';
 import '../screens/appointments/appointments_screen.dart';
+import '../screens/auth/login_screen.dart';
+import '../screens/dashboard/dashboard_screen.dart';
+import '../screens/dashboard/dashboard_shell.dart';
+import '../screens/doctors/doctor_bookings_screen.dart';
 import '../screens/lab_bookings/lab_bookings_screen.dart';
+import '../screens/lab_tests/lab_tests_screen.dart';
+import '../screens/outdoor/outdoor_categories_screen.dart';
+import '../screens/outdoor/outdoor_doctors_screen.dart';
+import '../screens/outdoor/outdoor_lab_tests_screen.dart';
 import '../screens/testimonials/testimonials_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
@@ -25,12 +28,16 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
-      GoRoute(path: '/login', builder: (context, state) => const LoginScreen()),
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginScreen(),
+      ),
       StatefulShellRoute.indexedStack(
         builder: (context, state, navigationShell) {
           return DashboardShell(navigationShell: navigationShell);
         },
         branches: [
+          // 0-5: Application
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -47,14 +54,6 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
-          // StatefulShellBranch(
-          //   routes: [
-          //     GoRoute(
-          //       path: '/medicines',
-          //       builder: (context, state) => const MedicineDeliveryScreen(),
-          //     ),
-          //   ],
-          // ),
           StatefulShellBranch(
             routes: [
               GoRoute(
@@ -84,6 +83,68 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/testimonials',
                 builder: (context, state) => const TestimonialsScreen(),
+              ),
+            ],
+          ),
+          // 6-8: Outdoor Screen
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/outdoor/departments',
+                builder: (context, state) => const OutdoorCategoriesScreen(
+                  scope: DisplayScope.outdoor,
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/outdoor/doctors',
+                builder: (context, state) => const OutdoorDoctorsScreen(
+                  scope: DisplayScope.outdoor,
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/outdoor/lab-tests',
+                builder: (context, state) => const OutdoorLabTestsScreen(
+                  scope: DisplayScope.outdoor,
+                ),
+              ),
+            ],
+          ),
+          // 9-11: Indoor Screen
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/indoor/departments',
+                builder: (context, state) => const OutdoorCategoriesScreen(
+                  scope: DisplayScope.indoor,
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/indoor/doctors',
+                builder: (context, state) => const OutdoorDoctorsScreen(
+                  scope: DisplayScope.indoor,
+                ),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/indoor/lab-tests',
+                builder: (context, state) => const OutdoorLabTestsScreen(
+                  scope: DisplayScope.indoor,
+                ),
               ),
             ],
           ),

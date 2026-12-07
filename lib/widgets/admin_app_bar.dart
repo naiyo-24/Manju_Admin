@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../screens/dashboard/dashboard_shell.dart';
 import '../themes/app_theme.dart';
 
 /// Shared AppBar used across all admin screens for consistent header styling.
@@ -21,7 +22,9 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isCompact = MediaQuery.of(context).size.width < 600;
+    final screenWidth = MediaQuery.of(context).size.width;
+    final isMobile = screenWidth < 800;
+    final isCompact = screenWidth < 600;
 
     return AppBar(
       backgroundColor: AppTheme.backgroundColor,
@@ -29,7 +32,16 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
       scrolledUnderElevation: 0,
       elevation: 0,
       centerTitle: false,
-      titleSpacing: isCompact ? 16 : 24,
+      automaticallyImplyLeading: false,
+      leading: isMobile
+          ? IconButton(
+              icon: const Icon(Icons.menu, color: AppTheme.primaryGreen),
+              tooltip: 'Open Menu',
+              onPressed: () =>
+                  DashboardShell.mobileScaffoldKey.currentState?.openDrawer(),
+            )
+          : null,
+      titleSpacing: isMobile ? 4 : (isCompact ? 16 : 24),
       foregroundColor: AppTheme.primaryGreen,
       title: Row(
         children: [
