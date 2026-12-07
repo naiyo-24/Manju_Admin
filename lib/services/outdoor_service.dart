@@ -6,6 +6,30 @@ import 'api_client.dart';
 class OutdoorService {
   Dio get _dio => ApiClient().dio;
 
+  /// Downloads existing media bytes from a relative `/uploads/...` or full URL
+  /// so assets can be copied across Indoor and Outdoor screens.
+  Future<(Uint8List bytes, String fileName)?> downloadMediaBytes(
+    String? url,
+  ) async {
+    if (url == null || url.trim().isEmpty) return null;
+    try {
+      final response = await _dio.get<List<int>>(
+        url,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final data = response.data;
+      if (data == null || data.isEmpty) return null;
+      final uri = Uri.tryParse(url);
+      final segment = uri?.pathSegments.isNotEmpty == true
+          ? uri!.pathSegments.last
+          : 'media.jpg';
+      final fileName = segment.contains('.') ? segment : '$segment.jpg';
+      return (Uint8List.fromList(data), fileName);
+    } catch (_) {
+      return null;
+    }
+  }
+
   // -------------------------------------------------------------------------
   // Doctors (/api/admin/outdoor/doctors | /api/admin/indoor/doctors)
   // -------------------------------------------------------------------------
