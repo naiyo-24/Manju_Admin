@@ -6,6 +6,7 @@ import '../../../models/outdoor_models.dart';
 import '../../../providers/outdoor_providers.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
+import 'outdoor_category_form_dialog.dart';
 
 class OutdoorDoctorFormDialog extends ConsumerStatefulWidget {
   final OutdoorDoctor? existing;
@@ -29,7 +30,6 @@ class _OutdoorDoctorFormDialogState
 
   // Bengali fields
   late final TextEditingController _nameBn;
-  late final TextEditingController _specialtyBn;
   late final TextEditingController _qualificationsBn;
   late final TextEditingController _expBadgeBn;
   late final TextEditingController _dayBn;
@@ -38,7 +38,6 @@ class _OutdoorDoctorFormDialogState
 
   // English fields
   late final TextEditingController _nameEn;
-  late final TextEditingController _specialtyEn;
   late final TextEditingController _qualificationsEn;
   late final TextEditingController _expBadgeEn;
   late final TextEditingController _dayEn;
@@ -46,6 +45,7 @@ class _OutdoorDoctorFormDialogState
   late final TextEditingController _addressEn;
 
   late final TextEditingController _sortOrderController;
+  String? _selectedCategoryId;
   late bool _isActive;
   bool _alsoAddToOtherScreen = false;
 
@@ -62,7 +62,6 @@ class _OutdoorDoctorFormDialogState
     super.initState();
     final e = widget.existing;
     _nameBn = TextEditingController(text: e?.name ?? '');
-    _specialtyBn = TextEditingController(text: e?.specialty ?? '');
     _qualificationsBn = TextEditingController(
       text: e?.qualifications.join(', ') ?? '',
     );
@@ -72,7 +71,6 @@ class _OutdoorDoctorFormDialogState
     _addressBn = TextEditingController(text: e?.address ?? '');
 
     _nameEn = TextEditingController(text: e?.nameEn ?? '');
-    _specialtyEn = TextEditingController(text: e?.specialtyEn ?? '');
     _qualificationsEn = TextEditingController(
       text: e?.qualificationsEn.join(', ') ?? '',
     );
@@ -81,6 +79,7 @@ class _OutdoorDoctorFormDialogState
     _timeEn = TextEditingController(text: e?.scheduleTimeEn ?? '');
     _addressEn = TextEditingController(text: e?.addressEn ?? '');
 
+    _selectedCategoryId = e?.categoryId;
     _sortOrderController = TextEditingController(
       text: (e?.sortOrder ?? 0).toString(),
     );
@@ -90,14 +89,12 @@ class _OutdoorDoctorFormDialogState
   @override
   void dispose() {
     _nameBn.dispose();
-    _specialtyBn.dispose();
     _qualificationsBn.dispose();
     _expBadgeBn.dispose();
     _dayBn.dispose();
     _timeBn.dispose();
     _addressBn.dispose();
     _nameEn.dispose();
-    _specialtyEn.dispose();
     _qualificationsEn.dispose();
     _expBadgeEn.dispose();
     _dayEn.dispose();
@@ -150,19 +147,18 @@ class _OutdoorDoctorFormDialogState
       final doctor = OutdoorDoctor(
         id: widget.existing?.id ?? '',
         name: _nameBn.text.trim(),
-        specialty: _specialtyBn.text.trim(),
         qualifications: _splitList(_qualificationsBn.text),
         experienceBadge: _opt(_expBadgeBn),
         scheduleDay: _opt(_dayBn),
         scheduleTime: _opt(_timeBn),
         address: _opt(_addressBn),
         nameEn: _nameEn.text.trim(),
-        specialtyEn: _specialtyEn.text.trim(),
         qualificationsEn: _splitList(_qualificationsEn.text),
         experienceBadgeEn: _opt(_expBadgeEn),
         scheduleDayEn: _opt(_dayEn),
         scheduleTimeEn: _opt(_timeEn),
         addressEn: _opt(_addressEn),
+        categoryId: _selectedCategoryId,
         imageUrl: widget.existing?.imageUrl,
         diseaseImageUrl: widget.existing?.diseaseImageUrl,
         isActive: _isActive,
@@ -183,7 +179,7 @@ class _OutdoorDoctorFormDialogState
       if (_alsoAddToOtherScreen) {
         await ref
             .read(outdoorDoctorProvider(widget.scope.other).notifier)
-            .syncDoctor(doctor);
+            .syncDoctor(doctor, sourceScope: widget.scope);
       }
 
       if (mounted) Navigator.pop(context);
@@ -275,6 +271,119 @@ class _OutdoorDoctorFormDialogState
     );
   }
 
+  Widget _buildDepartmentSelector() {
+    final categoriesAsync = ref.watch(outdoorCategoryProvider(widget.scope));
+
+    return categoriesAsync.when(
+      loading: () => const Padding(
+        padding: EdgeInsets.symmetric(vertical: 8),
+        child: LinearProgressIndicator(),
+      ),
+      error: (err, _) => Padding(
+        padding: const EdgeInsets.only(bottom: 12),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                'Failed to load departments: $err',
+                style: const TextStyle(color: Colors.red, fontSize: 12),
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  ref.read(outdoorCategoryProvider(widget.scope).notifier).refresh(),
+              child: const Text('Retry'),
+            ),
+          ],
+        ),
+      ),
+      data: (categories) {
+        if (categories.isEmpty) {
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: AppTheme.pricePink.withValues(alpha: 0.08),
+              borderRadius: BorderRadius.circular(12),
+              border: Border.all(
+                color: AppTheme.pricePink.withValues(alpha: 0.3),
+              ),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'No departments found. Please add a department first.',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppTheme.textPrimary,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                OutlinedButton.icon(
+                  onPressed: _isSaving
+                      ? null
+                      : () async {
+                          await showDialog(
+                            context: context,
+                            builder: (_) =>
+                                OutdoorCategoryFormDialog(scope: widget.scope),
+                          );
+                          await ref
+                              .read(
+                                outdoorCategoryProvider(widget.scope).notifier,
+                              )
+                              .refresh();
+                        },
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add Department'),
+                ),
+              ],
+            ),
+          );
+        }
+
+        final validSelection = categories.any((c) => c.id == _selectedCategoryId)
+            ? _selectedCategoryId
+            : null;
+
+        return Padding(
+          padding: const EdgeInsets.only(bottom: 12),
+          child: DropdownButtonFormField<String?>(
+            initialValue: validSelection,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Department',
+              border: OutlineInputBorder(),
+            ),
+            hint: const Text('-- Select Department --'),
+            items: [
+              const DropdownMenuItem<String?>(
+                value: null,
+                child: Text('None'),
+              ),
+              ...categories.map(
+                (cat) => DropdownMenuItem<String?>(
+                  value: cat.id,
+                  child: Text(
+                    cat.titleEn?.isNotEmpty == true
+                        ? '${cat.titleEn} (${cat.title})'
+                        : cat.title,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ],
+            onChanged: _isSaving
+                ? null
+                : (val) => setState(() => _selectedCategoryId = val),
+          ),
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
@@ -314,9 +423,11 @@ class _OutdoorDoctorFormDialogState
                     ),
                   ],
                 ),
+                _sectionHeader('Department'),
+                _buildDepartmentSelector(),
+
                 _sectionHeader('1. Bengali (বাংলা) Details'),
                 _field(_nameBn, 'Name (Bengali)', requiredField: true),
-                _field(_specialtyBn, 'Specialty (Bengali)', requiredField: true),
                 _field(
                   _qualificationsBn,
                   'Qualifications (Bengali)',
@@ -329,11 +440,6 @@ class _OutdoorDoctorFormDialogState
 
                 _sectionHeader('2. English Details'),
                 _field(_nameEn, 'Name (English)', requiredField: true),
-                _field(
-                  _specialtyEn,
-                  'Specialty (English)',
-                  requiredField: true,
-                ),
                 _field(
                   _qualificationsEn,
                   'Qualifications (English)',
