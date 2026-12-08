@@ -12,7 +12,6 @@ import '../../providers/appointment_provider.dart';
 import '../../providers/doctor_provider.dart';
 import 'widgets/add_appointment_dialog.dart';
 import 'widgets/appointment_details_dialog.dart';
-import 'widgets/prescription_actions.dart';
 
 class AppointmentsScreen extends ConsumerStatefulWidget {
   const AppointmentsScreen({super.key});
@@ -27,8 +26,6 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   String _searchQuery = '';
-  String? _uploadingAppointmentId;
-  String? _downloadingAppointmentId;
 
   @override
   void dispose() {
@@ -353,122 +350,20 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                             ),
                           );
 
-                          final hasPrescription =
-                              appt.prescriptionUrl != null &&
-                                  appt.prescriptionUrl!.trim().isNotEmpty;
-                          final isUploading =
-                              _uploadingAppointmentId == appt.id;
-                          final isDownloading =
-                              _downloadingAppointmentId == appt.id;
-
-                          final cardActions = Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: isUploading
-                                    ? const SizedBox(
-                                        width: 18,
-                                        height: 18,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 2,
-                                        ),
-                                      )
-                                    : const Icon(
-                                        Icons.upload_file,
-                                        color: AppTheme.primaryGreen,
-                                      ),
-                                tooltip: 'Upload Prescription',
-                                onPressed: isUploading
-                                    ? null
-                                    : () async {
-                                        setState(
-                                          () => _uploadingAppointmentId =
-                                              appt.id,
-                                        );
-                                        try {
-                                          await pickAndUploadPrescription(
-                                            context: context,
-                                            ref: ref,
-                                            appointmentId: appt.id,
-                                          );
-                                        } finally {
-                                          if (mounted) {
-                                            setState(
-                                              () => _uploadingAppointmentId =
-                                                  null,
-                                            );
-                                          }
-                                        }
-                                      },
-                              ),
-                              if (hasPrescription) ...[
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.visibility,
-                                    color: AppTheme.accentGreen,
-                                  ),
-                                  tooltip: 'View Prescription',
-                                  onPressed: () => viewUploadedPrescription(
-                                    context: context,
-                                    ref: ref,
-                                    appointment: appt,
-                                  ),
+                          final editButton = IconButton(
+                            icon: const Icon(
+                              Icons.edit,
+                              color: AppTheme.accentGreen,
+                            ),
+                            tooltip: 'Edit Appointment',
+                            onPressed: () {
+                              showDialog(
+                                context: context,
+                                builder: (ctx) => AddAppointmentDialog(
+                                  existingAppointment: appt,
                                 ),
-                                IconButton(
-                                  icon: isDownloading
-                                      ? const SizedBox(
-                                          width: 18,
-                                          height: 18,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : const Icon(
-                                          Icons.download,
-                                          color: AppTheme.primaryGreen,
-                                        ),
-                                  tooltip: 'Download Prescription PDF',
-                                  onPressed: isDownloading
-                                      ? null
-                                      : () async {
-                                          setState(
-                                            () => _downloadingAppointmentId =
-                                                appt.id,
-                                          );
-                                          try {
-                                            await downloadAppointmentPrescriptionPdf(
-                                              context: context,
-                                              ref: ref,
-                                              appointmentId: appt.id,
-                                            );
-                                          } finally {
-                                            if (mounted) {
-                                              setState(
-                                                () =>
-                                                    _downloadingAppointmentId =
-                                                        null,
-                                              );
-                                            }
-                                          }
-                                        },
-                                ),
-                              ],
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.edit,
-                                  color: AppTheme.accentGreen,
-                                ),
-                                tooltip: 'Edit Appointment',
-                                onPressed: () {
-                                  showDialog(
-                                    context: context,
-                                    builder: (ctx) => AddAppointmentDialog(
-                                      existingAppointment: appt,
-                                    ),
-                                  );
-                                },
-                              ),
-                            ],
+                              );
+                            },
                           );
 
                           return NeumorphicCard(
@@ -527,7 +422,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                                               MainAxisAlignment.spaceBetween,
                                             children: [
                                               statusBadge,
-                                              cardActions,
+                                              editButton,
                                             ],
                                           ),
                                         ],
@@ -538,7 +433,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                                     const SizedBox(width: 12),
                                     statusBadge,
                                     const SizedBox(width: 4),
-                                    cardActions,
+                                    editButton,
                                   ],
                               ],
                             ),
