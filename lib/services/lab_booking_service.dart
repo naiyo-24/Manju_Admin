@@ -44,6 +44,37 @@ class LabBookingService {
     }
   }
 
+  /// Searches booked lab tests on the server by patient name (or query)
+  /// via the dedicated admin search endpoint `GET /api/admin/lab-bookings/search`.
+  Future<List<LabBooking>> searchLabBookings(
+    String query, {
+    String? status,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/api/admin/lab-bookings/search',
+        queryParameters: {
+          'q': query.trim(),
+          if (status != null && status.isNotEmpty) 'status': status,
+        },
+      );
+
+      // Support either a raw JSON list or `{ "items": [...] }` envelope.
+      final raw = response.data;
+      final List<dynamic> list = raw is List
+          ? raw
+          : (raw is Map<String, dynamic> && raw['items'] is List
+              ? raw['items'] as List<dynamic>
+              : const []);
+
+      return list
+          .map((json) => LabBooking.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
   Future<LabBooking> createLabBooking(LabBooking booking) async {
     try {
       final response = await _dio.post(

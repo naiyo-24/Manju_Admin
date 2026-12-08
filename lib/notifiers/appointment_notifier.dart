@@ -5,13 +5,44 @@ import '../models/appointment.dart';
 import '../services/appointment_service.dart';
 
 class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
-  late AppointmentService _service;
+  // Initialize directly instead of `late` in build() so provider rebuilds never throw.
+  final AppointmentService _service = AppointmentService();
 
+  // Tracks the latest search term to ignore stale out-of-order server responses.
+  String _activeSearchQuery = '';
 
   @override
   Future<List<Appointment>> build() async {
-    _service = AppointmentService();
+    _activeSearchQuery = '';
     return await _service.getAppointments();
+  }
+
+  /// Fetches appointments from the server filtered by [query] (patient name).
+  /// When [query] is empty, restores the full appointments list.
+  Future<void> searchAppointments(
+    String query, {
+    String? doctorId,
+    String? status,
+  }) async {
+    final trimmed = query.trim();
+    _activeSearchQuery = trimmed;
+    state = const AsyncValue.loading();
+
+    final result = await AsyncValue.guard(() {
+      if (trimmed.isEmpty) {
+        return _service.getAppointments(status: status);
+      }
+      return _service.searchAppointments(
+        trimmed,
+        doctorId: doctorId,
+        status: status,
+      );
+    });
+
+    // Drop stale response if the user already typed a newer query.
+    if (_activeSearchQuery == trimmed) {
+      state = result;
+    }
   }
 
   Future<void> addAppointment(Appointment newAppt, {String? patientName}) async {

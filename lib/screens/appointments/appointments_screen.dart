@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -23,12 +24,42 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
   static const String _preferredFilterKey = '__PREFERRED__';
   String? _selectedDoctorId;
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
 
   @override
   void dispose() {
+    // Cancel any pending debounce timer and dispose controller to prevent leaks.
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  /// Debounces user input (350 ms) before calling the server-side search API
+  /// so rapid typing does not trigger a network request on every keystroke.
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      final doctorFilter =
+          _selectedDoctorId == _preferredFilterKey ? null : _selectedDoctorId;
+      ref
+          .read(appointmentProvider.notifier)
+          .searchAppointments(value, doctorId: doctorFilter);
+    });
+  }
+
+  /// Clears the active search query and immediately reloads all appointments.
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    final doctorFilter =
+        _selectedDoctorId == _preferredFilterKey ? null : _selectedDoctorId;
+    ref
+        .read(appointmentProvider.notifier)
+        .searchAppointments('', doctorId: doctorFilter);
   }
 
   @override
@@ -201,7 +232,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
             const SizedBox(height: 12),
             TextField(
               controller: _searchController,
-              onChanged: (value) => setState(() => _searchQuery = value),
+              onChanged: _onSearchChanged,
               decoration: InputDecoration(
                 hintText: 'Search by patient name...',
                 prefixIcon: const Icon(Icons.search),
@@ -209,10 +240,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                     ? IconButton(
                         icon: const Icon(Icons.clear),
                         tooltip: 'Clear search',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
+                        onPressed: _clearSearch,
                       )
                     : null,
                 border: OutlineInputBorder(
@@ -230,7 +258,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                 loading: () => const NeumorphicLoader(),
                 error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
                 data: (appts) {
-                  final doctorFiltered = _selectedDoctorId == null
+                  // Server already filtered by patient name; apply local doctor filter if active.
+                  final filteredAppts = _selectedDoctorId == null
                       ? appts
                       : (_selectedDoctorId == _preferredFilterKey
                           ? appts
@@ -242,15 +271,6 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                           : appts
                               .where((a) => a.doctorId == _selectedDoctorId)
                               .toList());
-
-                  final query = _searchQuery.trim().toLowerCase();
-                  final filteredAppts = query.isEmpty
-                      ? doctorFiltered
-                      : doctorFiltered.where((a) {
-                          final patientName =
-                              a.formDetails?['patient_name']?.toString() ?? '';
-                          return patientName.toLowerCase().contains(query);
-                        }).toList();
 
                   if (filteredAppts.isEmpty) {
                     return Center(
