@@ -15,11 +15,26 @@ import '../../providers/appointment_provider.dart';
 import 'widgets/add_doctor_dialog.dart';
 import 'widgets/doctor_details_dialog.dart';
 
-class DoctorBookingsScreen extends ConsumerWidget {
+class DoctorBookingsScreen extends ConsumerStatefulWidget {
   const DoctorBookingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<DoctorBookingsScreen> createState() =>
+      _DoctorBookingsScreenState();
+}
+
+class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final doctorsAsync = ref.watch(doctorProvider);
     final appointmentsAsync = ref.watch(appointmentProvider);
 
@@ -121,12 +136,48 @@ class DoctorBookingsScreen extends ConsumerWidget {
               alignment: Alignment.centerLeft,
               child: Text('Registered Doctors', style: Theme.of(context).textTheme.titleLarge),
             ),
+            const SizedBox(height: 12),
+            // Client-side search bar: filters already-loaded doctors in memory.
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              decoration: InputDecoration(
+                hintText: 'Search doctors by name or specialty...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
             Expanded(
               child: doctorsAsync.when(
                 loading: () => const NeumorphicLoader(),
                 error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
                 data: (doctors) {
+                  // Filter doctors locally by name or specialty key.
+                  final query = _searchQuery.trim().toLowerCase();
+                  final filteredDoctors = query.isEmpty
+                      ? doctors
+                      : doctors.where((d) {
+                          return d.name.toLowerCase().contains(query) ||
+                              d.specialtyKey.toLowerCase().contains(query);
+                        }).toList();
+
                   if (doctors.isEmpty) {
                     return Center(
                       child: Column(
@@ -136,6 +187,18 @@ class DoctorBookingsScreen extends ConsumerWidget {
                           const SizedBox(height: 16),
                           const Text('No doctors registered yet.', style: TextStyle(color: AppTheme.textSecondary, fontSize: 16)),
                         ],
+                      ),
+                    );
+                  }
+
+                  if (filteredDoctors.isEmpty) {
+                    return Center(
+                      child: Text(
+                        'No doctors found for "$_searchQuery"',
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 16,
+                        ),
                       ),
                     );
                   }
@@ -149,10 +212,10 @@ class DoctorBookingsScreen extends ConsumerWidget {
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
                         padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
-                        itemCount: doctors.length,
+                        itemCount: filteredDoctors.length,
                         separatorBuilder: (_, _) => const SizedBox(height: 16),
                         itemBuilder: (context, index) {
-                          final doctor = doctors[index];
+                          final doctor = filteredDoctors[index];
                           final doctorBookings = appointmentsAsync.maybeWhen(
                             data: (appts) => appts
                                 .where((a) => a.doctorId == doctor.id)

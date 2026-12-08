@@ -13,8 +13,22 @@ import 'widgets/add_lab_test_dialog.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
 
-class LabTestsScreen extends ConsumerWidget {
+class LabTestsScreen extends ConsumerStatefulWidget {
   const LabTestsScreen({super.key});
+
+  @override
+  ConsumerState<LabTestsScreen> createState() => _LabTestsScreenState();
+}
+
+class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   void _showAddTestDialog(BuildContext context, bool isPackage) {
     showDialog(
@@ -23,7 +37,7 @@ class LabTestsScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _handleBulkImport(BuildContext context, WidgetRef ref) async {
+  Future<void> _handleBulkImport(BuildContext context) async {
     try {
       final result = await FilePicker.pickFiles(
         type: FileType.custom,
@@ -94,7 +108,7 @@ class LabTestsScreen extends ConsumerWidget {
     }
   }
 
-  void _showActionSheet(BuildContext context, WidgetRef ref) {
+  void _showActionSheet(BuildContext context) {
     showModalBottomSheet(
       context: context,
       backgroundColor: AppTheme.backgroundColor,
@@ -131,7 +145,7 @@ class LabTestsScreen extends ConsumerWidget {
                 subtitle: const Text('Columns: Title, Price, Turnaround, Type (PACKAGE/SINGLE), Includes (use ; separator)'),
                 onTap: () {
                   Navigator.pop(context);
-                  _handleBulkImport(context, ref);
+                  _handleBulkImport(context);
                 },
               ),
             ],
@@ -142,7 +156,7 @@ class LabTestsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final labTestsAsync = ref.watch(labTestProvider);
 
     return Scaffold(
@@ -199,7 +213,7 @@ class LabTestsScreen extends ConsumerWidget {
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppTheme.primaryGreen,
         foregroundColor: Colors.white,
-        onPressed: () => _showActionSheet(context, ref),
+        onPressed: () => _showActionSheet(context),
         icon: const Icon(Icons.add),
         label: const Text('Add New...'),
       ),
@@ -241,11 +255,52 @@ class LabTestsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          // Client-side search bar: filters already-loaded lab tests & packages in memory.
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              decoration: InputDecoration(
+                hintText: 'Search lab tests or packages...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 8),
           Expanded(
             child: labTestsAsync.when(
           loading: () => const NeumorphicLoader(),
           error: (error, stack) => Center(child: Text('Error: $error')),
           data: (tests) {
+            // Filter tests locally by title or included sub-tests.
+            final query = _searchQuery.trim().toLowerCase();
+            final filteredTests = query.isEmpty
+                ? tests
+                : tests.where((t) {
+                    return t.title.toLowerCase().contains(query) ||
+                        t.includes.any(
+                          (item) => item.toLowerCase().contains(query),
+                        );
+                  }).toList();
+
             if (tests.isEmpty) {
               return const Center(
                 child: Text(
@@ -253,6 +308,18 @@ class LabTestsScreen extends ConsumerWidget {
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
+                    color: AppTheme.textSecondary,
+                  ),
+                ),
+              );
+            }
+
+            if (filteredTests.isEmpty) {
+              return Center(
+                child: Text(
+                  'No lab tests found for "$_searchQuery"',
+                  style: const TextStyle(
+                    fontSize: 16,
                     color: AppTheme.textSecondary,
                   ),
                 ),
@@ -268,10 +335,10 @@ class LabTestsScreen extends ConsumerWidget {
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
                   padding: const EdgeInsets.fromLTRB(16, 16, 16, 88),
-                  itemCount: tests.length,
+                  itemCount: filteredTests.length,
                   separatorBuilder: (_, _) => const SizedBox(height: 16),
                   itemBuilder: (context, index) {
-                    final test = tests[index];
+                    final test = filteredTests[index];
                     final isPackage = test.type == 'PACKAGE';
 
                     final actionButtons = Row(
