@@ -6,6 +6,7 @@ import '../../../models/appointment.dart';
 import '../../../models/doctor.dart';
 import '../../../providers/appointment_provider.dart';
 import '../../../widgets/custom_dropdown.dart';
+import 'prescription_actions.dart';
 
 class AppointmentDetailsDialog extends ConsumerStatefulWidget {
   final Appointment appt;
@@ -22,12 +23,16 @@ class AppointmentDetailsDialog extends ConsumerStatefulWidget {
 }
 
 class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDialog> {
+  late Appointment _currentAppt;
   late String selectedStatus;
   bool _isDeleting = false;
+  bool _isUploading = false;
+  bool _isDownloading = false;
 
   @override
   void initState() {
     super.initState();
+    _currentAppt = widget.appt;
     selectedStatus = widget.appt.status.toUpperCase();
   }
 
@@ -66,10 +71,11 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
       child: Container(
         constraints: const BoxConstraints(maxWidth: 450),
         padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
             const Text('Appointment Details', style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen)),
             const SizedBox(height: 24),
             
@@ -101,7 +107,7 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
                           selectedStatus = val;
                         });
                         ref.read(appointmentProvider.notifier).updateAppointment(
-                              widget.appt.copyWith(status: val),
+                              _currentAppt.copyWith(status: val),
                             );
                       }
                     },
@@ -120,24 +126,156 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
             const SizedBox(height: 12),
             _buildInfoRow(Icons.description, 'Notes', notes),
 
-            if (widget.appt.prescriptionFileName != null) ...[
-              const SizedBox(height: 24),
+            const SizedBox(height: 20),
+            const Text(
+              'Prescription',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 16,
+                color: AppTheme.primaryGreen,
+              ),
+            ),
+            const SizedBox(height: 10),
+            if (_currentAppt.prescriptionUrl != null &&
+                _currentAppt.prescriptionUrl!.trim().isNotEmpty) ...[
               Container(
                 padding: const EdgeInsets.all(12),
                 decoration: BoxDecoration(
-                  color: AppTheme.accentGreen.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                  border: Border.all(color: AppTheme.accentGreen),
+                  color: AppTheme.accentGreen.withValues(alpha: 0.14),
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: AppTheme.accentGreen.withValues(alpha: 0.5),
+                  ),
                 ),
-                child: Row(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Icon(Icons.file_present, color: AppTheme.primaryGreen),
-                    const SizedBox(width: 8),
-                    Expanded(child: Text('Attached: ${widget.appt.prescriptionFileName}', style: const TextStyle(fontWeight: FontWeight.bold))),
+                    if (!isPrescriptionPdf(_currentAppt.prescriptionUrl!))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: ClipRRect(
+                          borderRadius: BorderRadius.circular(10),
+                          child: Image.network(
+                            resolvePrescriptionUrl(
+                              _currentAppt.prescriptionUrl!,
+                            ),
+                            height: 120,
+                            width: double.infinity,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, _, _) => const SizedBox.shrink(),
+                          ),
+                        ),
+                      ),
+                    Row(
+                      children: [
+                        Icon(
+                          isPrescriptionPdf(_currentAppt.prescriptionUrl!)
+                              ? Icons.picture_as_pdf
+                              : Icons.image,
+                          color: AppTheme.primaryGreen,
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Prescription Uploaded',
+                            style: TextStyle(fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                        TextButton.icon(
+                          onPressed: () => viewUploadedPrescription(
+                            context: context,
+                            ref: ref,
+                            appointment: _currentAppt,
+                          ),
+                          icon: const Icon(Icons.visibility, size: 18),
+                          label: const Text('View'),
+                        ),
+                        const SizedBox(width: 4),
+                        TextButton.icon(
+                          onPressed: _isDownloading
+                              ? null
+                              : () async {
+                                  setState(() => _isDownloading = true);
+                                  try {
+                                    await downloadAppointmentPrescriptionPdf(
+                                      context: context,
+                                      ref: ref,
+                                      appointmentId: _currentAppt.id,
+                                    );
+                                  } finally {
+                                    if (mounted) {
+                                      setState(() => _isDownloading = false);
+                                    }
+                                  }
+                                },
+                          icon: _isDownloading
+                              ? const SizedBox(
+                                  width: 14,
+                                  height: 14,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                  ),
+                                )
+                              : const Icon(Icons.download, size: 18),
+                          label: const Text('PDF'),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
-              )
+              ),
+              const SizedBox(height: 10),
             ],
+            SizedBox(
+              width: double.infinity,
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: AppTheme.primaryGreen,
+                  side: const BorderSide(color: AppTheme.primaryGreen),
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: _isUploading
+                    ? null
+                    : () async {
+                        setState(() => _isUploading = true);
+                        try {
+                          final updated = await pickAndUploadPrescription(
+                            context: context,
+                            ref: ref,
+                            appointmentId: _currentAppt.id,
+                          );
+                          if (updated != null && mounted) {
+                            setState(() {
+                              _currentAppt = updated;
+                              selectedStatus = updated.status.toUpperCase();
+                            });
+                          }
+                        } finally {
+                          if (mounted) {
+                            setState(() => _isUploading = false);
+                          }
+                        }
+                      },
+                icon: _isUploading
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.upload_file),
+                label: Text(
+                  _isUploading
+                      ? 'Uploading...'
+                      : (_currentAppt.prescriptionUrl != null &&
+                              _currentAppt.prescriptionUrl!.isNotEmpty
+                          ? 'Replace Prescription'
+                          : 'Upload Prescription (PDF/Image)'),
+                ),
+              ),
+            ),
             
             const SizedBox(height: 32),
             Row(
@@ -207,6 +345,7 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
               ],
             ),
           ],
+        ),
         ),
       ),
     );

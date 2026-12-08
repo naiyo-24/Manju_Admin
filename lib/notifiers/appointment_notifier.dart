@@ -106,4 +106,30 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
       debugPrint('Error deleting appointment: $e');
     }
   }
+
+  /// Uploads a prescription file for appointment [id] and updates local state
+  /// with the returned appointment (`COMPLETED` + `prescriptionUrl`).
+  Future<Appointment> uploadPrescription(
+    String id,
+    Uint8List fileBytes,
+    String fileName,
+  ) async {
+    final updated = await _service.uploadPrescription(id, fileBytes, fileName);
+    if (state.hasValue) {
+      state = AsyncValue.data(
+        state.value!.map((a) => a.id == id ? updated : a).toList(),
+      );
+    }
+    return updated;
+  }
+
+  /// Fetches the authenticated prescription PDF bytes for appointment [id].
+  Future<Uint8List> downloadPrescriptionPdf(String id) {
+    return _service.downloadPrescriptionPdf(id);
+  }
+
+  /// Fetches the actual uploaded prescription file bytes from [prescriptionUrl].
+  Future<Uint8List> downloadUploadedPrescription(String prescriptionUrl) {
+    return _service.downloadUploadedPrescription(prescriptionUrl);
+  }
 }

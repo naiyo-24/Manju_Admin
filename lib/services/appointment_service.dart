@@ -188,10 +188,20 @@ class AppointmentService {
     }
   }
 
-  Future<Appointment> uploadPrescription(String id, Uint8List fileBytes, String fileName) async {
+  /// Uploads a prescription file (`.pdf`, `.jpg`, `.jpeg`, `.png`, `.webp`)
+  /// via `POST /api/admin/appointments/{id}/upload-prescription` and returns the
+  /// updated [Appointment] (`prescriptionUrl` set, `status` updated to `COMPLETED`).
+  Future<Appointment> uploadPrescription(
+    String id,
+    Uint8List fileBytes,
+    String fileName,
+  ) async {
     try {
       final formData = FormData.fromMap({
-        'file': MultipartFile.fromBytes(fileBytes, filename: fileName.isEmpty ? 'prescription.pdf' : fileName),
+        'file': MultipartFile.fromBytes(
+          fileBytes,
+          filename: fileName.isEmpty ? 'prescription.pdf' : fileName,
+        ),
       });
 
       final response = await _dio.post(
@@ -201,7 +211,66 @@ class AppointmentService {
 
       return Appointment.fromJson(response.data as Map<String, dynamic>);
     } catch (e) {
-      throw Exception(ApiClient().handleError(e));
+      throw Exception(_mapPrescriptionError(e));
     }
+  }
+
+  /// Downloads the generated prescription PDF bytes using the authenticated
+  /// Dio client (`Authorization: Bearer <token>`) from
+  /// `GET /api/appointments/{id}/download-prescription`.
+  Future<Uint8List> downloadPrescriptionPdf(String id) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        '/api/appointments/$id/download-prescription',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final data = response.data;
+      if (data == null || data.isEmpty) {
+        throw Exception('Received empty prescription PDF.');
+      }
+      return Uint8List.fromList(data);
+    } catch (e) {
+      throw Exception(_mapPrescriptionError(e));
+    }
+  }
+
+  /// Downloads the actual uploaded prescription file from [prescriptionUrl]
+  /// (e.g. `/uploads/prescriptions/app_<id>.pdf`).
+  Future<Uint8List> downloadUploadedPrescription(String prescriptionUrl) async {
+    try {
+      final response = await _dio.get<List<int>>(
+        prescriptionUrl,
+        options: Options(responseType: ResponseType.bytes),
+      );
+      final data = response.data;
+      if (data == null || data.isEmpty) {
+        throw Exception('Uploaded prescription file is empty.');
+      }
+      return Uint8List.fromList(data);
+    } catch (e) {
+      throw Exception(_mapPrescriptionError(e));
+    }
+  }
+
+  String _mapPrescriptionError(dynamic error) {
+    if (error is DioException) {
+      final status = error.response?.statusCode;
+      final data = error.response?.data;
+      final serverDetail = data is Map<String, dynamic>
+          ? (data['detail'] ?? data['message'])?.toString()
+          : null;
+
+      if (status == 400) {
+        return serverDetail ??
+            'Invalid file format. Allowed: PDF, JPG, JPEG, PNG, WEBP.';
+      }
+      if (status == 401 || status == 403) {
+        return 'Session expired or unauthorized. Please log in again.';
+      }
+      if (serverDetail != null && serverDetail.isNotEmpty) {
+        return serverDetail;
+      }
+    }
+    return ApiClient().handleError(error);
   }
 }
