@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/logout_dialog.dart';
+import '../../widgets/update_dialog.dart';
 
 class _NavItem {
   final int branchIndex;
@@ -299,6 +300,25 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             ),
           ),
           const Divider(height: 1),
+          // Check for Updates
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 8, 12, 0),
+            child: ListTile(
+              dense: true,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+              leading: const Icon(Icons.system_update_alt, color: AppTheme.primaryGreen),
+              title: const Text(
+                'Check for Updates',
+                style: TextStyle(
+                  color: AppTheme.primaryGreen,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              onTap: () => checkAndPromptUpdate(context),
+            ),
+          ),
           // Logout
           Padding(
             padding: const EdgeInsets.all(12),
@@ -387,6 +407,14 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             ),
           ),
           const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.only(top: 12),
+            child: IconButton(
+              icon: const Icon(Icons.system_update_alt, color: AppTheme.primaryGreen),
+              tooltip: 'Check for Updates',
+              onPressed: () => checkAndPromptUpdate(context),
+            ),
+          ),
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 16),
             child: IconButton(

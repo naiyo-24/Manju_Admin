@@ -5,6 +5,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 void main() {
   testWidgets('App initialization test', (WidgetTester tester) async {
     await tester.pumpWidget(const ProviderScope(child: ManjuAdminApp()));
-    expect(find.text('Manju Medical Admin'), findsNothing);
+    expect(find.text('Manju Medical Admin'), findsOneWidget);
   });
 }
