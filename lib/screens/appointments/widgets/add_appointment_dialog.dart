@@ -1,6 +1,4 @@
-import 'dart:typed_data';
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
@@ -22,8 +20,6 @@ class AddAppointmentDialog extends ConsumerStatefulWidget {
 class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
   String? selectedDoctorId;
   DateTime? selectedDate = DateTime.now();
-  Uint8List? fileBytes;
-  String? fileName;
   String selectedStatus = 'PENDING_CONFIRMATION';
   String? selectedGender;
   
@@ -253,57 +249,6 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
               ),
               const SizedBox(height: 16),
               _buildTextField('Additional Notes (Optional)', Icons.description, maxLines: 3, controller: notesController),
-              const SizedBox(height: 16),
-              
-              // Prescription File Picker
-              InkWell(
-                onTap: () async {
-                  PlatformFile? result = await FilePicker.pickFile(
-                    type: FileType.custom,
-                    allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
-                  );
-                  if (result != null) {
-                    final bytes = await result.readAsBytes();
-                    setState(() {
-                      fileBytes = bytes;
-                      fileName = result.name;
-                    });
-                  }
-                },
-                child: Container(
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: AppTheme.accentGreen.withValues(alpha: 0.1),
-                    borderRadius: BorderRadius.circular(20),
-                    border: Border.all(color: AppTheme.accentGreen.withValues(alpha: 0.3)),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.upload_file, color: AppTheme.primaryGreen),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: Text(
-                          fileName ?? 'Upload Prescription (Image/PDF)',
-                          style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
-                          overflow: TextOverflow.ellipsis,
-                        ),
-                      ),
-                      if (fileName != null)
-                        IconButton(
-                          icon: const Icon(Icons.close, color: AppTheme.pricePink, size: 20),
-                          onPressed: () {
-                            setState(() {
-                              fileBytes = null;
-                              fileName = null;
-                            });
-                          },
-                        )
-                    ],
-                  ),
-                ),
-              ),
-              
               const SizedBox(height: 32),
               
               // Action Buttons
@@ -371,8 +316,6 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                             preferredDate: selectedDate ?? DateTime.now(),
                             status: selectedStatus,
                             formDetails: formDetailsMap,
-                            prescriptionBytes: fileBytes,
-                            prescriptionFileName: fileName,
                           );
                           await ref.read(appointmentProvider.notifier).addAppointment(
                             newAppt,
