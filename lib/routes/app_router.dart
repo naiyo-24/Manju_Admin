@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/outdoor_models.dart';
@@ -16,18 +17,26 @@ import '../screens/splash/splash_screen.dart';
 import '../screens/testimonials/testimonials_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
-  final authState = ref.watch(authProvider);
+  // Use a refreshListenable instead of ref.watch(authProvider) so GoRouter is
+  // created only once at app startup and does not reset to `/splash` on login/logout.
+  final authListenable = ValueNotifier<bool>(ref.read(authProvider));
+  ref.listen<bool>(authProvider, (_, next) {
+    authListenable.value = next;
+  });
+  ref.onDispose(authListenable.dispose);
 
   return GoRouter(
     initialLocation: '/splash',
+    refreshListenable: authListenable,
     redirect: (context, state) {
       final isSplashing = state.matchedLocation == '/splash';
       if (isSplashing) return null;
 
+      final isLoggedIn = ref.read(authProvider);
       final isLoggingIn = state.matchedLocation == '/login';
 
-      if (!authState && !isLoggingIn) return '/login';
-      if (authState && isLoggingIn) return '/dashboard';
+      if (!isLoggedIn && !isLoggingIn) return '/login';
+      if (isLoggedIn && isLoggingIn) return '/dashboard';
 
       return null;
     },
