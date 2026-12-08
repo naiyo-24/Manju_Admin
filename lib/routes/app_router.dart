@@ -12,14 +12,18 @@ import '../screens/lab_tests/lab_tests_screen.dart';
 import '../screens/outdoor/outdoor_categories_screen.dart';
 import '../screens/outdoor/outdoor_doctors_screen.dart';
 import '../screens/outdoor/outdoor_lab_tests_screen.dart';
+import '../screens/splash/splash_screen.dart';
 import '../screens/testimonials/testimonials_screen.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final authState = ref.watch(authProvider);
 
   return GoRouter(
-    initialLocation: '/dashboard',
+    initialLocation: '/splash',
     redirect: (context, state) {
+      final isSplashing = state.matchedLocation == '/splash';
+      if (isSplashing) return null;
+
       final isLoggingIn = state.matchedLocation == '/login';
 
       if (!authState && !isLoggingIn) return '/login';
@@ -28,6 +32,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       return null;
     },
     routes: [
+      GoRoute(
+        path: '/splash',
+        builder: (context, state) => const SplashScreen(),
+      ),
       GoRoute(
         path: '/login',
         builder: (context, state) => const LoginScreen(),
