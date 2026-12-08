@@ -73,23 +73,29 @@ Future<Appointment?> pickAndUploadPrescription({
   }
 }
 
-/// Downloads the generated prescription PDF via the authenticated endpoint
-/// `GET /api/appointments/{id}/download-prescription` and saves/opens it.
+/// Downloads the prescription file via the authenticated endpoint
+/// `GET /api/appointments/{id}/download-prescription`, keeping its original
+/// file extension, and saves/opens it.
 Future<void> downloadAppointmentPrescriptionPdf({
   required BuildContext context,
   required WidgetRef ref,
   required String appointmentId,
+  String? fallbackUrl,
 }) async {
   try {
-    final bytes = await ref
+    final result = await ref
         .read(appointmentProvider.notifier)
-        .downloadPrescriptionPdf(appointmentId);
+        .downloadPrescriptionPdf(appointmentId, fallbackUrl: fallbackUrl);
+
+    final ext = result.fileName.contains('.')
+        ? result.fileName.split('.').last.toLowerCase()
+        : 'pdf';
 
     final savedUri = await FilePicker.saveFile(
-      fileName: 'Prescription.pdf',
-      bytes: bytes,
+      fileName: result.fileName,
+      bytes: result.bytes,
       type: FileType.custom,
-      allowedExtensions: ['pdf'],
+      allowedExtensions: [ext],
     );
 
     if (!kIsWeb && savedUri != null) {
@@ -102,7 +108,7 @@ Future<void> downloadAppointmentPrescriptionPdf({
 
     if (context.mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Prescription.pdf downloaded.')),
+        SnackBar(content: Text('${result.fileName} downloaded.')),
       );
     }
   } catch (e) {
@@ -242,10 +248,11 @@ Future<void> viewUploadedPrescription({
                       context: context,
                       ref: ref,
                       appointmentId: appointment.id,
+                      fallbackUrl: rawUrl,
                     );
                   },
                   icon: const Icon(Icons.download),
-                  label: const Text('Download PDF'),
+                  label: const Text('Download'),
                 ),
               ),
             ],

@@ -45,7 +45,10 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
     }
   }
 
-  Future<void> addAppointment(Appointment newAppt, {String? patientName}) async {
+  Future<Appointment?> addAppointment(
+    Appointment newAppt, {
+    String? patientName,
+  }) async {
     try {
       String finalUserId = newAppt.userId;
       final isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(finalUserId);
@@ -61,8 +64,10 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
       if (state.hasValue) {
         state = AsyncValue.data([...state.value!, createdAppt]);
       }
+      return createdAppt;
     } catch (e) {
       debugPrint('Error adding appointment: $e');
+      return null;
     }
   }
 
@@ -80,7 +85,7 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
     }
   }
 
-  Future<void> editAppointment(Appointment appt) async {
+  Future<Appointment> editAppointment(Appointment appt) async {
     try {
       final updated = await _service.updateAppointmentDetails(appt);
       if (state.hasValue) {
@@ -89,6 +94,7 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
         }).toList();
         state = AsyncValue.data(updatedList);
       }
+      return updated;
     } catch (e) {
       debugPrint('Error editing appointment: $e');
       rethrow;
@@ -123,9 +129,13 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
     return updated;
   }
 
-  /// Fetches the authenticated prescription PDF bytes for appointment [id].
-  Future<Uint8List> downloadPrescriptionPdf(String id) {
-    return _service.downloadPrescriptionPdf(id);
+  /// Fetches the authenticated prescription file bytes and resolved filename
+  /// for appointment [id].
+  Future<({Uint8List bytes, String fileName})> downloadPrescriptionPdf(
+    String id, {
+    String? fallbackUrl,
+  }) {
+    return _service.downloadPrescriptionPdf(id, fallbackUrl: fallbackUrl);
   }
 
   /// Fetches the actual uploaded prescription file bytes from [prescriptionUrl].

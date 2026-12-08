@@ -215,10 +215,14 @@ class AppointmentService {
     }
   }
 
-  /// Downloads the generated prescription PDF bytes using the authenticated
-  /// Dio client (`Authorization: Bearer <token>`) from
-  /// `GET /api/appointments/{id}/download-prescription`.
-  Future<Uint8List> downloadPrescriptionPdf(String id) async {
+  /// Downloads the prescription file bytes using the authenticated Dio client
+  /// (`Authorization: Bearer <token>`) from
+  /// `GET /api/appointments/{id}/download-prescription`, preserving the
+  /// original file extension from `Content-Disposition`, `Content-Type`, or [fallbackUrl].
+  Future<({Uint8List bytes, String fileName})> downloadPrescriptionPdf(
+    String id, {
+    String? fallbackUrl,
+  }) async {
     try {
       final response = await _dio.get<List<int>>(
         '/api/appointments/$id/download-prescription',
@@ -226,12 +230,53 @@ class AppointmentService {
       );
       final data = response.data;
       if (data == null || data.isEmpty) {
-        throw Exception('Received empty prescription PDF.');
+        throw Exception('Received empty prescription file.');
       }
-      return Uint8List.fromList(data);
+
+      final fileName = _resolveDownloadFileName(
+        contentDisposition: response.headers.value('content-disposition'),
+        contentType: response.headers.value('content-type'),
+        fallbackUrl: fallbackUrl,
+      );
+
+      return (bytes: Uint8List.fromList(data), fileName: fileName);
     } catch (e) {
       throw Exception(_mapPrescriptionError(e));
     }
+  }
+
+  String _resolveDownloadFileName({
+    String? contentDisposition,
+    String? contentType,
+    String? fallbackUrl,
+  }) {
+    if (contentDisposition != null) {
+      final match = RegExp(
+        r'''filename\*?=(?:UTF-8'')?"?([^";\r\n]+)"?''',
+        caseSensitive: false,
+      ).firstMatch(contentDisposition);
+      final headerName = match?.group(1)?.trim();
+      if (headerName != null && headerName.contains('.')) {
+        return headerName;
+      }
+    }
+
+    if (fallbackUrl != null && fallbackUrl.trim().isNotEmpty) {
+      final uri = Uri.tryParse(fallbackUrl.trim());
+      if (uri != null &&
+          uri.pathSegments.isNotEmpty &&
+          uri.pathSegments.last.contains('.')) {
+        return uri.pathSegments.last;
+      }
+    }
+
+    final mime = (contentType ?? '').toLowerCase();
+    if (mime.contains('image/png')) return 'Prescription.png';
+    if (mime.contains('image/jpeg') || mime.contains('image/jpg')) {
+      return 'Prescription.jpg';
+    }
+    if (mime.contains('image/webp')) return 'Prescription.webp';
+    return 'Prescription.pdf';
   }
 
   /// Downloads the actual uploaded prescription file from [prescriptionUrl]

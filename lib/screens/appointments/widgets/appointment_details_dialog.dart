@@ -201,6 +201,7 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
                                       context: context,
                                       ref: ref,
                                       appointmentId: _currentAppt.id,
+                                      fallbackUrl: _currentAppt.prescriptionUrl,
                                     );
                                   } finally {
                                     if (mounted) {
@@ -217,7 +218,7 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
                                   ),
                                 )
                               : const Icon(Icons.download, size: 18),
-                          label: const Text('PDF'),
+                          label: const Text('Download'),
                         ),
                       ],
                     ),

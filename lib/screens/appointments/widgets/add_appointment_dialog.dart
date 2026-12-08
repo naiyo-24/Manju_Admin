@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -20,6 +22,8 @@ class AddAppointmentDialog extends ConsumerStatefulWidget {
 class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
   String? selectedDoctorId;
   DateTime? selectedDate = DateTime.now();
+  Uint8List? _prescriptionBytes;
+  String? _prescriptionFileName;
   String selectedStatus = 'PENDING_CONFIRMATION';
   String? selectedGender;
   
@@ -249,6 +253,69 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
               ),
               const SizedBox(height: 16),
               _buildTextField('Additional Notes (Optional)', Icons.description, maxLines: 3, controller: notesController),
+              const SizedBox(height: 16),
+              // Optional Prescription File Picker (uploaded after appointment is saved)
+              InkWell(
+                onTap: _isLoading
+                    ? null
+                    : () async {
+                        final result = await FilePicker.pickFile(
+                          type: FileType.custom,
+                          allowedExtensions: ['pdf', 'jpg', 'jpeg', 'png', 'webp'],
+                        );
+                        if (result != null) {
+                          final bytes = await result.readAsBytes();
+                          if (bytes.isNotEmpty && mounted) {
+                            setState(() {
+                              _prescriptionBytes = bytes;
+                              _prescriptionFileName = result.name;
+                            });
+                          }
+                        }
+                      },
+                child: Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentGreen.withValues(alpha: 0.1),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(
+                      color: AppTheme.accentGreen.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      const Icon(Icons.upload_file, color: AppTheme.primaryGreen),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _prescriptionFileName ??
+                              'Upload Prescription (PDF/Image, Optional)',
+                          style: const TextStyle(
+                            color: AppTheme.primaryGreen,
+                            fontWeight: FontWeight.bold,
+                          ),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      if (_prescriptionFileName != null)
+                        IconButton(
+                          icon: const Icon(
+                            Icons.close,
+                            color: AppTheme.pricePink,
+                            size: 20,
+                          ),
+                          onPressed: () {
+                            setState(() {
+                              _prescriptionBytes = null;
+                              _prescriptionFileName = null;
+                            });
+                          },
+                        ),
+                    ],
+                  ),
+                ),
+              ),
               const SizedBox(height: 32),
               
               // Action Buttons
@@ -307,7 +374,18 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                             status: selectedStatus,
                             formDetails: formDetailsMap,
                           );
-                          await ref.read(appointmentProvider.notifier).editAppointment(updatedAppt);
+                          final saved = await ref
+                              .read(appointmentProvider.notifier)
+                              .editAppointment(updatedAppt);
+                          if (_prescriptionBytes != null) {
+                            await ref
+                                .read(appointmentProvider.notifier)
+                                .uploadPrescription(
+                                  saved.id,
+                                  _prescriptionBytes!,
+                                  _prescriptionFileName ?? 'prescription.pdf',
+                                );
+                          }
                         } else {
                           final newAppt = Appointment(
                             id: '',
@@ -317,10 +395,21 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                             status: selectedStatus,
                             formDetails: formDetailsMap,
                           );
-                          await ref.read(appointmentProvider.notifier).addAppointment(
-                            newAppt,
-                            patientName: nameController.text.trim(),
-                          );
+                          final created = await ref
+                              .read(appointmentProvider.notifier)
+                              .addAppointment(
+                                newAppt,
+                                patientName: nameController.text.trim(),
+                              );
+                          if (created != null && _prescriptionBytes != null) {
+                            await ref
+                                .read(appointmentProvider.notifier)
+                                .uploadPrescription(
+                                  created.id,
+                                  _prescriptionBytes!,
+                                  _prescriptionFileName ?? 'prescription.pdf',
+                                );
+                          }
                         }
                         if (context.mounted) Navigator.pop(context);
                       } finally {
