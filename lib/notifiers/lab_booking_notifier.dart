@@ -5,13 +5,36 @@ import '../models/lab_booking.dart';
 import '../services/lab_booking_service.dart';
 
 class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
-  late LabBookingService _service;
+  // Initialize directly instead of `late` in build() so provider rebuilds never throw.
+  final LabBookingService _service = LabBookingService();
 
+  // Tracks the latest search term to ignore stale out-of-order server responses.
+  String _activeSearchQuery = '';
 
   @override
   Future<List<LabBooking>> build() async {
-    _service = LabBookingService();
+    _activeSearchQuery = '';
     return await _service.getLabBookings();
+  }
+
+  /// Fetches lab bookings from the server filtered by [query] (patient name).
+  /// When [query] is empty, restores the full lab bookings list.
+  Future<void> searchLabBookings(String query, {String? status}) async {
+    final trimmed = query.trim();
+    _activeSearchQuery = trimmed;
+    state = const AsyncValue.loading();
+
+    final result = await AsyncValue.guard(() {
+      if (trimmed.isEmpty) {
+        return _service.getLabBookings(status: status);
+      }
+      return _service.searchLabBookings(trimmed, status: status);
+    });
+
+    // Drop stale response if the user already typed a newer query.
+    if (_activeSearchQuery == trimmed) {
+      state = result;
+    }
   }
 
   Future<void> addLabBooking(LabBooking newBooking) async {

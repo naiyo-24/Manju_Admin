@@ -42,6 +42,39 @@ class AppointmentService {
     return data.map((json) => Appointment.fromJson(json as Map<String, dynamic>)).toList();
   }
 
+  /// Searches booked appointments on the server by patient name (or query)
+  /// via the dedicated admin search endpoint `GET /api/admin/appointments/search`.
+  Future<List<Appointment>> searchAppointments(
+    String query, {
+    String? doctorId,
+    String? status,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/api/admin/appointments/search',
+        queryParameters: {
+          'q': query.trim(),
+          if (doctorId != null && doctorId.isNotEmpty) 'doctor_id': doctorId,
+          if (status != null && status.isNotEmpty) 'status': status,
+        },
+      );
+
+      // Support either a raw JSON list or `{ "items": [...] }` envelope.
+      final raw = response.data;
+      final List<dynamic> list = raw is List
+          ? raw
+          : (raw is Map<String, dynamic> && raw['items'] is List
+              ? raw['items'] as List<dynamic>
+              : const []);
+
+      return list
+          .map((json) => Appointment.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
   Future<Appointment> createAppointment(Appointment appointment) async {
     try {
       final response = await _dio.post(
