@@ -22,6 +22,14 @@ class AppointmentsScreen extends ConsumerStatefulWidget {
 class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
   static const String _preferredFilterKey = '__PREFERRED__';
   String? _selectedDoctorId;
+  final TextEditingController _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -190,13 +198,39 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                 ),
               ],
             ),
+            const SizedBox(height: 12),
+            TextField(
+              controller: _searchController,
+              onChanged: (value) => setState(() => _searchQuery = value),
+              decoration: InputDecoration(
+                hintText: 'Search by patient name...',
+                prefixIcon: const Icon(Icons.search),
+                suffixIcon: _searchQuery.isNotEmpty
+                    ? IconButton(
+                        icon: const Icon(Icons.clear),
+                        tooltip: 'Clear search',
+                        onPressed: () {
+                          _searchController.clear();
+                          setState(() => _searchQuery = '');
+                        },
+                      )
+                    : null,
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                contentPadding: const EdgeInsets.symmetric(
+                  horizontal: 14,
+                  vertical: 12,
+                ),
+              ),
+            ),
             const SizedBox(height: 16),
             Expanded(
               child: apptsAsync.when(
                 loading: () => const NeumorphicLoader(),
                 error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
                 data: (appts) {
-                  final filteredAppts = _selectedDoctorId == null
+                  final doctorFiltered = _selectedDoctorId == null
                       ? appts
                       : (_selectedDoctorId == _preferredFilterKey
                           ? appts
@@ -208,6 +242,15 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                           : appts
                               .where((a) => a.doctorId == _selectedDoctorId)
                               .toList());
+
+                  final query = _searchQuery.trim().toLowerCase();
+                  final filteredAppts = query.isEmpty
+                      ? doctorFiltered
+                      : doctorFiltered.where((a) {
+                          final patientName =
+                              a.formDetails?['patient_name']?.toString() ?? '';
+                          return patientName.toLowerCase().contains(query);
+                        }).toList();
 
                   if (filteredAppts.isEmpty) {
                     return Center(
@@ -248,6 +291,14 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                         separatorBuilder: (_, _) => const SizedBox(height: 16),
                         itemBuilder: (context, index) {
                           final appt = filteredAppts[index];
+                          final patientName =
+                              (appt.formDetails?['patient_name']
+                                          ?.toString()
+                                          .isNotEmpty ??
+                                      false)
+                                  ? appt.formDetails!['patient_name']
+                                      .toString()
+                                  : 'Unknown Patient';
                           final doctor = doctorsList
                               .where((d) => d.id == appt.doctorId)
                               .firstOrNull;
@@ -325,7 +376,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                                         CrossAxisAlignment.start,
                                     children: [
                                       Text(
-                                        doctorName,
+                                        patientName,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
@@ -336,8 +387,9 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        DateFormat('MMM dd, yyyy')
-                                            .format(appt.preferredDate),
+                                        '$doctorName • ${DateFormat('MMM dd, yyyy').format(appt.preferredDate)}',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
                                         style: TextStyle(
                                           color: AppTheme.textSecondary,
                                           fontSize: isCompact ? 12 : 13,
