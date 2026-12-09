@@ -464,24 +464,44 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
             body: widget.navigationShell,
           );
 
-    return Focus(
-      autofocus: true,
-      canRequestFocus: true,
-      onKeyEvent: (node, event) {
-        if (event is KeyDownEvent &&
-            event.logicalKey == LogicalKeyboardKey.backspace) {
-          if (FocusManager.instance.primaryFocus == node) {
-            if (widget.navigationShell.currentIndex != 0) {
-              _goBranch(0);
-            } else {
-              _showExitDialog(context);
-            }
-            return KeyEventResult.handled;
-          }
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+
+        // Close the mobile drawer first if it is currently open.
+        if (DashboardShell.mobileScaffoldKey.currentState?.isDrawerOpen ??
+            false) {
+          DashboardShell.mobileScaffoldKey.currentState?.closeDrawer();
+          return;
         }
-        return KeyEventResult.ignored;
+
+        // Navigate back to Overview (branch 0) before prompting to exit.
+        if (widget.navigationShell.currentIndex != 0) {
+          _goBranch(0);
+        } else {
+          _showExitDialog(context);
+        }
       },
-      child: scaffoldContent,
+      child: Focus(
+        autofocus: true,
+        canRequestFocus: true,
+        onKeyEvent: (node, event) {
+          if (event is KeyDownEvent &&
+              event.logicalKey == LogicalKeyboardKey.backspace) {
+            if (FocusManager.instance.primaryFocus == node) {
+              if (widget.navigationShell.currentIndex != 0) {
+                _goBranch(0);
+              } else {
+                _showExitDialog(context);
+              }
+              return KeyEventResult.handled;
+            }
+          }
+          return KeyEventResult.ignored;
+        },
+        child: scaffoldContent,
+      ),
     );
   }
 }
