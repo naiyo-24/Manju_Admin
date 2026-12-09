@@ -102,7 +102,9 @@ if (_rememberMe) {
         child: SingleChildScrollView(
           child: Padding(
             padding: AppTheme.defaultScreenPadding,
-            child: NeumorphicCard(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 420),
+              child: NeumorphicCard(
               padding: 32,
               borderRadius: 24,
               child: Column(
@@ -185,6 +187,7 @@ if (_rememberMe) {
                   ),
                 ],
               ),
+            ),
             ),
           ),
         ),
