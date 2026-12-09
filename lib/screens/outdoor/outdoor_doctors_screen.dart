@@ -4,6 +4,7 @@ import '../../../models/outdoor_models.dart';
 import '../../../providers/outdoor_providers.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import '../../../widgets/admin_app_bar.dart';
 import '../../../widgets/admin_stat_card.dart';
 import '../../../widgets/neumorphic_card.dart';
@@ -26,6 +27,7 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    listenForAsyncError(context, ref, outdoorDoctorProvider(scope));
     final doctorsAsync = ref.watch(outdoorDoctorProvider(scope));
 
     return Scaffold(
@@ -90,11 +92,10 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                 padding: EdgeInsets.all(16),
                 child: NeumorphicLoader(count: 4),
               ),
-              error: (err, _) => Center(
-                child: Text(
-                  'Error: $err',
-                  style: const TextStyle(color: Colors.red),
-                ),
+              error: (err, _) => ErrorFallbackView(
+                message: 'Unable to load ${scope.screenTitle.toLowerCase()} doctors.',
+                onRetry: () =>
+                    ref.read(outdoorDoctorProvider(scope).notifier).refresh(),
               ),
               data: (doctors) {
                 if (doctors.isEmpty) {

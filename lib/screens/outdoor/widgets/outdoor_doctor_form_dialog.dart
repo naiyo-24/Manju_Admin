@@ -6,6 +6,7 @@ import '../../../models/outdoor_models.dart';
 import '../../../providers/outdoor_providers.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import 'outdoor_category_form_dialog.dart';
 
 class OutdoorDoctorFormDialog extends ConsumerStatefulWidget {
@@ -361,6 +362,11 @@ class _OutdoorDoctorFormDialogState
   }
 
   Widget _buildDepartmentSelector() {
+    listenForAsyncError(
+      context,
+      ref,
+      outdoorCategoryProvider(widget.scope),
+    );
     final categoriesAsync = ref.watch(outdoorCategoryProvider(widget.scope));
 
     return categoriesAsync.when(
@@ -372,10 +378,10 @@ class _OutdoorDoctorFormDialogState
         padding: const EdgeInsets.only(bottom: 12),
         child: Row(
           children: [
-            Expanded(
+            const Expanded(
               child: Text(
-                'Failed to load departments: $err',
-                style: const TextStyle(color: Colors.red, fontSize: 12),
+                'Unable to load departments.',
+                style: TextStyle(color: AppTheme.textSecondary, fontSize: 12),
               ),
             ),
             TextButton(

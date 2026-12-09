@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/api_client.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
@@ -35,6 +36,7 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    listenForAsyncError(context, ref, doctorProvider);
     final doctorsAsync = ref.watch(doctorProvider);
     final appointmentsAsync = ref.watch(appointmentProvider);
 
@@ -167,7 +169,10 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
             Expanded(
               child: doctorsAsync.when(
                 loading: () => const NeumorphicLoader(),
-                error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+                error: (err, stack) => ErrorFallbackView(
+                  message: 'Unable to load doctors.',
+                  onRetry: () => ref.invalidate(doctorProvider),
+                ),
                 data: (doctors) {
                   // Filter doctors locally by name or specialty key.
                   final query = _searchQuery.trim().toLowerCase();

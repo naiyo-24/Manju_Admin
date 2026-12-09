@@ -6,6 +6,7 @@ import 'package:intl/intl.dart';
 import '../../models/medicine_order.dart';
 import '../../providers/medicine_order_provider.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
@@ -90,6 +91,7 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
 
   @override
   Widget build(BuildContext context) {
+    listenForAsyncError(context, ref, medicineOrderProvider);
     final ordersAsync = ref.watch(medicineOrderProvider);
     final currentAdminId = ref.watch(currentAdminUserIdProvider).value;
 
@@ -231,11 +233,10 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
             Expanded(
               child: ordersAsync.when(
                 loading: () => const NeumorphicLoader(),
-                error: (err, _) => Center(
-                  child: Text(
-                    'Error: $err',
-                    style: const TextStyle(color: Colors.red),
-                  ),
+                error: (err, _) => ErrorFallbackView(
+                  message: 'Unable to load medicine orders.',
+                  onRetry: () =>
+                      ref.read(medicineOrderProvider.notifier).refresh(),
                 ),
                 data: (orders) {
                   if (orders.isEmpty) {

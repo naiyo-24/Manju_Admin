@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:file_picker/file_picker.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import '../../../models/lab_booking.dart';
 import '../../../providers/lab_booking_provider.dart';
 import '../../../widgets/custom_dropdown.dart';
@@ -88,14 +89,22 @@ class _LabBookingDetailsDialogState extends ConsumerState<LabBookingDetailsDialo
                   ),
                 )
                 .toList(),
-            onChanged: (val) {
+            onChanged: (val) async {
               if (val != null) {
-                setState(() {
-                  selectedStatus = val;
-                });
-                ref.read(labBookingProvider.notifier).updateLabBooking(
-                      widget.booking.copyWith(status: val),
-                    );
+                final prev = selectedStatus;
+                setState(() => selectedStatus = val);
+                try {
+                  await ref
+                      .read(labBookingProvider.notifier)
+                      .updateLabBooking(widget.booking.copyWith(status: val));
+                } catch (e) {
+                  if (mounted) {
+                    setState(() => selectedStatus = prev);
+                  }
+                  if (context.mounted) {
+                    showErrorSnackBar(context, e);
+                  }
+                }
               }
             },
           );
@@ -201,11 +210,24 @@ class _LabBookingDetailsDialogState extends ConsumerState<LabBookingDetailsDialo
                         });
                         
                         // Automatically upload to backend
-                        ref.read(labBookingProvider.notifier).uploadReport(
-                          widget.booking.id,
-                          bytes,
-                          result.name,
-                        );
+                        try {
+                          await ref
+                              .read(labBookingProvider.notifier)
+                              .uploadReport(
+                                widget.booking.id,
+                                bytes,
+                                result.name,
+                              );
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text('Lab report uploaded.'),
+                              ),
+                            );
+                          }
+                        } catch (e) {
+                          if (context.mounted) showErrorSnackBar(context, e);
+                        }
                       }
                     },
                     child: Container(
@@ -288,6 +310,11 @@ class _LabBookingDetailsDialogState extends ConsumerState<LabBookingDetailsDialo
                                   await ref.read(labBookingProvider.notifier).deleteLabBooking(widget.booking.id);
                                   if (ctx.mounted) Navigator.pop(ctx);
                                   if (context.mounted) Navigator.pop(context);
+                                } catch (e) {
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (context.mounted) {
+                                    showErrorSnackBar(context, e);
+                                  }
                                 } finally {
                                   if (context.mounted) setState(() => _isDeleting = false);
                                 }

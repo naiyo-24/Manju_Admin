@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import '../../../models/appointment.dart';
 import '../../../providers/appointment_provider.dart';
 import '../../../providers/doctor_provider.dart';
@@ -412,6 +413,8 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                           }
                         }
                         if (context.mounted) Navigator.pop(context);
+                      } catch (e) {
+                        if (context.mounted) showErrorSnackBar(context, e);
                       } finally {
                         if (context.mounted) setState(() => _isLoading = false);
                       }

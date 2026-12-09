@@ -217,7 +217,20 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                     
                     labTestsAsync.when(
                       loading: () => const Center(child: CircularProgressIndicator()),
-                      error: (err, stack) => Text('Error loading tests: $err', style: const TextStyle(color: Colors.red)),
+                      error: (err, stack) => Row(
+                        children: [
+                          const Expanded(
+                            child: Text(
+                              'Unable to load lab tests.',
+                              style: TextStyle(color: AppTheme.textSecondary),
+                            ),
+                          ),
+                          TextButton(
+                            onPressed: () => ref.invalidate(labTestProvider),
+                            child: const Text('Retry'),
+                          ),
+                        ],
+                      ),
                       data: (tests) {
                         if (tests.isEmpty) {
                           return const Text('No tests available in catalog.', style: TextStyle(fontStyle: FontStyle.italic));

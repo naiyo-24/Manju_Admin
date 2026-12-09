@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
@@ -52,6 +53,7 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    listenForAsyncError(context, ref, labBookingProvider);
     final labBookingsAsync = ref.watch(labBookingProvider);
 
     return Scaffold(
@@ -133,7 +135,10 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
             Expanded(
               child: labBookingsAsync.when(
                 loading: () => const NeumorphicLoader(),
-                error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+                error: (err, stack) => ErrorFallbackView(
+                  message: 'Unable to load lab bookings.',
+                  onRetry: () => ref.invalidate(labBookingProvider),
+                ),
                 data: (bookings) {
                   // Results come directly from the server (full list or search results).
                   if (bookings.isEmpty) {

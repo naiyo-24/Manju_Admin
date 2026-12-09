@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
 import 'package:csv/csv.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../models/lab_test.dart';
@@ -157,6 +158,7 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    listenForAsyncError(context, ref, labTestProvider);
     final labTestsAsync = ref.watch(labTestProvider);
 
     return Scaffold(
@@ -288,7 +290,10 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
           Expanded(
             child: labTestsAsync.when(
           loading: () => const NeumorphicLoader(),
-          error: (error, stack) => Center(child: Text('Error: $error')),
+          error: (error, stack) => ErrorFallbackView(
+            message: 'Unable to load lab tests.',
+            onRetry: () => ref.invalidate(labTestProvider),
+          ),
           data: (tests) {
             // Filter tests locally by title or included sub-tests.
             final query = _searchQuery.trim().toLowerCase();
@@ -389,11 +394,20 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
                                     ),
                                   ),
                                   TextButton(
-                                    onPressed: () {
-                                      ref
-                                          .read(labTestProvider.notifier)
-                                          .deleteLabTest(test.id);
-                                      Navigator.pop(context);
+                                    onPressed: () async {
+                                      try {
+                                        await ref
+                                            .read(labTestProvider.notifier)
+                                            .deleteLabTest(test.id);
+                                        if (context.mounted) {
+                                          Navigator.pop(context);
+                                        }
+                                      } catch (e) {
+                                        if (context.mounted) {
+                                          Navigator.pop(context);
+                                          showErrorSnackBar(context, e);
+                                        }
+                                      }
                                     },
                                     child: const Text(
                                       'Delete',

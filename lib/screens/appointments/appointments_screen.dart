@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
@@ -64,6 +65,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    listenForAsyncError(context, ref, appointmentProvider);
     final apptsAsync = ref.watch(appointmentProvider);
     final doctorsAsync = ref.watch(doctorProvider);
 
@@ -256,7 +258,10 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
             Expanded(
               child: apptsAsync.when(
                 loading: () => const NeumorphicLoader(),
-                error: (err, stack) => Center(child: Text('Error: $err', style: const TextStyle(color: Colors.red))),
+                error: (err, stack) => ErrorFallbackView(
+                  message: 'Unable to load appointments.',
+                  onRetry: () => ref.invalidate(appointmentProvider),
+                ),
                 data: (appts) {
                   // Server already filtered by patient name; apply local doctor filter if active.
                   final filteredAppts = _selectedDoctorId == null

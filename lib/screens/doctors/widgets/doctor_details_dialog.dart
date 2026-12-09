@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import '../../../models/doctor.dart';
 import '../../../providers/doctor_provider.dart';
 
@@ -137,10 +138,19 @@ class DoctorDetailsDialog extends ConsumerWidget {
                                 foregroundColor: Colors.white,
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
-                              onPressed: () {
-                                ref.read(doctorProvider.notifier).deleteDoctor(doctor.id);
-                                Navigator.pop(ctx); // close confirmation
-                                Navigator.pop(context); // close details
+                              onPressed: () async {
+                                try {
+                                  await ref
+                                      .read(doctorProvider.notifier)
+                                      .deleteDoctor(doctor.id);
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (context.mounted) Navigator.pop(context);
+                                } catch (e) {
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (context.mounted) {
+                                    showErrorSnackBar(context, e);
+                                  }
+                                }
                               },
                               child: const Text('Yes, Delete', style: TextStyle(fontWeight: FontWeight.bold)),
                             ),

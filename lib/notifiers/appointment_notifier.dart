@@ -67,7 +67,7 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
       return createdAppt;
     } catch (e) {
       debugPrint('Error adding appointment: $e');
-      return null;
+      rethrow;
     }
   }
 
@@ -82,6 +82,7 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
       }
     } catch (e) {
       debugPrint('Error updating appointment: $e');
+      rethrow;
     }
   }
 
@@ -110,6 +111,7 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
       }
     } catch (e) {
       debugPrint('Error deleting appointment: $e');
+      rethrow;
     }
   }
 

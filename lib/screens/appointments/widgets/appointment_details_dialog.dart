@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import '../../../models/appointment.dart';
 import '../../../models/doctor.dart';
 import '../../../providers/appointment_provider.dart';
@@ -101,14 +102,24 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
                               child: Text(s.replaceAll('_', ' ')),
                             ))
                         .toList(),
-                    onChanged: (val) {
+                    onChanged: (val) async {
                       if (val != null) {
-                        setState(() {
-                          selectedStatus = val;
-                        });
-                        ref.read(appointmentProvider.notifier).updateAppointment(
-                              _currentAppt.copyWith(status: val),
-                            );
+                        final prev = selectedStatus;
+                        setState(() => selectedStatus = val);
+                        try {
+                          await ref
+                              .read(appointmentProvider.notifier)
+                              .updateAppointment(
+                                _currentAppt.copyWith(status: val),
+                              );
+                        } catch (e) {
+                          if (mounted) {
+                            setState(() => selectedStatus = prev);
+                          }
+                          if (context.mounted) {
+                            showErrorSnackBar(context, e);
+                          }
+                        }
                       }
                     },
                   ),
@@ -314,6 +325,11 @@ class _AppointmentDetailsDialogState extends ConsumerState<AppointmentDetailsDia
                                   await ref.read(appointmentProvider.notifier).deleteAppointment(widget.appt.id);
                                   if (ctx.mounted) Navigator.pop(ctx);
                                   if (context.mounted) Navigator.pop(context);
+                                } catch (e) {
+                                  if (ctx.mounted) Navigator.pop(ctx);
+                                  if (context.mounted) {
+                                    showErrorSnackBar(context, e);
+                                  }
                                 } finally {
                                   if (context.mounted) setState(() => _isDeleting = false);
                                 }

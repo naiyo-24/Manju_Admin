@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import '../../../models/lab_test.dart';
 import '../../../providers/lab_test_provider.dart';
 
@@ -282,6 +283,8 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                           }
                           
                           if (context.mounted) Navigator.pop(context);
+                        } catch (e) {
+                          if (context.mounted) showErrorSnackBar(context, e);
                         } finally {
                           if (context.mounted) setState(() => _isSubmitting = false);
                         }

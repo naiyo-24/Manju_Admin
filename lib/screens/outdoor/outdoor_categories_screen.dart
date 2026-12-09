@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/outdoor_models.dart';
 import '../../../providers/outdoor_providers.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import '../../../widgets/admin_app_bar.dart';
 import '../../../widgets/admin_stat_card.dart';
 import '../../../widgets/neumorphic_card.dart';
@@ -140,6 +141,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    listenForAsyncError(context, ref, outdoorCategoryProvider(scope));
     final categoriesAsync = ref.watch(outdoorCategoryProvider(scope));
 
     return Scaffold(
@@ -204,11 +206,10 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                 padding: EdgeInsets.all(16),
                 child: NeumorphicLoader(count: 4),
               ),
-              error: (err, _) => Center(
-                child: Text(
-                  'Error: $err',
-                  style: const TextStyle(color: Colors.red),
-                ),
+              error: (err, _) => ErrorFallbackView(
+                message: 'Unable to load departments.',
+                onRetry: () =>
+                    ref.read(outdoorCategoryProvider(scope).notifier).refresh(),
               ),
               data: (categories) {
                 if (categories.isEmpty) {

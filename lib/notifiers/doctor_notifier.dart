@@ -42,6 +42,7 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
       }
     } catch (e) {
       debugPrint('Error adding doctor: $e');
+      rethrow;
     }
   }
 
@@ -76,6 +77,7 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
       }
     } catch (e) {
       debugPrint('Error deleting doctor: $e');
+      rethrow;
     }
   }
 }

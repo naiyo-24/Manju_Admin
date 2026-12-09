@@ -56,6 +56,7 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
       }
     } catch (e) {
       debugPrint('Error adding lab booking: $e');
+      rethrow;
     }
   }
 
@@ -70,6 +71,7 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
       }
     } catch (e) {
       debugPrint('Error updating lab booking: $e');
+      rethrow;
     }
   }
 
@@ -97,6 +99,7 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
       }
     } catch (e) {
       debugPrint('Error deleting lab booking: $e');
+      rethrow;
     }
   }
 
@@ -114,6 +117,7 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
       }
     } catch (e) {
       debugPrint('Error uploading lab report: $e');
+      rethrow;
     }
   }
 }

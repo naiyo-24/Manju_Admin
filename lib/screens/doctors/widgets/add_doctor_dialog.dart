@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/error_feedback.dart';
 import '../../../models/doctor.dart';
 import '../../../providers/doctor_provider.dart';
 import '../../../services/api_client.dart';
@@ -261,6 +262,8 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                             await ref.read(doctorProvider.notifier).addDoctor(newDoc);
                           }
                           if (context.mounted) Navigator.pop(context);
+                        } catch (e) {
+                          if (context.mounted) showErrorSnackBar(context, e);
                         } finally {
                           if (context.mounted) setState(() => _isLoading = false);
                         }

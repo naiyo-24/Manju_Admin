@@ -4,6 +4,7 @@ import '../../models/testimonial.dart';
 import '../../providers/testimonial_provider.dart';
 import '../../services/api_client.dart';
 import '../../themes/app_theme.dart';
+import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
@@ -66,6 +67,7 @@ class TestimonialsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    listenForAsyncError(context, ref, testimonialProvider);
     final testimonialsAsync = ref.watch(testimonialProvider);
 
     return Scaffold(
@@ -129,20 +131,10 @@ class TestimonialsScreen extends ConsumerWidget {
             Expanded(
               child: testimonialsAsync.when(
                 loading: () => const NeumorphicLoader(count: 4),
-                error: (err, _) => Center(
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text('Failed to load testimonials: $err'),
-                      const SizedBox(height: 12),
-                      ElevatedButton(
-                        onPressed: () => ref
-                            .read(testimonialProvider.notifier)
-                            .loadTestimonials(),
-                        child: const Text('Retry'),
-                      ),
-                    ],
-                  ),
+                error: (err, _) => ErrorFallbackView(
+                  message: 'Unable to load testimonials.',
+                  onRetry: () =>
+                      ref.read(testimonialProvider.notifier).loadTestimonials(),
                 ),
                 data: (testimonials) {
                   if (testimonials.isEmpty) {
