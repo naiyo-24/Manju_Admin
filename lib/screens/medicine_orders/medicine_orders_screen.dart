@@ -57,7 +57,8 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
         .searchOrders(query: '', status: _selectedStatus);
   }
 
-  void _onStatusChanged(String? status) {
+  void _onStatusChanged(String value) {
+    final status = value == 'ALL' ? null : value;
     setState(() => _selectedStatus = status);
     ref
         .read(medicineOrderProvider.notifier)
@@ -175,16 +176,16 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                   ),
                 ),
                 const SizedBox(width: 12),
-                PopupMenuButton<String?>(
+                PopupMenuButton<String>(
                   tooltip: 'Filter by Status',
                   onSelected: _onStatusChanged,
                   itemBuilder: (_) => [
-                    const PopupMenuItem<String?>(
-                      value: null,
+                    const PopupMenuItem<String>(
+                      value: 'ALL',
                       child: Text('All Statuses'),
                     ),
                     ...MedicineOrder.allStatuses.map(
-                      (s) => PopupMenuItem<String?>(
+                      (s) => PopupMenuItem<String>(
                         value: s,
                         child: Text(MedicineOrder.formatStatus(s)),
                       ),
