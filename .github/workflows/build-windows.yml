@@ -52,7 +52,19 @@ jobs:
         run: |
           & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" "/DMyAppVersion=${{ steps.version.outputs.app_version }}" windows\installer.iss
 
+      - name: Decode Android Keystore
+        shell: pwsh
+        run: |
+          $bytes = [Convert]::FromBase64String("${{ secrets.KEYSTORE_BASE64 }}")
+          [IO.File]::WriteAllBytes("$env:RUNNER_TEMP\manju-release-key.jks", $bytes)
+
       - name: Build Android APK
+        shell: pwsh
+        env:
+          KEYSTORE_PATH: ${{ runner.temp }}\manju-release-key.jks
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWOR }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: flutter build apk --release
 
       - name: Upload Build Artifacts
