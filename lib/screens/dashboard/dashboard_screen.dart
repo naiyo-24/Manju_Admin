@@ -1,15 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../providers/appointment_provider.dart';
+import '../../providers/doctor_provider.dart';
+import '../../providers/lab_booking_provider.dart';
+import '../../providers/lab_test_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
-import '../../widgets/neumorphic_card.dart';
-import '../../providers/doctor_provider.dart';
-import '../../providers/lab_booking_provider.dart';
-import '../../providers/appointment_provider.dart';
-import '../../widgets/neumorphic_loader.dart';
 import '../../widgets/logout_dialog.dart';
+import '../../widgets/neumorphic_loader.dart';
+import 'widgets/activity_feed.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
@@ -21,12 +22,16 @@ class DashboardScreen extends ConsumerWidget {
     final doctorsAsync = ref.watch(doctorProvider);
     final labBookingsAsync = ref.watch(labBookingProvider);
     final appointmentsAsync = ref.watch(appointmentProvider);
+    final labTestsAsync = ref.watch(labTestProvider);
     
     final doctorCount = doctorsAsync.value?.length.toString() ?? '0';
     final labBookingCount = labBookingsAsync.value?.where((b) => b.status.toUpperCase() == 'PENDING_CONFIRMATION').length.toString() ?? '0';
     
     final pendingApptCount = appointmentsAsync.value?.where((a) => a.status.toUpperCase() == 'PENDING_CONFIRMATION').length.toString() ?? '0';
-    final isLoading = doctorsAsync.isLoading || labBookingsAsync.isLoading || appointmentsAsync.isLoading;
+    final isLoading = doctorsAsync.isLoading ||
+        labBookingsAsync.isLoading ||
+        appointmentsAsync.isLoading ||
+        labTestsAsync.isLoading;
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AdminAppBar(
@@ -110,132 +115,35 @@ class DashboardScreen extends ConsumerWidget {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text('Recent Activity', style: theme.textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
+                  TextButton(
+                    onPressed: () => context.push('/dashboard/activities'),
+                    child: const Text(
+                      'View All',
+                      style: TextStyle(
+                        color: AppTheme.primaryGreen,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 12),
               
-              // Activity List with premium styling
-              isLoading 
-                ? const NeumorphicLoader(count: 2)
-                : ListView.builder(
-                    shrinkWrap: true,
-                    physics: const NeverScrollableScrollPhysics(),
-                    itemCount: 2,
-                    itemBuilder: (context, index) {
-                      String doctorSubtitle = 'Waiting for doctors to join';
-                      if (doctorsAsync.hasValue && doctorsAsync.value!.isNotEmpty) {
-                        final latestDoctor = doctorsAsync.value!.last;
-                        doctorSubtitle = 'Dr. ${latestDoctor.name} joined the platform';
-                      }
-
-                      String labSubtitle = 'Waiting for completed lab tests';
-                      if (labBookingsAsync.hasValue && labBookingsAsync.value!.isNotEmpty) {
-                        final completedBookings = labBookingsAsync.value!.where((b) => b.status.toUpperCase() == 'REPORT_READY').toList();
-                        if (completedBookings.isNotEmpty) {
-                          labSubtitle = 'A lab test report was recently finalized';
-                        }
-                      }
-
-                      final activities = [
-                        {'title': 'New Doctor Registered', 'subtitle': doctorSubtitle, 'icon': Icons.person_add, 'color': AppTheme.primaryGreen},
-                        {'title': 'Lab Test Completed', 'subtitle': labSubtitle, 'icon': Icons.check_circle, 'color': AppTheme.primaryGreen},
-                      ];
-                      final activity = activities[index];
-                      final Color iconColor = activity['color'] as Color;
-                      
-                      return Padding(
-                        padding: const EdgeInsets.only(bottom: 16.0),
-                        child: LayoutBuilder(
-                          builder: (context, constraints) {
-                            final isCompact = constraints.maxWidth < 500;
-                            final timeLabel = Text(
-                              'Just now',
-                              style: TextStyle(
-                                fontSize: isCompact ? 11 : 12,
-                                color: AppTheme.accentGreen,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            );
-
-                            return NeumorphicCard(
-                              padding: isCompact ? 12 : 16,
-                              child: Row(
-                                crossAxisAlignment: CrossAxisAlignment.center,
-                                children: [
-                                  Container(
-                                    padding: EdgeInsets.all(isCompact ? 10 : 12),
-                                    decoration: BoxDecoration(
-                                      gradient: LinearGradient(
-                                        colors: [
-                                          iconColor.withValues(alpha: 0.2),
-                                          iconColor.withValues(alpha: 0.05),
-                                        ],
-                                        begin: Alignment.topLeft,
-                                        end: Alignment.bottomRight,
-                                      ),
-                                      shape: BoxShape.circle,
-                                      border: Border.all(
-                                        color: iconColor.withValues(alpha: 0.2),
-                                        width: 1,
-                                      ),
-                                    ),
-                                    child: Icon(
-                                      activity['icon'] as IconData,
-                                      color: iconColor,
-                                      size: isCompact ? 20 : 24,
-                                    ),
-                                  ),
-                                  SizedBox(width: isCompact ? 12 : 16),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Row(
-                                          children: [
-                                            Expanded(
-                                              child: Text(
-                                                activity['title'] as String,
-                                                maxLines: 1,
-                                                overflow: TextOverflow.ellipsis,
-                                                style: TextStyle(
-                                                  fontWeight: FontWeight.bold,
-                                                  fontSize: isCompact ? 14 : 15,
-                                                ),
-                                              ),
-                                            ),
-                                            if (isCompact) ...[
-                                              const SizedBox(width: 8),
-                                              timeLabel,
-                                            ],
-                                          ],
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          activity['subtitle'] as String,
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: AppTheme.textSecondary
-                                                .withValues(alpha: 0.8),
-                                            fontSize: isCompact ? 12 : 13,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  if (!isCompact) ...[
-                                    const SizedBox(width: 12),
-                                    timeLabel,
-                                  ],
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      );
-                    },
+              // Show only the last 24h activities initially; "View All" opens the full feed.
+              if (isLoading)
+                const NeumorphicLoader(count: 2)
+              else
+                ActivityFeedList(
+                  activities: buildActivityFeedItems(
+                    context: context,
+                    doctors: doctorsAsync.value ?? const [],
+                    appointments: appointmentsAsync.value ?? const [],
+                    labBookings: labBookingsAsync.value ?? const [],
+                    labTests: labTestsAsync.value ?? const [],
+                    last24HoursOnly: true,
                   ),
+                  emptyMessage: 'No activity in the last 24 hours.',
+                ),
             ],
           ),
         ),
