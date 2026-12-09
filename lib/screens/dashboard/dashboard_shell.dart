@@ -67,6 +67,11 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
           label: 'Lab Bookings',
           icon: Icons.science_outlined,
         ),
+        _NavItem(
+          branchIndex: 12,
+          label: 'Medicine Orders',
+          icon: Icons.medication_outlined,
+        ),
         _NavItem(branchIndex: 4, label: 'Lab Tests', icon: Icons.biotech),
         _NavItem(
           branchIndex: 5,

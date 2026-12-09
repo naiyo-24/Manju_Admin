@@ -11,6 +11,7 @@ import '../screens/dashboard/recent_activity_screen.dart';
 import '../screens/doctors/doctor_bookings_screen.dart';
 import '../screens/lab_bookings/lab_bookings_screen.dart';
 import '../screens/lab_tests/lab_tests_screen.dart';
+import '../screens/medicine_orders/medicine_orders_screen.dart';
 import '../screens/outdoor/outdoor_categories_screen.dart';
 import '../screens/outdoor/outdoor_doctors_screen.dart';
 import '../screens/outdoor/outdoor_lab_tests_screen.dart';
@@ -169,6 +170,15 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (context, state) => const OutdoorLabTestsScreen(
                   scope: DisplayScope.indoor,
                 ),
+              ),
+            ],
+          ),
+          // 12: Medicine Orders (shown under Application section in sidebar)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/medicine-orders',
+                builder: (context, state) => const MedicineOrdersScreen(),
               ),
             ],
           ),

@@ -1,0 +1,116 @@
+import 'dart:typed_data';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../models/medicine_order.dart';
+import '../services/medicine_order_service.dart';
+
+class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
+  final MedicineOrderService _service = MedicineOrderService();
+
+  String _activeQuery = '';
+  String? _activeStatus;
+
+  @override
+  Future<List<MedicineOrder>> build() async {
+    _activeQuery = '';
+    _activeStatus = null;
+    return _service.getMedicineOrders();
+  }
+
+  /// Searches/filters medicine orders on the backend (`GET /api/admin/medicine-orders`).
+  Future<void> searchOrders({String? query, String? status}) async {
+    final trimmed = (query ?? '').trim();
+    _activeQuery = trimmed;
+    _activeStatus = status;
+    state = const AsyncValue.loading();
+
+    final result = await AsyncValue.guard(
+      () => _service.getMedicineOrders(query: trimmed, status: status),
+    );
+
+    if (_activeQuery == trimmed && _activeStatus == status) {
+      state = result;
+    }
+  }
+
+  Future<void> refresh() {
+    return searchOrders(query: _activeQuery, status: _activeStatus);
+  }
+
+  Future<MedicineOrder> acceptOrder(String id) async {
+    final updated = await _service.acceptOrder(id);
+    if (state.hasValue) {
+      state = AsyncValue.data(
+        state.value!.map((o) => o.id == id ? updated : o).toList(),
+      );
+    }
+    return updated;
+  }
+
+  Future<MedicineOrder> updateOrder(
+    String id,
+    Map<String, dynamic> payload,
+  ) async {
+    final updated = await _service.updateOrder(id, payload);
+    if (state.hasValue) {
+      state = AsyncValue.data(
+        state.value!.map((o) => o.id == id ? updated : o).toList(),
+      );
+    }
+    return updated;
+  }
+
+  Future<void> deleteOrder(String id) async {
+    await _service.deleteOrder(id);
+    if (state.hasValue) {
+      state = AsyncValue.data(
+        state.value!.where((o) => o.id != id).toList(),
+      );
+    }
+  }
+
+  Future<MedicineOrder> createOrder({
+    required Uint8List fileBytes,
+    required String fileName,
+    required String phone,
+    String? userId,
+    String? patientName,
+    String? age,
+    String? gender,
+    String? deliveryAddress,
+    String? notes,
+    String? adminNotes,
+    double? totalAmount,
+    String? status,
+  }) async {
+    final created = await _service.createOrder(
+      fileBytes: fileBytes,
+      fileName: fileName,
+      phone: phone,
+      userId: userId,
+      patientName: patientName,
+      age: age,
+      gender: gender,
+      deliveryAddress: deliveryAddress,
+      notes: notes,
+      adminNotes: adminNotes,
+      totalAmount: totalAmount,
+      status: status,
+    );
+    if (state.hasValue) {
+      state = AsyncValue.data([created, ...state.value!]);
+    }
+    return created;
+  }
+
+  Future<({Uint8List bytes, String fileName})> downloadPrescription(
+    String id, {
+    String? fallbackUrl,
+  }) {
+    return _service.downloadPrescription(id, fallbackUrl: fallbackUrl);
+  }
+
+  Future<List<Map<String, dynamic>>> searchCustomers(String query) {
+    return _service.searchCustomers(query);
+  }
+}

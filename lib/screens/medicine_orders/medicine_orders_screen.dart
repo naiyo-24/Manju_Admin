@@ -1,0 +1,450 @@
+import 'dart:async';
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart';
+
+import '../../models/medicine_order.dart';
+import '../../providers/medicine_order_provider.dart';
+import '../../themes/app_theme.dart';
+import '../../widgets/admin_app_bar.dart';
+import '../../widgets/admin_stat_card.dart';
+import '../../widgets/neumorphic_card.dart';
+import '../../widgets/neumorphic_loader.dart';
+import 'widgets/add_medicine_order_dialog.dart';
+import 'widgets/medicine_order_details_dialog.dart';
+import 'widgets/medicine_order_prescription_helper.dart';
+
+class MedicineOrdersScreen extends ConsumerStatefulWidget {
+  const MedicineOrdersScreen({super.key});
+
+  @override
+  ConsumerState<MedicineOrdersScreen> createState() =>
+      _MedicineOrdersScreenState();
+}
+
+class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
+  final _searchController = TextEditingController();
+  Timer? _debounce;
+  String _searchQuery = '';
+  String? _selectedStatus;
+  String? _acceptingOrderId;
+  String? _downloadingOrderId;
+
+  @override
+  void dispose() {
+    _debounce?.cancel();
+    _searchController.dispose();
+    super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _debounce?.cancel();
+    _debounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      ref
+          .read(medicineOrderProvider.notifier)
+          .searchOrders(query: value, status: _selectedStatus);
+    });
+  }
+
+  void _clearSearch() {
+    _debounce?.cancel();
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    ref
+        .read(medicineOrderProvider.notifier)
+        .searchOrders(query: '', status: _selectedStatus);
+  }
+
+  void _onStatusChanged(String? status) {
+    setState(() => _selectedStatus = status);
+    ref
+        .read(medicineOrderProvider.notifier)
+        .searchOrders(query: _searchQuery, status: status);
+  }
+
+  Future<void> _acceptOrder(MedicineOrder order) async {
+    setState(() => _acceptingOrderId = order.id);
+    try {
+      await ref.read(medicineOrderProvider.notifier).acceptOrder(order.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Order accepted by you.')),
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _acceptingOrderId = null);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final ordersAsync = ref.watch(medicineOrderProvider);
+    final currentAdminId = ref.watch(currentAdminUserIdProvider).value;
+
+    return Scaffold(
+      appBar: AdminAppBar(
+        title: 'Medicine Orders',
+        icon: Icons.medication_outlined,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+            onPressed: () =>
+                ref.read(medicineOrderProvider.notifier).refresh(),
+          ),
+        ],
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        backgroundColor: AppTheme.primaryGreen,
+        foregroundColor: Colors.white,
+        onPressed: () => showDialog(
+          context: context,
+          builder: (_) => const AddMedicineOrderDialog(),
+        ),
+        icon: const Icon(Icons.add),
+        label: const Text('Add Medicine Order'),
+      ),
+      body: Padding(
+        padding: AppTheme.defaultScreenPadding,
+        child: Column(
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: AdminStatCard(
+                    title: 'Total Orders',
+                    value: ordersAsync.maybeWhen(
+                      data: (orders) => orders.length.toString(),
+                      orElse: () => '...',
+                    ),
+                    icon: Icons.medication,
+                  ),
+                ),
+                const SizedBox(width: 16),
+                Expanded(
+                  child: AdminStatCard(
+                    title: 'Unclaimed',
+                    value: ordersAsync.maybeWhen(
+                      data: (orders) => orders
+                          .where((o) => o.adminId == null || o.adminId!.isEmpty)
+                          .length
+                          .toString(),
+                      orElse: () => '...',
+                    ),
+                    icon: Icons.pending_actions,
+                    iconColor: AppTheme.accentGreen,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                Expanded(
+                  child: TextField(
+                    controller: _searchController,
+                    onChanged: _onSearchChanged,
+                    decoration: InputDecoration(
+                      hintText: 'Search by phone or patient name...',
+                      prefixIcon: const Icon(Icons.search),
+                      suffixIcon: _searchQuery.isNotEmpty
+                          ? IconButton(
+                              icon: const Icon(Icons.clear),
+                              onPressed: _clearSearch,
+                            )
+                          : null,
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                PopupMenuButton<String?>(
+                  tooltip: 'Filter by Status',
+                  onSelected: _onStatusChanged,
+                  itemBuilder: (_) => [
+                    const PopupMenuItem<String?>(
+                      value: null,
+                      child: Text('All Statuses'),
+                    ),
+                    ...MedicineOrder.allStatuses.map(
+                      (s) => PopupMenuItem<String?>(
+                        value: s,
+                        child: Text(MedicineOrder.formatStatus(s)),
+                      ),
+                    ),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 12,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.backgroundColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppTheme.primaryGreen.withValues(alpha: 0.3),
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.filter_list,
+                          size: 18,
+                          color: AppTheme.primaryGreen,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _selectedStatus != null
+                              ? MedicineOrder.formatStatus(_selectedStatus!)
+                              : 'All',
+                          style: const TextStyle(
+                            color: AppTheme.primaryGreen,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 16),
+            Expanded(
+              child: ordersAsync.when(
+                loading: () => const NeumorphicLoader(),
+                error: (err, _) => Center(
+                  child: Text(
+                    'Error: $err',
+                    style: const TextStyle(color: Colors.red),
+                  ),
+                ),
+                data: (orders) {
+                  if (orders.isEmpty) {
+                    return Center(
+                      child: Text(
+                        _searchQuery.trim().isNotEmpty
+                            ? 'No medicine orders found for "$_searchQuery".'
+                            : 'No medicine orders yet.',
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontSize: 16,
+                        ),
+                      ),
+                    );
+                  }
+
+                  return ListView.separated(
+                    physics: const BouncingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
+                    itemCount: orders.length,
+                    separatorBuilder: (_, _) => const SizedBox(height: 14),
+                    itemBuilder: (context, index) {
+                      final order = orders[index];
+                      final isUnclaimed =
+                          order.adminId == null || order.adminId!.isEmpty;
+                      final isAcceptedByMe = !isUnclaimed &&
+                          currentAdminId != null &&
+                          order.adminId == currentAdminId;
+                      final isLockedByOther = !isUnclaimed && !isAcceptedByMe;
+                      final isAccepting = _acceptingOrderId == order.id;
+                      final isDownloading = _downloadingOrderId == order.id;
+
+                      return NeumorphicCard(
+                        padding: 16,
+                        onTap: () => showDialog(
+                          context: context,
+                          builder: (_) => MedicineOrderDetailsDialog(
+                            order: order,
+                            currentAdminUserId: currentAdminId,
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      Text(
+                                        order.displayPatientName,
+                                        style: const TextStyle(
+                                          fontWeight: FontWeight.bold,
+                                          fontSize: 16,
+                                          color: AppTheme.primaryGreen,
+                                        ),
+                                      ),
+                                      const SizedBox(height: 2),
+                                      Text(
+                                        '${order.phone} • ${DateFormat('MMM dd, yyyy hh:mm a').format(order.createdAt)}',
+                                        style: const TextStyle(
+                                          fontSize: 12,
+                                          color: AppTheme.textSecondary,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                Container(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 10,
+                                    vertical: 4,
+                                  ),
+                                  decoration: BoxDecoration(
+                                    color: AppTheme.accentGreen
+                                        .withValues(alpha: 0.2),
+                                    borderRadius: BorderRadius.circular(10),
+                                  ),
+                                  child: Text(
+                                    MedicineOrder.formatStatus(order.status),
+                                    style: const TextStyle(
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.bold,
+                                      color: AppTheme.primaryGreen,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 10),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
+                              crossAxisAlignment: WrapCrossAlignment.center,
+                              children: [
+                                if (order.totalAmount != null)
+                                  Chip(
+                                    label: Text(
+                                      '₹${order.totalAmount!.toStringAsFixed(2)}',
+                                      style: const TextStyle(
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                if (isAcceptedByMe)
+                                  const Chip(
+                                    avatar: Icon(
+                                      Icons.verified,
+                                      size: 16,
+                                      color: AppTheme.primaryGreen,
+                                    ),
+                                    label: Text(
+                                      'Accepted by You',
+                                      style: TextStyle(
+                                        color: AppTheme.primaryGreen,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  )
+                                else if (isLockedByOther)
+                                  Chip(
+                                    avatar: const Icon(
+                                      Icons.lock,
+                                      size: 16,
+                                      color: AppTheme.pricePink,
+                                    ),
+                                    label: Text(
+                                      'Accepted by ${order.acceptedByName ?? 'Another Admin'}',
+                                      style: const TextStyle(
+                                        color: AppTheme.pricePink,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    visualDensity: VisualDensity.compact,
+                                  ),
+                                OutlinedButton.icon(
+                                  onPressed: isDownloading
+                                      ? null
+                                      : () async {
+                                          setState(
+                                            () => _downloadingOrderId = order.id,
+                                          );
+                                          try {
+                                            await viewOrDownloadMedicinePrescription(
+                                              context: context,
+                                              ref: ref,
+                                              order: order,
+                                            );
+                                          } finally {
+                                            if (mounted) {
+                                              setState(
+                                                () => _downloadingOrderId = null,
+                                              );
+                                            }
+                                          }
+                                        },
+                                  icon: isDownloading
+                                      ? const SizedBox(
+                                          width: 14,
+                                          height: 14,
+                                          child: CircularProgressIndicator(
+                                            strokeWidth: 2,
+                                          ),
+                                        )
+                                      : const Icon(Icons.description, size: 16),
+                                  label: const Text('Prescription'),
+                                ),
+                                if (isUnclaimed)
+                                  ElevatedButton.icon(
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: AppTheme.primaryGreen,
+                                      foregroundColor: Colors.white,
+                                    ),
+                                    onPressed: isAccepting
+                                        ? null
+                                        : () => _acceptOrder(order),
+                                    icon: isAccepting
+                                        ? const SizedBox(
+                                            width: 14,
+                                            height: 14,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                              color: Colors.white,
+                                            ),
+                                          )
+                                        : const Icon(
+                                            Icons.check_circle_outline,
+                                            size: 16,
+                                          ),
+                                    label: const Text('Accept Order'),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
