@@ -90,12 +90,12 @@ BEGIN
         BLOCK "040904e4"
         BEGIN
             VALUE "CompanyName", "com.manjumedical" "\0"
-            VALUE "FileDescription", "manju_admin" "\0"
+            VALUE "FileDescription", "Manju Medical Admin Panel" "\0"
             VALUE "FileVersion", VERSION_AS_STRING "\0"
             VALUE "InternalName", "manju_admin" "\0"
             VALUE "LegalCopyright", "Copyright (C) 2026 com.manjumedical. All rights reserved." "\0"
             VALUE "OriginalFilename", "manju_admin.exe" "\0"
-            VALUE "ProductName", "manju_admin" "\0"
+            VALUE "ProductName", "Manju Medical Admin Panel" "\0"
             VALUE "ProductVersion", VERSION_AS_STRING "\0"
         END
     END
