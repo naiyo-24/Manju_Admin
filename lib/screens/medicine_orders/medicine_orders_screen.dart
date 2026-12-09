@@ -252,14 +252,43 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                     );
                   }
 
+                  final notifier = ref.read(medicineOrderProvider.notifier);
+                  final showLoadMore = notifier.hasMore;
+
                   return ListView.separated(
                     physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
                     padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
-                    itemCount: orders.length,
+                    itemCount: orders.length + (showLoadMore ? 1 : 0),
                     separatorBuilder: (_, _) => const SizedBox(height: 14),
                     itemBuilder: (context, index) {
+                      if (index == orders.length) {
+                        return Center(
+                          child: OutlinedButton.icon(
+                            onPressed: notifier.isLoadingMore
+                                ? null
+                                : () async {
+                                    await notifier.loadMore();
+                                    if (mounted) setState(() {});
+                                  },
+                            icon: notifier.isLoadingMore
+                                ? const SizedBox(
+                                    width: 16,
+                                    height: 16,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                : const Icon(Icons.expand_more),
+                            label: Text(
+                              notifier.isLoadingMore
+                                  ? 'Loading...'
+                                  : 'Load More Orders',
+                            ),
+                          ),
+                        );
+                      }
                       final order = orders[index];
                       final isUnclaimed =
                           order.adminId == null || order.adminId!.isEmpty;

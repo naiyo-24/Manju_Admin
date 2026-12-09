@@ -7,8 +7,8 @@ import 'api_client.dart';
 class MedicineOrderService {
   Dio get _dio => ApiClient().dio;
 
-  /// Lists and searches medicine orders via
-  /// `GET /api/admin/medicine-orders?q=<search>&status=<status>&limit=<limit>&offset=<offset>`.
+  /// Lists medicine orders via
+  /// `GET /api/admin/medicine-orders?status=<status>&limit=<limit>&offset=<offset>`.
   Future<List<MedicineOrder>> getMedicineOrders({
     String? query,
     String? status,
@@ -26,20 +26,48 @@ class MedicineOrderService {
         },
       );
 
-      final raw = response.data;
-      final List<dynamic> list = raw is List
-          ? raw
-          : (raw is Map<String, dynamic>
-              ? (raw['items'] ?? raw['orders'] ?? raw['data'] ?? const [])
-                  as List<dynamic>
-              : const []);
-
-      return list
-          .map((e) => MedicineOrder.fromJson(e as Map<String, dynamic>))
-          .toList();
+      return _parseOrdersResponse(response.data);
     } catch (e) {
       throw Exception(_mapError(e));
     }
+  }
+
+  /// Searches medicine orders on the server by patient name or phone via
+  /// `GET /api/admin/medicine-orders/search?q=<query>&status=<status>&limit=<limit>&offset=<offset>`.
+  Future<List<MedicineOrder>> searchMedicineOrders(
+    String query, {
+    String? status,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/api/admin/medicine-orders/search',
+        queryParameters: {
+          'q': query.trim(),
+          if (status != null && status.isNotEmpty) 'status': status,
+          'limit': limit,
+          'offset': offset,
+        },
+      );
+
+      return _parseOrdersResponse(response.data);
+    } catch (e) {
+      throw Exception(_mapError(e));
+    }
+  }
+
+  List<MedicineOrder> _parseOrdersResponse(dynamic raw) {
+    final List<dynamic> list = raw is List
+        ? raw
+        : (raw is Map<String, dynamic>
+            ? (raw['items'] ?? raw['orders'] ?? raw['data'] ?? const [])
+                as List<dynamic>
+            : const []);
+
+    return list
+        .map((e) => MedicineOrder.fromJson(e as Map<String, dynamic>))
+        .toList();
   }
 
   /// Claims an unclaimed medicine order for the current admin via

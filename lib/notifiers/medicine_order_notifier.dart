@@ -5,31 +5,86 @@ import '../models/medicine_order.dart';
 import '../services/medicine_order_service.dart';
 
 class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
+  static const int pageSize = 50;
   final MedicineOrderService _service = MedicineOrderService();
 
   String _activeQuery = '';
   String? _activeStatus;
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+
+  bool get hasMore => _hasMore;
+  bool get isLoadingMore => _isLoadingMore;
 
   @override
   Future<List<MedicineOrder>> build() async {
     _activeQuery = '';
     _activeStatus = null;
-    return _service.getMedicineOrders();
+    final items = await _service.getMedicineOrders(limit: pageSize, offset: 0);
+    _hasMore = items.length >= pageSize;
+    return items;
   }
 
-  /// Searches/filters medicine orders on the backend (`GET /api/admin/medicine-orders`).
+  Future<List<MedicineOrder>> _fetchPage({
+    required String query,
+    required String? status,
+    required int offset,
+  }) {
+    if (query.isEmpty) {
+      return _service.getMedicineOrders(
+        status: status,
+        limit: pageSize,
+        offset: offset,
+      );
+    }
+    return _service.searchMedicineOrders(
+      query,
+      status: status,
+      limit: pageSize,
+      offset: offset,
+    );
+  }
+
+  /// Searches/filters medicine orders on the backend (`GET /api/admin/medicine-orders/search`).
   Future<void> searchOrders({String? query, String? status}) async {
     final trimmed = (query ?? '').trim();
     _activeQuery = trimmed;
     _activeStatus = status;
+    _hasMore = false;
     state = const AsyncValue.loading();
 
     final result = await AsyncValue.guard(
-      () => _service.getMedicineOrders(query: trimmed, status: status),
+      () => _fetchPage(query: trimmed, status: status, offset: 0),
     );
 
     if (_activeQuery == trimmed && _activeStatus == status) {
+      if (result.hasValue) {
+        _hasMore = result.value!.length >= pageSize;
+      }
       state = result;
+    }
+  }
+
+  /// Loads the next page of medicine orders for large result sets.
+  Future<void> loadMore() async {
+    if (!_hasMore || _isLoadingMore || !state.hasValue) return;
+    _isLoadingMore = true;
+    final current = state.value!;
+    final querySnapshot = _activeQuery;
+    final statusSnapshot = _activeStatus;
+
+    try {
+      final nextPage = await _fetchPage(
+        query: querySnapshot,
+        status: statusSnapshot,
+        offset: current.length,
+      );
+      if (_activeQuery == querySnapshot && _activeStatus == statusSnapshot) {
+        _hasMore = nextPage.length >= pageSize;
+        state = AsyncValue.data([...current, ...nextPage]);
+      }
+    } finally {
+      _isLoadingMore = false;
     }
   }
 
