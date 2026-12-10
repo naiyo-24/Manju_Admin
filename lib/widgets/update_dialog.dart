@@ -19,7 +19,7 @@ Future<void> checkAndPromptUpdate(BuildContext context) async {
 
     if (info == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('You are on the latest version!')),
+        const SnackBar(content: Text('You Are On The Latest Version!')),
       );
       return;
     }
@@ -32,7 +32,7 @@ Future<void> checkAndPromptUpdate(BuildContext context) async {
   } catch (e) {
     if (!context.mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text('Failed to check for updates: $e')),
+      SnackBar(content: Text('Failed To Check for Updates: $e')),
     );
   }
 }
