@@ -35,7 +35,9 @@ class DashboardScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
       appBar: AdminAppBar(
-        title: 'Manju Medical Stores & Digital Clinic',
+        title: MediaQuery.of(context).size.width < 600
+            ? 'Manju Medical'
+            : 'Manju Medical Stores & Digital Clinic',
         leadingWidget: Image.asset(
           'assets/manju.png',
           height: 40,
