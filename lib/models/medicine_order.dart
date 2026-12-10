@@ -121,9 +121,15 @@ class MedicineOrder {
       status: json['status']?.toString() ?? 'PENDING_CONFIRMATION',
       prescriptionUrl:
           (json['prescriptionUrl'] ?? json['prescription_url'])?.toString(),
-      createdAt: rawCreatedAt != null
-          ? (DateTime.tryParse(rawCreatedAt) ?? DateTime.now())
-          : DateTime.now(),
+      createdAt: _parseUtcToLocal(rawCreatedAt),
     );
+  }
+
+  static DateTime _parseUtcToLocal(String? raw) {
+    if (raw == null || raw.isEmpty) return DateTime.now();
+    final hasTz = raw.endsWith('Z') ||
+        RegExp(r'[+-]\d{2}:?\d{2}$').hasMatch(raw);
+    final normalized = hasTz ? raw : '${raw}Z';
+    return (DateTime.tryParse(normalized) ?? DateTime.now()).toLocal();
   }
 }
