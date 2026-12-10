@@ -9,6 +9,7 @@ import '../../themes/app_theme.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/logout_dialog.dart';
+import '../../widgets/medicine_order_bell_button.dart';
 import '../../widgets/neumorphic_loader.dart';
 import 'widgets/activity_feed.dart';
 
@@ -45,6 +46,7 @@ class DashboardScreen extends ConsumerWidget {
               const Icon(Icons.local_pharmacy),
         ),
         actions: [
+          const MedicineOrderBellButton(),
           IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.primaryGreen),
             tooltip: 'Refresh',
