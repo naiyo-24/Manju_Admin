@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/medicine_order.dart';
+import '../../providers/medicine_order_alert_provider.dart';
 import '../../providers/medicine_order_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/error_feedback.dart';
@@ -68,6 +69,8 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
 
   Future<void> _acceptOrder(MedicineOrder order) async {
     setState(() => _acceptingOrderId = order.id);
+    ref.read(medicineOrderAlertProvider.notifier).stopBell();
+    ref.read(medicineOrderAlertProvider.notifier).clearUnread();
     try {
       await ref.read(medicineOrderProvider.notifier).acceptOrder(order.id);
       if (mounted) {

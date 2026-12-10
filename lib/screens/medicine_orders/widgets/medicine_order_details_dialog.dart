@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
 import '../../../models/medicine_order.dart';
+import '../../../providers/medicine_order_alert_provider.dart';
 import '../../../providers/medicine_order_provider.dart';
 import '../../../themes/app_theme.dart';
 import '../../../widgets/custom_dropdown.dart';
@@ -102,6 +103,8 @@ class _MedicineOrderDetailsDialogState
 
   Future<void> _acceptOrder() async {
     setState(() => _isAccepting = true);
+    ref.read(medicineOrderAlertProvider.notifier).stopBell();
+    ref.read(medicineOrderAlertProvider.notifier).clearUnread();
     try {
       final updated =
           await ref.read(medicineOrderProvider.notifier).acceptOrder(_order.id);

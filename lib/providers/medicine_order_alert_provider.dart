@@ -97,7 +97,7 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
   Future<void> _playBell() async {
     try {
       await _player.stop();
-      await _player.play(AssetSource('sounds/order_bell.wav'));
+      await _player.play(AssetSource('sounds/order_ring.mp3'));
     } catch (_) {}
   }
 
@@ -117,6 +117,12 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
     _channel?.sink.close();
     _sub = null;
     _channel = null;
+  }
+
+  Future<void> stopBell() async {
+    try {
+      await _player.stop();
+    } catch (_) {}
   }
 
   void clearUnread() {
