@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../providers/medicine_order_alert_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/logout_dialog.dart';
 import '../../widgets/update_dialog.dart';
@@ -435,6 +436,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
 
   @override
   Widget build(BuildContext context) {
+    ref.watch(medicineOrderAlertProvider);
     final isDesktop = MediaQuery.of(context).size.width >= 800;
 
     final Widget scaffoldContent = isDesktop
