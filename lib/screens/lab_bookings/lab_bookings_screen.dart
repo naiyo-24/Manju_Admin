@@ -57,9 +57,16 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
     final labBookingsAsync = ref.watch(labBookingProvider);
 
     return Scaffold(
-      appBar: const AdminAppBar(
+      appBar: AdminAppBar(
         title: 'Lab Bookings',
         icon: Icons.science_outlined,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+            onPressed: () => ref.invalidate(labBookingProvider),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppTheme.primaryGreen,

@@ -167,6 +167,11 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
         icon: Icons.biotech,
         actions: [
           IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+            onPressed: () => ref.invalidate(labTestProvider),
+          ),
+          IconButton(
             icon: const Icon(Icons.file_download),
             tooltip: 'Download CSV',
             onPressed: () async {

@@ -75,9 +75,16 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
     );
 
     return Scaffold(
-      appBar: const AdminAppBar(
+      appBar: AdminAppBar(
         title: 'Appointments',
         icon: Icons.event_available,
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+            onPressed: () => ref.invalidate(appointmentProvider),
+          ),
+        ],
       ),
       floatingActionButton: FloatingActionButton.extended(
         backgroundColor: AppTheme.primaryGreen,

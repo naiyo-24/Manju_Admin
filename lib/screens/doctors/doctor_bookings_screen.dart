@@ -46,6 +46,14 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
         icon: Icons.health_and_safety,
         actions: [
           IconButton(
+            icon: const Icon(Icons.refresh),
+            tooltip: 'Refresh',
+            onPressed: () {
+              ref.invalidate(doctorProvider);
+              ref.invalidate(appointmentProvider);
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.file_download),
             tooltip: 'Download CSV',
             onPressed: () async {

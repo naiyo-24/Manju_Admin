@@ -43,6 +43,16 @@ class DashboardScreen extends ConsumerWidget {
               const Icon(Icons.local_pharmacy),
         ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh, color: AppTheme.primaryGreen),
+            tooltip: 'Refresh',
+            onPressed: () {
+              ref.invalidate(doctorProvider);
+              ref.invalidate(appointmentProvider);
+              ref.invalidate(labBookingProvider);
+              ref.invalidate(labTestProvider);
+            },
+          ),
           if (MediaQuery.of(context).size.width < 800)
             IconButton(
               icon: const Icon(Icons.logout, color: AppTheme.pricePink),
