@@ -10,6 +10,8 @@ import '../providers/testimonial_provider.dart';
 import '../services/api_client.dart';
 
 class AuthNotifier extends Notifier<bool> {
+  static bool initialAuthState = false;
+
   static const _sessionKeys = [
     'access_token',
     'user_id',
@@ -20,8 +22,10 @@ class AuthNotifier extends Notifier<bool> {
   @override
   bool build() {
     ApiClient().setOnUnauthorized(logout);
-    _checkLoginStatus();
-    return false;
+    if (!initialAuthState) {
+      _checkLoginStatus();
+    }
+    return initialAuthState;
   }
 
   Future<void> _checkLoginStatus() async {
