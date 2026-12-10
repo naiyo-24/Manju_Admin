@@ -94,7 +94,9 @@ class DashboardScreen extends ConsumerWidget {
                         physics: const NeverScrollableScrollPhysics(),
                         crossAxisSpacing: 16,
                         mainAxisSpacing: 16,
-                        childAspectRatio: isWide ? 3.0 : 1.4,
+                        childAspectRatio: isWide
+                            ? (constraints.maxWidth > 900 ? 3.0 : 2.1)
+                            : 1.4,
                         children: [
                           AdminStatCard(
                             title: 'Active Doctors', 
