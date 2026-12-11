@@ -4,6 +4,7 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
+import '../models/medicine_order.dart';
 import '../services/api_client.dart';
 import 'auth_provider.dart';
 import 'medicine_order_provider.dart';
@@ -89,7 +90,14 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
           lastPatientName: patientName,
         );
         _playBell();
-        ref.read(medicineOrderProvider.notifier).refresh();
+        final orderJson = data['order'];
+        if (orderJson is Map<String, dynamic>) {
+          ref
+              .read(medicineOrderProvider.notifier)
+              .prependOrder(MedicineOrder.fromJson(orderJson));
+        } else {
+          ref.read(medicineOrderProvider.notifier).refresh();
+        }
       }
     } catch (_) {}
   }

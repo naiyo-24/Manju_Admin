@@ -1,8 +1,10 @@
+import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:open_filex/open_filex.dart';
+import 'package:path_provider/path_provider.dart';
 
 import '../../../models/medicine_order.dart';
 import '../../../providers/medicine_order_provider.dart';
@@ -130,6 +132,19 @@ Future<void> _saveFileBytes({
   final ext = fileName.contains('.')
       ? fileName.split('.').last.toLowerCase()
       : null;
+
+  if (!kIsWeb && Platform.isWindows) {
+    final tempDir = await getTemporaryDirectory();
+    final filePath = '${tempDir.path}${Platform.pathSeparator}$fileName';
+    await File(filePath).writeAsBytes(bytes, flush: true);
+    await Process.run('cmd', ['/c', 'start', '', filePath]);
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$fileName opened.')),
+      );
+    }
+    return;
+  }
 
   final savedUri = await FilePicker.saveFile(
     fileName: fileName,

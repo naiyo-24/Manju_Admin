@@ -88,6 +88,12 @@ class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
     }
   }
 
+  void prependOrder(MedicineOrder order) {
+    final current = state.value ?? [];
+    if (current.any((o) => o.id == order.id)) return;
+    state = AsyncValue.data([order, ...current]);
+  }
+
   Future<void> refresh() {
     return searchOrders(query: _activeQuery, status: _activeStatus);
   }
