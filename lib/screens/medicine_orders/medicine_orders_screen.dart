@@ -294,6 +294,8 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                         );
                       }
                       final order = orders[index];
+                      final isCancelled =
+                          order.status.toUpperCase() == 'CANCELLED';
                       final isUnclaimed =
                           order.adminId == null || order.adminId!.isEmpty;
                       final isAcceptedByMe = !isUnclaimed &&
@@ -347,16 +349,20 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: AppTheme.accentGreen
+                                    color: (isCancelled
+                                            ? AppTheme.pricePink
+                                            : AppTheme.accentGreen)
                                         .withValues(alpha: 0.2),
                                     borderRadius: BorderRadius.circular(10),
                                   ),
                                   child: Text(
                                     MedicineOrder.formatStatus(order.status),
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.primaryGreen,
+                                      color: isCancelled
+                                          ? AppTheme.pricePink
+                                          : AppTheme.primaryGreen,
                                     ),
                                   ),
                                 ),
@@ -447,8 +453,12 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: AppTheme.primaryGreen,
                                       foregroundColor: Colors.white,
+                                      disabledBackgroundColor:
+                                          Colors.grey.shade300,
+                                      disabledForegroundColor:
+                                          Colors.grey.shade600,
                                     ),
-                                    onPressed: isAccepting
+                                    onPressed: (isAccepting || isCancelled)
                                         ? null
                                         : () => _acceptOrder(order),
                                     icon: isAccepting
@@ -460,8 +470,10 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                                               color: Colors.white,
                                             ),
                                           )
-                                        : const Icon(
-                                            Icons.check_circle_outline,
+                                        : Icon(
+                                            isCancelled
+                                                ? Icons.cancel_outlined
+                                                : Icons.check_circle_outline,
                                             size: 16,
                                           ),
                                     label: const Text('Accept Order'),

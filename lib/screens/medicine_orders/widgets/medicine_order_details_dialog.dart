@@ -65,6 +65,8 @@ class _MedicineOrderDetailsDialogState
     super.dispose();
   }
 
+  bool get _isCancelled => _order.status.toUpperCase() == 'CANCELLED';
+
   bool get _isUnclaimed => _order.adminId == null || _order.adminId!.isEmpty;
 
   bool get _isAcceptedByMe =>
@@ -371,12 +373,15 @@ class _MedicineOrderDetailsDialogState
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primaryGreen,
                       foregroundColor: Colors.white,
+                      disabledBackgroundColor: Colors.grey.shade300,
+                      disabledForegroundColor: Colors.grey.shade600,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    onPressed: _isAccepting ? null : _acceptOrder,
+                    onPressed:
+                        (_isAccepting || _isCancelled) ? null : _acceptOrder,
                     icon: _isAccepting
                         ? const SizedBox(
                             width: 16,
@@ -386,7 +391,11 @@ class _MedicineOrderDetailsDialogState
                               color: Colors.white,
                             ),
                           )
-                        : const Icon(Icons.check_circle_outline),
+                        : Icon(
+                            _isCancelled
+                                ? Icons.cancel_outlined
+                                : Icons.check_circle_outline,
+                          ),
                     label: const Text('Accept Order'),
                   ),
                 ),
