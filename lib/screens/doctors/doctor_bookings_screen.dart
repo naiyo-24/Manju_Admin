@@ -188,7 +188,8 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                       ? doctors
                       : doctors.where((d) {
                           return d.name.toLowerCase().contains(query) ||
-                              d.specialtyKey.toLowerCase().contains(query);
+                              d.specialtyKey.toLowerCase().contains(query) ||
+                              d.displaySpecialty.toLowerCase().contains(query);
                         }).toList();
 
                   if (doctors.isEmpty) {
@@ -324,9 +325,7 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        doctor.specialtyKey.isNotEmpty
-                                            ? doctor.specialtyKey
-                                            : 'General Physician',
+                                        doctor.displaySpecialty,
                                         maxLines: 1,
                                         overflow: TextOverflow.ellipsis,
                                         style: TextStyle(

@@ -77,7 +77,7 @@ class DoctorDetailsDialog extends ConsumerWidget {
                   borderRadius: BorderRadius.circular(12),
                 ),
                 child: Text(
-                  doctor.specialtyKey,
+                  doctor.displaySpecialty,
                   style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold, fontSize: 14),
                 ),
               ),

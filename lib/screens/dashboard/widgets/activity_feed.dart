@@ -127,7 +127,7 @@ List<ActivityFeedItem> buildActivityFeedItems({
     catalogItems.add(
       ActivityFeedItem(
         title: 'Doctor Registered',
-        subtitle: 'Dr. ${doctor.name} (${doctor.specialtyKey})',
+        subtitle: 'Dr. ${doctor.name} (${doctor.displaySpecialty})',
         icon: Icons.person_add,
         color: AppTheme.primaryGreen,
         timestamp: null,

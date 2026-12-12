@@ -150,7 +150,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                   data: (doctors) {
                     return doctors.map((doc) => DropdownMenuItem(
                       value: doc.id,
-                      child: Text('${doc.name} - ${doc.specialtyKey}'),
+                      child: Text('${doc.name} - ${doc.displaySpecialty}'),
                     )).toList();
                   },
                   orElse: () => [],

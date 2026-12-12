@@ -22,10 +22,10 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   final ImagePicker picker = ImagePicker();
   
   final nameController = TextEditingController();
-  final specialtyController = TextEditingController();
   final experienceController = TextEditingController();
   final feeController = TextEditingController();
   final aboutController = TextEditingController();
+  String? _selectedSpecialtyKey;
   bool _isLoading = false;
 
   bool get _isEditing => widget.existingDoctor != null;
@@ -36,12 +36,91 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
     final existing = widget.existingDoctor;
     if (existing != null) {
       nameController.text = existing.name;
-      specialtyController.text = existing.specialtyKey;
+      final rawKey = existing.specialtyKey.trim();
+      final upperKey = rawKey.toUpperCase();
+      _selectedSpecialtyKey = Doctor.specialtyLabels.containsKey(upperKey)
+          ? upperKey
+          : (rawKey.isNotEmpty ? rawKey : null);
       experienceController.text = existing.experience;
       feeController.text = existing.fee.toStringAsFixed(0);
       aboutController.text = existing.about;
       selectedImageBytes = existing.profilePicture;
+    } else {
+      _selectedSpecialtyKey = 'GENERAL_PHYSICIAN';
     }
+  }
+
+  Widget _buildSpecialtyDropdown() {
+    final hasLegacyValue = _selectedSpecialtyKey != null &&
+        !Doctor.specialtyLabels.containsKey(_selectedSpecialtyKey);
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppTheme.backgroundColor,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: AppTheme.shadowInsetDark,
+            offset: Offset(3, 3),
+            blurRadius: 6,
+            spreadRadius: -2,
+          ),
+          BoxShadow(
+            color: Colors.white,
+            offset: Offset(-3, -3),
+            blurRadius: 6,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: DropdownButtonFormField<String>(
+        initialValue: _selectedSpecialtyKey,
+        isExpanded: true,
+        dropdownColor: AppTheme.backgroundColor,
+        decoration: InputDecoration(
+          prefixIcon: Padding(
+            padding: const EdgeInsets.only(left: 16, right: 12),
+            child: Icon(
+              Icons.local_hospital,
+              color: AppTheme.primaryGreen.withValues(alpha: 0.8),
+              size: 22,
+            ),
+          ),
+          prefixIconConstraints: const BoxConstraints(minWidth: 48),
+          hintText: 'Select Specialty',
+          hintStyle: TextStyle(
+            color: AppTheme.textSecondary.withValues(alpha: 0.6),
+            fontWeight: FontWeight.normal,
+          ),
+          border: InputBorder.none,
+          contentPadding: const EdgeInsets.only(
+            left: 0,
+            right: 16,
+            top: 16,
+            bottom: 16,
+          ),
+        ),
+        items: [
+          if (hasLegacyValue)
+            DropdownMenuItem<String>(
+              value: _selectedSpecialtyKey,
+              child: Text(
+                '$_selectedSpecialtyKey (Legacy)',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          ...Doctor.specialtyLabels.entries.map(
+            (entry) => DropdownMenuItem<String>(
+              value: entry.key,
+              child: Text(entry.value, overflow: TextOverflow.ellipsis),
+            ),
+          ),
+        ],
+        onChanged: _isLoading
+            ? null
+            : (val) => setState(() => _selectedSpecialtyKey = val),
+      ),
+    );
   }
 
   Widget _buildTextField(String hint, IconData icon, {int maxLines = 1, TextEditingController? controller, TextInputType? keyboardType}) {
@@ -194,7 +273,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
               // Fields
               _buildTextField('Doctor Name', Icons.person, controller: nameController),
               const SizedBox(height: 16),
-              _buildTextField('Specialty (e.g. Cardiologist)', Icons.local_hospital, controller: specialtyController),
+              _buildSpecialtyDropdown(),
               const SizedBox(height: 16),
               Row(
                 children: [
@@ -242,7 +321,8 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                           if (_isEditing) {
                             final updatedDoc = widget.existingDoctor!.copyWith(
                               name: name,
-                              specialtyKey: specialtyController.text.trim(),
+                              specialtyKey:
+                                  _selectedSpecialtyKey ?? 'GENERAL_PHYSICIAN',
                               experience: experienceController.text.trim(),
                               fee: double.tryParse(feeController.text.trim()) ?? 0.0,
                               about: aboutController.text.trim(),
@@ -253,7 +333,8 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                             final newDoc = Doctor(
                               id: '', // Will be generated by notifier if empty
                               name: name,
-                              specialtyKey: specialtyController.text.trim(),
+                              specialtyKey:
+                                  _selectedSpecialtyKey ?? 'GENERAL_PHYSICIAN',
                               experience: experienceController.text.trim(),
                               fee: double.tryParse(feeController.text.trim()) ?? 0.0,
                               about: aboutController.text.trim(),

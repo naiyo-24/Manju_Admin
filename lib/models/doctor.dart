@@ -1,6 +1,23 @@
 import 'dart:typed_data';
 
 class Doctor {
+  static const Map<String, String> specialtyLabels = {
+    'GENERAL_PHYSICIAN': 'General Physician',
+    'DERMATOLOGIST': 'Dermatologist (Skin)',
+    'CARDIOLOGIST': 'Cardiologist (Heart)',
+    'GYNECOLOGIST': "Gynecologist (Women's Health)",
+    'PEDIATRICIAN': 'Pediatrician (Child Specialist)',
+    'NEUROLOGIST': 'Neurologist (Brain & Nerves)',
+  };
+
+  static String formatSpecialty(String key) {
+    final trimmed = key.trim();
+    if (trimmed.isEmpty) return 'General Physician';
+    return specialtyLabels[trimmed.toUpperCase()] ?? trimmed;
+  }
+
+  String get displaySpecialty => formatSpecialty(specialtyKey);
+
   final String id;
   final String name;
   final String specialtyKey;
