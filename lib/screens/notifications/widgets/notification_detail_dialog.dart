@@ -24,7 +24,7 @@ class NotificationDetailDialog extends StatelessWidget {
       return (label: 'View Appointment', route: '/appointments');
     }
     if (type.contains('LAB')) {
-      return (label: 'View Report', route: '/lab-bookings');
+      return (label: 'View Booking', route: '/lab-bookings');
     }
     return null;
   }
