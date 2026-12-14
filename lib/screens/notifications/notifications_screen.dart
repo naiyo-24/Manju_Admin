@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../models/app_notification.dart';
 import '../../../providers/medicine_order_alert_provider.dart';
 import '../../../providers/notification_provider.dart';
 import '../../../themes/app_theme.dart';
