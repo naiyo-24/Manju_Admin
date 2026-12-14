@@ -12,6 +12,7 @@ import '../screens/doctors/doctor_bookings_screen.dart';
 import '../screens/lab_bookings/lab_bookings_screen.dart';
 import '../screens/lab_tests/lab_tests_screen.dart';
 import '../screens/medicine_orders/medicine_orders_screen.dart';
+import '../screens/notifications/notifications_screen.dart';
 import '../screens/outdoor/outdoor_categories_screen.dart';
 import '../screens/outdoor/outdoor_doctors_screen.dart';
 import '../screens/outdoor/outdoor_lab_tests_screen.dart';
@@ -179,6 +180,14 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/medicine-orders',
                 builder: (context, state) => const MedicineOrdersScreen(),
+              ),
+            ],
+          ),
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/notifications',
+                builder: (context, state) => const NotificationsScreen(),
               ),
             ],
           ),

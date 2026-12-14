@@ -4,10 +4,12 @@ import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
+import '../models/app_notification.dart';
 import '../models/medicine_order.dart';
 import '../services/api_client.dart';
 import 'auth_provider.dart';
 import 'medicine_order_provider.dart';
+import 'notification_provider.dart';
 
 class MedicineOrderAlertState {
   final int unreadCount;
@@ -90,6 +92,19 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
           lastPatientName: patientName,
         );
         _playBell();
+        final orderId = data['order_id']?.toString() ??
+            DateTime.now().millisecondsSinceEpoch.toString();
+        ref.read(notificationProvider.notifier).prependNotification(
+              AppNotification(
+                id: orderId,
+                type: 'NEW_MEDICINE_ORDER',
+                title: 'New Medicine Order',
+                message: 'New medicine order received from $patientName.',
+                isRead: false,
+                createdAt: DateTime.now(),
+                referenceId: orderId,
+              ),
+            );
         final orderJson = data['order'];
         if (orderJson is Map<String, dynamic>) {
           ref
