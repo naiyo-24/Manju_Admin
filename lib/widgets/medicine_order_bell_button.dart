@@ -24,13 +24,14 @@ class MedicineOrderBellButton extends ConsumerWidget {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text(
-              'New Medicine Order from ${next.lastPatientName ?? 'Customer'}!',
+              next.lastAlertMessage ??
+                  'New alert from ${next.lastPatientName ?? 'Customer'}!',
             ),
             action: SnackBarAction(
               label: 'View',
               onPressed: () {
                 ref.read(medicineOrderAlertProvider.notifier).clearUnread();
-                context.go('/medicine-orders');
+                context.go('/notifications');
               },
             ),
           ),

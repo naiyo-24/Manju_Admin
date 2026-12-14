@@ -7,26 +7,32 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../models/app_notification.dart';
 import '../models/medicine_order.dart';
 import '../services/api_client.dart';
+import 'appointment_provider.dart';
 import 'auth_provider.dart';
+import 'lab_booking_provider.dart';
 import 'medicine_order_provider.dart';
 import 'notification_provider.dart';
 
 class MedicineOrderAlertState {
   final int unreadCount;
   final String? lastPatientName;
+  final String? lastAlertMessage;
 
   const MedicineOrderAlertState({
     this.unreadCount = 0,
     this.lastPatientName,
+    this.lastAlertMessage,
   });
 
   MedicineOrderAlertState copyWith({
     int? unreadCount,
     String? lastPatientName,
+    String? lastAlertMessage,
   }) {
     return MedicineOrderAlertState(
       unreadCount: unreadCount ?? this.unreadCount,
       lastPatientName: lastPatientName ?? this.lastPatientName,
+      lastAlertMessage: lastAlertMessage ?? this.lastAlertMessage,
     );
   }
 }
@@ -85,11 +91,16 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
   void _onMessage(dynamic raw) {
     try {
       final data = jsonDecode(raw as String) as Map<String, dynamic>;
-      if (data['type'] == 'NEW_MEDICINE_ORDER') {
-        final patientName = data['patient_name'] as String? ?? 'Customer';
+      final type = data['type']?.toString() ?? '';
+      final patientName = data['patient_name'] as String? ?? 'Customer';
+
+      if (type == 'NEW_MEDICINE_ORDER') {
+        const title = 'New Medicine Order';
+        final msg = 'New medicine order received from $patientName.';
         state = state.copyWith(
           unreadCount: state.unreadCount + 1,
           lastPatientName: patientName,
+          lastAlertMessage: msg,
         );
         _playBell();
         final orderId = data['order_id']?.toString() ??
@@ -97,9 +108,9 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
         ref.read(notificationProvider.notifier).prependNotification(
               AppNotification(
                 id: orderId,
-                type: 'NEW_MEDICINE_ORDER',
-                title: 'New Medicine Order',
-                message: 'New medicine order received from $patientName.',
+                type: type,
+                title: title,
+                message: msg,
                 isRead: false,
                 createdAt: DateTime.now(),
                 referenceId: orderId,
@@ -113,6 +124,52 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
         } else {
           ref.read(medicineOrderProvider.notifier).refresh();
         }
+      } else if (type == 'NEW_APPOINTMENT') {
+        const title = 'New Appointment';
+        final msg = 'New appointment booked by $patientName.';
+        state = state.copyWith(
+          unreadCount: state.unreadCount + 1,
+          lastPatientName: patientName,
+          lastAlertMessage: msg,
+        );
+        _playBell();
+        final apptId = data['appointment_id']?.toString() ??
+            DateTime.now().millisecondsSinceEpoch.toString();
+        ref.read(notificationProvider.notifier).prependNotification(
+              AppNotification(
+                id: apptId,
+                type: type,
+                title: title,
+                message: msg,
+                isRead: false,
+                createdAt: DateTime.now(),
+                referenceId: apptId,
+              ),
+            );
+        ref.invalidate(appointmentProvider);
+      } else if (type == 'NEW_LAB_BOOKING') {
+        const title = 'New Lab Booking';
+        final msg = 'New lab booking received from $patientName.';
+        state = state.copyWith(
+          unreadCount: state.unreadCount + 1,
+          lastPatientName: patientName,
+          lastAlertMessage: msg,
+        );
+        _playBell();
+        final bookingId = data['booking_id']?.toString() ??
+            DateTime.now().millisecondsSinceEpoch.toString();
+        ref.read(notificationProvider.notifier).prependNotification(
+              AppNotification(
+                id: bookingId,
+                type: type,
+                title: title,
+                message: msg,
+                isRead: false,
+                createdAt: DateTime.now(),
+                referenceId: bookingId,
+              ),
+            );
+        ref.invalidate(labBookingProvider);
       }
     } catch (_) {}
   }
