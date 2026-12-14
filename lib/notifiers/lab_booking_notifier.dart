@@ -11,6 +11,12 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
   // Tracks the latest search term to ignore stale out-of-order server responses.
   String _activeSearchQuery = '';
 
+  void prependLabBooking(LabBooking booking) {
+    final current = state.value ?? [];
+    if (current.any((b) => b.id == booking.id)) return;
+    state = AsyncValue.data([booking, ...current]);
+  }
+
   @override
   Future<List<LabBooking>> build() async {
     _activeSearchQuery = '';

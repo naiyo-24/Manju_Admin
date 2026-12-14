@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 import '../models/app_notification.dart';
+import '../models/appointment.dart';
+import '../models/lab_booking.dart';
 import '../models/medicine_order.dart';
 import '../services/api_client.dart';
 import 'appointment_provider.dart';
@@ -105,9 +107,10 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
         _playBell();
         final orderId = data['order_id']?.toString() ??
             DateTime.now().millisecondsSinceEpoch.toString();
+        final notifId = data['notification_id']?.toString() ?? orderId;
         ref.read(notificationProvider.notifier).prependNotification(
               AppNotification(
-                id: orderId,
+                id: notifId,
                 type: type,
                 title: title,
                 message: msg,
@@ -135,9 +138,10 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
         _playBell();
         final apptId = data['appointment_id']?.toString() ??
             DateTime.now().millisecondsSinceEpoch.toString();
+        final notifId = data['notification_id']?.toString() ?? apptId;
         ref.read(notificationProvider.notifier).prependNotification(
               AppNotification(
-                id: apptId,
+                id: notifId,
                 type: type,
                 title: title,
                 message: msg,
@@ -146,7 +150,14 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
                 referenceId: apptId,
               ),
             );
-        ref.invalidate(appointmentProvider);
+        final apptJson = data['appointment'];
+        if (apptJson is Map<String, dynamic>) {
+          ref
+              .read(appointmentProvider.notifier)
+              .prependAppointment(Appointment.fromJson(apptJson));
+        } else {
+          ref.invalidate(appointmentProvider);
+        }
       } else if (type == 'NEW_LAB_BOOKING') {
         const title = 'New Lab Booking';
         final msg = 'New lab booking received from $patientName.';
@@ -158,9 +169,10 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
         _playBell();
         final bookingId = data['booking_id']?.toString() ??
             DateTime.now().millisecondsSinceEpoch.toString();
+        final notifId = data['notification_id']?.toString() ?? bookingId;
         ref.read(notificationProvider.notifier).prependNotification(
               AppNotification(
-                id: bookingId,
+                id: notifId,
                 type: type,
                 title: title,
                 message: msg,
@@ -169,7 +181,14 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
                 referenceId: bookingId,
               ),
             );
-        ref.invalidate(labBookingProvider);
+        final bookingJson = data['booking'];
+        if (bookingJson is Map<String, dynamic>) {
+          ref
+              .read(labBookingProvider.notifier)
+              .prependLabBooking(LabBooking.fromJson(bookingJson));
+        } else {
+          ref.invalidate(labBookingProvider);
+        }
       }
     } catch (_) {}
   }

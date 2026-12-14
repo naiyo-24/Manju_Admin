@@ -11,6 +11,12 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
   // Tracks the latest search term to ignore stale out-of-order server responses.
   String _activeSearchQuery = '';
 
+  void prependAppointment(Appointment appointment) {
+    final current = state.value ?? [];
+    if (current.any((a) => a.id == appointment.id)) return;
+    state = AsyncValue.data([appointment, ...current]);
+  }
+
   @override
   Future<List<Appointment>> build() async {
     _activeSearchQuery = '';
