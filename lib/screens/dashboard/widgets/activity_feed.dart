@@ -32,12 +32,13 @@ class ActivityFeedItem {
 
 String formatActivityTime(DateTime? timestamp) {
   if (timestamp == null) return 'Active';
-  final diff = DateTime.now().difference(timestamp);
-  if (diff.inMinutes < 1) return 'Just now';
+  final local = timestamp.toLocal();
+  final diff = DateTime.now().difference(local);
+  if (diff.isNegative || diff.inMinutes < 1) return 'Just now';
   if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
   if (diff.inHours < 24) return '${diff.inHours}h ago';
   if (diff.inDays < 7) return '${diff.inDays}d ago';
-  return DateFormat('MMM dd').format(timestamp);
+  return DateFormat('MMM dd').format(local);
 }
 
 /// Builds clickable activity items from appointments, lab bookings, doctors,

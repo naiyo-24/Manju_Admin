@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../utils/date_utils.dart';
 
 class LabBooking {
   final String id;
@@ -82,9 +83,7 @@ class LabBooking {
           ? Map<String, dynamic>.from(rawFormDetails as Map)
           : null,
       reportUrl: (json['reportUrl'] ?? json['report_url']) as String?,
-      createdAt: rawCreatedAt != null
-          ? DateTime.parse(rawCreatedAt)
-          : DateTime.now(),
+      createdAt: parseServerTimestamp(rawCreatedAt),
     );
   }
 

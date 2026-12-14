@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../utils/date_utils.dart';
 
 class Appointment {
   final String id;
@@ -68,9 +69,9 @@ class Appointment {
           : (json['preferred_date'] != null ? DateTime.parse(json['preferred_date']) : DateTime.now()),
       formDetails: json['formDetails'] as Map<String, dynamic>? ?? json['form_details'] as Map<String, dynamic>?,
       prescriptionUrl: json['prescriptionUrl'] as String? ?? json['prescription_url'] as String?,
-      createdAt: json['createdAt'] != null 
-          ? DateTime.parse(json['createdAt']) 
-          : (json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now()),
+      createdAt: parseServerTimestamp(
+        (json['createdAt'] ?? json['created_at'])?.toString(),
+      ),
     );
   }
 
