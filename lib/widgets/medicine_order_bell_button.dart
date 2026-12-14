@@ -4,6 +4,7 @@ import 'package:go_router/go_router.dart';
 import '../providers/medicine_order_alert_provider.dart';
 import '../providers/notification_provider.dart';
 import '../themes/app_theme.dart';
+import 'top_toast.dart';
 
 class MedicineOrderBellButton extends ConsumerWidget {
   const MedicineOrderBellButton({super.key});
@@ -21,20 +22,15 @@ class MedicineOrderBellButton extends ConsumerWidget {
 
     ref.listen<MedicineOrderAlertState>(medicineOrderAlertProvider, (prev, next) {
       if (next.unreadCount > (prev?.unreadCount ?? 0)) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              next.lastAlertMessage ??
-                  'New alert from ${next.lastPatientName ?? 'Customer'}!',
-            ),
-            action: SnackBarAction(
-              label: 'View',
-              onPressed: () {
-                ref.read(medicineOrderAlertProvider.notifier).clearUnread();
-                context.go('/notifications');
-              },
-            ),
-          ),
+        showTopToast(
+          context,
+          next.lastAlertMessage ??
+              'New alert from ${next.lastPatientName ?? 'Customer'}!',
+          actionLabel: 'View',
+          onAction: () {
+            ref.read(medicineOrderAlertProvider.notifier).clearUnread();
+            context.go('/notifications');
+          },
         );
       }
     });
