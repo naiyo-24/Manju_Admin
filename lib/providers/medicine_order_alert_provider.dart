@@ -44,6 +44,7 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
   StreamSubscription? _sub;
   Timer? _reconnectTimer;
   final AudioPlayer _player = AudioPlayer();
+  final Set<String> _seenEventIds = {};
   bool _disposed = false;
 
   @override
@@ -94,6 +95,14 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
     try {
       final data = jsonDecode(raw as String) as Map<String, dynamic>;
       final type = data['type']?.toString() ?? '';
+      final eventKey = (data['notification_id'] ??
+              data['order_id'] ??
+              data['appointment_id'] ??
+              data['booking_id'])
+          ?.toString();
+      if (eventKey != null && !_seenEventIds.add('$type:$eventKey')) {
+        return;
+      }
       final patientName = data['patient_name'] as String? ?? 'Customer';
 
       if (type == 'NEW_MEDICINE_ORDER') {
