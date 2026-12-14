@@ -6,12 +6,13 @@ import '../../../themes/app_theme.dart';
 import '../../../widgets/error_feedback.dart';
 import '../../../widgets/admin_app_bar.dart';
 import '../../../widgets/admin_stat_card.dart';
+import '../../../widgets/client_search_bar.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_category_form_dialog.dart';
 import 'widgets/outdoor_media_widgets.dart';
 
-class OutdoorCategoriesScreen extends ConsumerWidget {
+class OutdoorCategoriesScreen extends ConsumerStatefulWidget {
   final DisplayScope scope;
 
   const OutdoorCategoriesScreen({
@@ -19,9 +20,26 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
     this.scope = DisplayScope.outdoor,
   });
 
+  @override
+  ConsumerState<OutdoorCategoriesScreen> createState() =>
+      _OutdoorCategoriesScreenState();
+}
+
+class _OutdoorCategoriesScreenState
+    extends ConsumerState<OutdoorCategoriesScreen> {
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  DisplayScope get scope => widget.scope;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   void _showDetails(
     BuildContext context,
-    WidgetRef ref,
     OutdoorCategory category,
   ) {
     showDialog(
@@ -140,7 +158,7 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     listenForAsyncError(context, ref, outdoorCategoryProvider(scope));
     final categoriesAsync = ref.watch(outdoorCategoryProvider(scope));
 
@@ -200,6 +218,16 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
               ],
             ),
           ),
+          ClientSearchBar(
+            controller: _searchController,
+            query: _searchQuery,
+            hintText: 'Search departments...',
+            onChanged: (v) => setState(() => _searchQuery = v),
+            onClear: () {
+              _searchController.clear();
+              setState(() => _searchQuery = '');
+            },
+          ),
           Expanded(
             child: categoriesAsync.when(
               loading: () => const Padding(
@@ -212,11 +240,28 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                     ref.read(outdoorCategoryProvider(scope).notifier).refresh(),
               ),
               data: (categories) {
+                final query = _searchQuery.trim().toLowerCase();
+                final filteredCategories = query.isEmpty
+                    ? categories
+                    : categories.where((c) {
+                        return c.title.toLowerCase().contains(query) ||
+                            (c.titleEn ?? '').toLowerCase().contains(query);
+                      }).toList();
+
                 if (categories.isEmpty) {
                   return const Center(
                     child: Text(
                       'No departments added yet.',
                       style: TextStyle(color: AppTheme.textSecondary),
+                    ),
+                  );
+                }
+
+                if (filteredCategories.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'No departments found for "$_searchQuery"',
+                      style: const TextStyle(color: AppTheme.textSecondary),
                     ),
                   );
                 }
@@ -230,14 +275,14 @@ class OutdoorCategoriesScreen extends ConsumerWidget {
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                      itemCount: categories.length,
+                      itemCount: filteredCategories.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 16),
                       itemBuilder: (context, index) {
-                        final cat = categories[index];
+                        final cat = filteredCategories[index];
 
                         return NeumorphicCard(
                           padding: isCompact ? 12 : 16,
-                          onTap: () => _showDetails(context, ref, cat),
+                          onTap: () => _showDetails(context, cat),
                           child: Row(
                             children: [
                               OutdoorMediaPreview(

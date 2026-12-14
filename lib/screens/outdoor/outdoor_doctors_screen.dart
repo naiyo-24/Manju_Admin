@@ -7,12 +7,13 @@ import '../../../themes/app_theme.dart';
 import '../../../widgets/error_feedback.dart';
 import '../../../widgets/admin_app_bar.dart';
 import '../../../widgets/admin_stat_card.dart';
+import '../../../widgets/client_search_bar.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_doctor_details_dialog.dart';
 import 'widgets/outdoor_doctor_form_dialog.dart';
 
-class OutdoorDoctorsScreen extends ConsumerWidget {
+class OutdoorDoctorsScreen extends ConsumerStatefulWidget {
   final DisplayScope scope;
 
   const OutdoorDoctorsScreen({
@@ -20,13 +21,30 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
     this.scope = DisplayScope.outdoor,
   });
 
+  @override
+  ConsumerState<OutdoorDoctorsScreen> createState() =>
+      _OutdoorDoctorsScreenState();
+}
+
+class _OutdoorDoctorsScreenState extends ConsumerState<OutdoorDoctorsScreen> {
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  DisplayScope get scope => widget.scope;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   String? _resolveUrl(String? url) {
     if (url == null || url.isEmpty) return null;
     return url.startsWith('/') ? '${ApiClient.baseUrl}$url' : url;
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     listenForAsyncError(context, ref, outdoorDoctorProvider(scope));
     final doctorsAsync = ref.watch(outdoorDoctorProvider(scope));
 
@@ -86,6 +104,16 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          ClientSearchBar(
+            controller: _searchController,
+            query: _searchQuery,
+            hintText: 'Search doctors by name or department...',
+            onChanged: (v) => setState(() => _searchQuery = v),
+            onClear: () {
+              _searchController.clear();
+              setState(() => _searchQuery = '');
+            },
+          ),
           Expanded(
             child: doctorsAsync.when(
               loading: () => const Padding(
@@ -98,11 +126,38 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                     ref.read(outdoorDoctorProvider(scope).notifier).refresh(),
               ),
               data: (doctors) {
+                final query = _searchQuery.trim().toLowerCase();
+                final filteredDoctors = query.isEmpty
+                    ? doctors
+                    : doctors.where((d) {
+                        return d.name.toLowerCase().contains(query) ||
+                            d.nameEn.toLowerCase().contains(query) ||
+                            (d.category?.title ?? '')
+                                .toLowerCase()
+                                .contains(query) ||
+                            (d.category?.titleEn ?? '')
+                                .toLowerCase()
+                                .contains(query) ||
+                            (d.specialty ?? '').toLowerCase().contains(query) ||
+                            (d.specialtyEn ?? '')
+                                .toLowerCase()
+                                .contains(query);
+                      }).toList();
+
                 if (doctors.isEmpty) {
                   return const Center(
                     child: Text(
                       'No outdoor doctors added yet.',
                       style: TextStyle(color: AppTheme.textSecondary),
+                    ),
+                  );
+                }
+
+                if (filteredDoctors.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'No doctors found for "$_searchQuery"',
+                      style: const TextStyle(color: AppTheme.textSecondary),
                     ),
                   );
                 }
@@ -116,10 +171,10 @@ class OutdoorDoctorsScreen extends ConsumerWidget {
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                      itemCount: doctors.length,
+                      itemCount: filteredDoctors.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 16),
                       itemBuilder: (context, index) {
-                        final doc = doctors[index];
+                        final doc = filteredDoctors[index];
                         final photoUrl = _resolveUrl(doc.imageUrl);
 
                         return NeumorphicCard(

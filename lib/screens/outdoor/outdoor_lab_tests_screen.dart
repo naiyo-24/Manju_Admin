@@ -6,12 +6,13 @@ import '../../../themes/app_theme.dart';
 import '../../../widgets/error_feedback.dart';
 import '../../../widgets/admin_app_bar.dart';
 import '../../../widgets/admin_stat_card.dart';
+import '../../../widgets/client_search_bar.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/outdoor_lab_test_form_dialog.dart';
 import 'widgets/outdoor_media_widgets.dart';
 
-class OutdoorLabTestsScreen extends ConsumerWidget {
+class OutdoorLabTestsScreen extends ConsumerStatefulWidget {
   final DisplayScope scope;
 
   const OutdoorLabTestsScreen({
@@ -19,9 +20,25 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
     this.scope = DisplayScope.outdoor,
   });
 
+  @override
+  ConsumerState<OutdoorLabTestsScreen> createState() =>
+      _OutdoorLabTestsScreenState();
+}
+
+class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
+  final _searchController = TextEditingController();
+  String _searchQuery = '';
+
+  DisplayScope get scope => widget.scope;
+
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
+  }
+
   void _showDetails(
     BuildContext context,
-    WidgetRef ref,
     OutdoorLabTest test,
   ) {
     showDialog(
@@ -151,7 +168,7 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     listenForAsyncError(context, ref, outdoorLabTestProvider(scope));
     final testsAsync = ref.watch(outdoorLabTestProvider(scope));
 
@@ -211,6 +228,16 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
               ],
             ),
           ),
+          ClientSearchBar(
+            controller: _searchController,
+            query: _searchQuery,
+            hintText: 'Search lab tests...',
+            onChanged: (v) => setState(() => _searchQuery = v),
+            onClear: () {
+              _searchController.clear();
+              setState(() => _searchQuery = '');
+            },
+          ),
           Expanded(
             child: testsAsync.when(
               loading: () => const Padding(
@@ -224,11 +251,32 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                     ref.read(outdoorLabTestProvider(scope).notifier).refresh(),
               ),
               data: (tests) {
+                final query = _searchQuery.trim().toLowerCase();
+                final filteredTests = query.isEmpty
+                    ? tests
+                    : tests.where((t) {
+                        return t.name.toLowerCase().contains(query) ||
+                            t.nameEn.toLowerCase().contains(query) ||
+                            (t.description ?? '').toLowerCase().contains(query) ||
+                            (t.descriptionEn ?? '')
+                                .toLowerCase()
+                                .contains(query);
+                      }).toList();
+
                 if (tests.isEmpty) {
                   return const Center(
                     child: Text(
                       'No outdoor lab tests added yet.',
                       style: TextStyle(color: AppTheme.textSecondary),
+                    ),
+                  );
+                }
+
+                if (filteredTests.isEmpty) {
+                  return Center(
+                    child: Text(
+                      'No lab tests found for "$_searchQuery"',
+                      style: const TextStyle(color: AppTheme.textSecondary),
                     ),
                   );
                 }
@@ -242,14 +290,14 @@ class OutdoorLabTestsScreen extends ConsumerWidget {
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                      itemCount: tests.length,
+                      itemCount: filteredTests.length,
                       separatorBuilder: (_, _) => const SizedBox(height: 16),
                       itemBuilder: (context, index) {
-                        final test = tests[index];
+                        final test = filteredTests[index];
 
                         return NeumorphicCard(
                           padding: isCompact ? 12 : 16,
-                          onTap: () => _showDetails(context, ref, test),
+                          onTap: () => _showDetails(context, test),
                           child: Row(
                             children: [
                               OutdoorMediaPreview(
