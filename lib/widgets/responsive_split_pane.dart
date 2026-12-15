@@ -36,7 +36,7 @@ class ResponsiveSplitPane extends StatelessWidget {
                   ? SizedBox(
                       width: constraints.maxWidth * 0.5,
                       child: Padding(
-                        padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
+                        padding: const EdgeInsets.fromLTRB(12, 16, 20, 20),
                         child: sidePanel,
                       ),
                     )

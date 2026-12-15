@@ -220,6 +220,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
     final doctorsAsync = ref.watch(doctorProvider);
 
     final formBody = SingleChildScrollView(
+      padding: const EdgeInsets.all(8),
       child: Form(
         key: _formKey,
         child: Column(

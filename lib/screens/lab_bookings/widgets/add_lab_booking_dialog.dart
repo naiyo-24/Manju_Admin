@@ -273,6 +273,7 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
           const SizedBox(height: 24),
           Expanded(
             child: ListView(
+              padding: const EdgeInsets.all(8),
               children: [
                 // Patient Details
                 const Text('Patient Details', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),

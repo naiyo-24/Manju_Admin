@@ -235,6 +235,7 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
               
               Expanded(
                 child: ListView(
+                  padding: const EdgeInsets.all(8),
                   children: [
                     _buildTextField(
                       widget.isPackage ? 'Package Title' : 'Test Title', 
