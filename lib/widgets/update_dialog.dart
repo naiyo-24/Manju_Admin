@@ -68,14 +68,22 @@ class _UpdateDialogState extends State<_UpdateDialog> {
       if (mounted) {
         setState(() {
           _isDownloading = false;
-          _error = e.toString();
+          _error = 'Update failed. Please Check Your Connection And Try Again.';
         });
       }
     }
   }
 
+  String _cleanReleaseNotes(String raw) {
+    return raw
+        .replaceAll(RegExp(r'\*\*Full Changelog\*\*:.*', caseSensitive: false), '')
+        .replaceAll(RegExp(r'https?://github\.com\S*', caseSensitive: false), '')
+        .trim();
+  }
+
   @override
   Widget build(BuildContext context) {
+    final notes = _cleanReleaseNotes(widget.info.releaseNotes);
     return AlertDialog(
       backgroundColor: AppTheme.backgroundColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -92,9 +100,9 @@ class _UpdateDialogState extends State<_UpdateDialog> {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (widget.info.releaseNotes.isNotEmpty) ...[
+            if (notes.isNotEmpty) ...[
               Text(
-                widget.info.releaseNotes,
+                notes,
                 style: const TextStyle(color: AppTheme.textSecondary),
               ),
               const SizedBox(height: 16),
