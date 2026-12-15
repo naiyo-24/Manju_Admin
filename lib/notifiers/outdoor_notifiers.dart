@@ -3,6 +3,40 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/outdoor_models.dart';
 import '../services/outdoor_service.dart';
 
+/// Tracks items deleted on one display scope so the matching item's
+/// cross-screen sync toggle on the other scope is disabled.
+class OutdoorSyncTracker {
+  static final Set<String> _deletedKeys = {};
+
+  static String doctorKey(OutdoorDoctor d) =>
+      '${d.nameEn.trim().toLowerCase()}|${d.name.trim().toLowerCase()}';
+
+  static String labTestKey(OutdoorLabTest t) =>
+      '${t.nameEn.trim().toLowerCase()}|${t.name.trim().toLowerCase()}';
+
+  static String categoryKey(OutdoorCategory c) =>
+      '${c.title.trim().toLowerCase()}|${(c.titleEn ?? '').trim().toLowerCase()}';
+
+  static String _entry(DisplayScope scope, String type, String key) =>
+      '${scope.name}:$type:$key';
+
+  static void markDeleted(DisplayScope scope, String type, String key) {
+    _deletedKeys.add(_entry(scope, type, key));
+  }
+
+  static void clearDeleted(DisplayScope scope, String type, String key) {
+    _deletedKeys.remove(_entry(scope, type, key));
+  }
+
+  static bool isDeletedOnOther(
+    DisplayScope currentScope,
+    String type,
+    String key,
+  ) {
+    return _deletedKeys.contains(_entry(currentScope.other, type, key));
+  }
+}
+
 class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
   final DisplayScope scope;
   final OutdoorService _service = OutdoorService();
@@ -58,6 +92,11 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
     OutdoorDoctor doctor, {
     DisplayScope? sourceScope,
   }) async {
+    OutdoorSyncTracker.clearDeleted(
+      scope,
+      'doctor',
+      OutdoorSyncTracker.doctorKey(doctor),
+    );
     final currentList = state.value ?? await _service.getDoctors(scope);
     final match = currentList.where((d) {
       return d.nameEn.trim().toLowerCase() ==
@@ -152,7 +191,15 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
   }
 
   Future<void> deleteDoctor(String id) async {
+    final target = state.value?.where((d) => d.id == id).firstOrNull;
     await _service.deleteDoctor(scope, id);
+    if (target != null) {
+      OutdoorSyncTracker.markDeleted(
+        scope,
+        'doctor',
+        OutdoorSyncTracker.doctorKey(target),
+      );
+    }
     if (state.hasValue) {
       state = AsyncValue.data(
         state.value!.where((d) => d.id != id).toList(),
@@ -204,6 +251,11 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
 
   /// Updates an existing matching lab test on this scope instead of creating a duplicate.
   Future<void> syncLabTest(OutdoorLabTest test) async {
+    OutdoorSyncTracker.clearDeleted(
+      scope,
+      'lab_test',
+      OutdoorSyncTracker.labTestKey(test),
+    );
     final currentList = state.value ?? await _service.getLabTests(scope);
     final match = currentList.where((t) {
       return t.nameEn.trim().toLowerCase() ==
@@ -250,7 +302,15 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
   }
 
   Future<void> deleteLabTest(String id) async {
+    final target = state.value?.where((t) => t.id == id).firstOrNull;
     await _service.deleteLabTest(scope, id);
+    if (target != null) {
+      OutdoorSyncTracker.markDeleted(
+        scope,
+        'lab_test',
+        OutdoorSyncTracker.labTestKey(target),
+      );
+    }
     if (state.hasValue) {
       state = AsyncValue.data(
         state.value!.where((t) => t.id != id).toList(),
@@ -302,6 +362,11 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
 
   /// Updates an existing matching department on this scope instead of creating a duplicate.
   Future<void> syncCategory(OutdoorCategory category) async {
+    OutdoorSyncTracker.clearDeleted(
+      scope,
+      'category',
+      OutdoorSyncTracker.categoryKey(category),
+    );
     final currentList = state.value ?? await _service.getCategories(scope);
     final match = currentList.where((c) {
       return c.title.trim().toLowerCase() ==
@@ -349,7 +414,15 @@ class OutdoorCategoryNotifier extends AsyncNotifier<List<OutdoorCategory>> {
   }
 
   Future<void> deleteCategory(String id) async {
+    final target = state.value?.where((c) => c.id == id).firstOrNull;
     await _service.deleteCategory(scope, id);
+    if (target != null) {
+      OutdoorSyncTracker.markDeleted(
+        scope,
+        'category',
+        OutdoorSyncTracker.categoryKey(target),
+      );
+    }
     if (state.hasValue) {
       state = AsyncValue.data(
         state.value!.where((c) => c.id != id).toList(),

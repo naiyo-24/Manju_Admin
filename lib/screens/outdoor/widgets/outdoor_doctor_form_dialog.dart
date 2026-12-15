@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../../models/outdoor_models.dart';
+import '../../../notifiers/outdoor_notifiers.dart';
 import '../../../providers/outdoor_providers.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
@@ -54,6 +55,7 @@ class _OutdoorDoctorFormDialogState
   String? _selectedCategoryId;
   late bool _isActive;
   bool _alsoAddToOtherScreen = true;
+  bool _isDeletedOnOther = false;
 
   Uint8List? _imageBytes;
   String? _imageName;
@@ -112,7 +114,13 @@ class _OutdoorDoctorFormDialogState
     _selectedCategoryId = e?.categoryId;
     _sortOrderController.text = (e?.sortOrder ?? 0).toString();
     _isActive = e?.isActive ?? true;
-    _alsoAddToOtherScreen = true;
+    _isDeletedOnOther = e != null &&
+        OutdoorSyncTracker.isDeletedOnOther(
+          widget.scope,
+          'doctor',
+          OutdoorSyncTracker.doctorKey(e),
+        );
+    _alsoAddToOtherScreen = !_isDeletedOnOther;
     _imageBytes = null;
     _imageName = null;
     _diseaseImageBytes = null;
@@ -715,9 +723,11 @@ class _OutdoorDoctorFormDialogState
                         ? 'Also add to Outdoor Screen'
                         : 'Also add to Indoor Screen',
                   ),
-                  subtitle: const Text(
-                    'Creates a copy on the other screen as well',
-                    style: TextStyle(fontSize: 12),
+                  subtitle: Text(
+                    _isDeletedOnOther
+                        ? 'Turned off because it was deleted on ${widget.scope.other.screenTitle} (toggle to re-add)'
+                        : 'Creates a copy on the other screen as well',
+                    style: const TextStyle(fontSize: 12),
                   ),
                   value: _alsoAddToOtherScreen,
                   activeThumbColor: AppTheme.primaryGreen,

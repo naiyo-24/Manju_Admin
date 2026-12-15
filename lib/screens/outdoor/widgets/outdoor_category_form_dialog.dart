@@ -2,6 +2,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/outdoor_models.dart';
+import '../../../notifiers/outdoor_notifiers.dart';
 import '../../../providers/outdoor_providers.dart';
 import '../../../themes/app_theme.dart';
 import '../../../widgets/responsive_split_pane.dart';
@@ -35,6 +36,7 @@ class _OutdoorCategoryFormDialogState
   late final TextEditingController _sortOrder;
   late bool _isActive;
   bool _alsoAddToOtherScreen = true;
+  bool _isDeletedOnOther = false;
   bool _isSaving = false;
   bool _isDeleting = false;
   Uint8List? _mediaBytes;
@@ -65,7 +67,13 @@ class _OutdoorCategoryFormDialogState
     _titleEn.text = e?.titleEn ?? '';
     _sortOrder.text = (e?.sortOrder ?? 0).toString();
     _isActive = e?.isActive ?? true;
-    _alsoAddToOtherScreen = true;
+    _isDeletedOnOther = e != null &&
+        OutdoorSyncTracker.isDeletedOnOther(
+          widget.scope,
+          'category',
+          OutdoorSyncTracker.categoryKey(e),
+        );
+    _alsoAddToOtherScreen = !_isDeletedOnOther;
     _mediaBytes = null;
     _mediaFileName = null;
   }
@@ -295,9 +303,11 @@ class _OutdoorCategoryFormDialogState
                         ? 'Also add to Outdoor Screen'
                         : 'Also add to Indoor Screen',
                   ),
-                  subtitle: const Text(
-                    'Creates a copy on the other screen as well',
-                    style: TextStyle(fontSize: 12),
+                  subtitle: Text(
+                    _isDeletedOnOther
+                        ? 'Turned off because it was deleted on ${widget.scope.other.screenTitle} (toggle to re-add)'
+                        : 'Creates a copy on the other screen as well',
+                    style: const TextStyle(fontSize: 12),
                   ),
                   value: _alsoAddToOtherScreen,
                   activeThumbColor: AppTheme.primaryGreen,
