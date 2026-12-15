@@ -45,6 +45,11 @@ class _AppointmentDetailsDialogState
     }
   }
 
+  String _shortId(String id) {
+    final trimmed = id.trim();
+    return trimmed.length > 10 ? trimmed.substring(0, 10) : trimmed;
+  }
+
   Widget _buildInfoRow(IconData icon, String label, String value) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -136,7 +141,7 @@ class _AppointmentDetailsDialogState
               _buildInfoRow(
                 Icons.badge_outlined,
                 'Appointment ID',
-                widget.appt.id,
+                _shortId(widget.appt.id),
               ),
               const SizedBox(height: 12),
               _buildInfoRow(
@@ -185,7 +190,11 @@ class _AppointmentDetailsDialogState
               _buildInfoRow(Icons.phone, 'Phone', phoneDisplay),
               if (widget.appt.userId.isNotEmpty) ...[
                 const SizedBox(height: 12),
-                _buildInfoRow(Icons.fingerprint, 'User ID', widget.appt.userId),
+                _buildInfoRow(
+                  Icons.fingerprint,
+                  'User ID',
+                  _shortId(widget.appt.userId),
+                ),
               ],
               const SizedBox(height: 12),
               _buildInfoRow(Icons.cake, 'Age / Gender', '$age / $gender'),
