@@ -9,6 +9,7 @@ import '../../../widgets/error_feedback.dart';
 import '../../../models/appointment.dart';
 import '../../../providers/appointment_provider.dart';
 import '../../../providers/doctor_provider.dart';
+import '../../../services/appointment_service.dart';
 import '../../../widgets/custom_dropdown.dart';
 import '../../../widgets/responsive_split_pane.dart';
 
@@ -67,7 +68,11 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
       selectedDoctorId = existing.doctorId;
       selectedDate = existing.preferredDate;
       selectedStatus = existing.status.toUpperCase();
-      userIdController.text = existing.userId;
+      final knownPhone = existing.displayPhone;
+      userIdController.text = knownPhone ?? '';
+      if (knownPhone == null && existing.userId.isNotEmpty) {
+        _resolveUserPhone(existing);
+      }
       nameController.text = existing.formDetails?['patient_name']?.toString() ?? '';
       ageController.text = existing.formDetails?['age']?.toString() ?? '';
       final gender = existing.formDetails?['gender']?.toString() ?? '';
@@ -83,6 +88,15 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
       ageController.clear();
       notesController.clear();
     }
+  }
+
+  Future<void> _resolveUserPhone(Appointment existing) async {
+    final phone = await AppointmentService().getUserPhoneById(existing.userId);
+    if (!mounted || widget.existingAppointment?.id != existing.id) return;
+    setState(() {
+      userIdController.text =
+          (phone != null && phone.isNotEmpty) ? phone : existing.userId;
+    });
   }
 
   @override
@@ -341,12 +355,13 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
               
               // Patient Details
               _buildTextField(
-                'Phone Number / User ID (Required)',
+                _isEditing ? 'Phone Number' : 'Phone Number / User ID (Required)',
                 Icons.phone,
                 controller: userIdController,
                 keyboardType: TextInputType.phone,
                 readOnly: _isEditing,
                 validator: (v) {
+                  if (_isEditing) return null;
                   final raw = v?.trim() ?? '';
                   if (raw.isEmpty) return 'User ID or Phone Number is required';
                   final isUuid = RegExp(
@@ -535,11 +550,17 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                       
                       setState(() => _isLoading = true);
                       try {
-                        final formDetailsMap = {
+                        final formDetailsMap = <String, dynamic>{
                           'patient_name': nameController.text.trim(),
                           'age': ageController.text.trim(),
                           'gender': selectedGender ?? '',
                           'notes': notesController.text.trim(),
+                          if (!isUuid && resolvedInput.isNotEmpty)
+                            'phone': resolvedInput,
+                          if (_isEditing &&
+                              isUuid &&
+                              (widget.existingAppointment?.displayPhone != null))
+                            'phone': widget.existingAppointment!.displayPhone,
                         };
 
                         if (_isEditing) {

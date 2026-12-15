@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 
 import '../../../models/appointment.dart';
 import '../../../models/doctor.dart';
+import '../../../services/appointment_service.dart';
 import '../../../themes/app_theme.dart';
 import 'prescription_actions.dart';
 
@@ -25,6 +26,24 @@ class AppointmentDetailsDialog extends ConsumerStatefulWidget {
 class _AppointmentDetailsDialogState
     extends ConsumerState<AppointmentDetailsDialog> {
   bool _isDownloading = false;
+  String? _resolvedPhone;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolvedPhone = widget.appt.displayPhone;
+    if (_resolvedPhone == null && widget.appt.userId.isNotEmpty) {
+      _loadPhone();
+    }
+  }
+
+  Future<void> _loadPhone() async {
+    final phone =
+        await AppointmentService().getUserPhoneById(widget.appt.userId);
+    if (mounted && phone != null && phone.isNotEmpty) {
+      setState(() => _resolvedPhone = phone);
+    }
+  }
 
   Widget _buildInfoRow(IconData icon, String label, String value) {
     return Row(
@@ -72,6 +91,27 @@ class _AppointmentDetailsDialogState
         (widget.appt.formDetails?['notes']?.toString().isNotEmpty ?? false)
             ? widget.appt.formDetails!['notes'].toString()
             : 'None';
+    final phoneDisplay = (_resolvedPhone != null && _resolvedPhone!.isNotEmpty)
+        ? _resolvedPhone!
+        : 'Not Available';
+    final extraDetails = <MapEntry<String, dynamic>>[];
+    if (widget.appt.formDetails != null) {
+      const handledKeys = {
+        'patient_name',
+        'age',
+        'gender',
+        'notes',
+        'phone',
+        'patient_phone',
+      };
+      for (final entry in widget.appt.formDetails!.entries) {
+        if (!handledKeys.contains(entry.key) &&
+            entry.value != null &&
+            entry.value.toString().trim().isNotEmpty) {
+          extraDetails.add(entry);
+        }
+      }
+    }
 
     return Dialog(
       backgroundColor: AppTheme.backgroundColor,
@@ -94,21 +134,41 @@ class _AppointmentDetailsDialogState
               ),
               const SizedBox(height: 24),
               _buildInfoRow(
+                Icons.badge_outlined,
+                'Appointment ID',
+                widget.appt.id,
+              ),
+              const SizedBox(height: 12),
+              _buildInfoRow(
                 Icons.person,
                 'Doctor',
                 doctor != null ? doctor.name : 'Preferred',
               ),
-              const SizedBox(height: 16),
+              if (doctor != null) ...[
+                const SizedBox(height: 12),
+                _buildInfoRow(
+                  Icons.medical_services_outlined,
+                  'Specialty',
+                  doctor.displaySpecialty,
+                ),
+              ],
+              const SizedBox(height: 12),
               _buildInfoRow(
                 Icons.calendar_today,
-                'Date',
+                'Preferred Date',
                 DateFormat('MMM dd, yyyy').format(widget.appt.preferredDate),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 12),
               _buildInfoRow(
                 Icons.info_outline,
                 'Status',
                 widget.appt.status.replaceAll('_', ' ').toUpperCase(),
+              ),
+              const SizedBox(height: 12),
+              _buildInfoRow(
+                Icons.access_time,
+                'Booked On',
+                DateFormat('MMM dd, yyyy • hh:mm a').format(widget.appt.createdAt),
               ),
               const SizedBox(height: 24),
               const Text(
@@ -122,9 +182,23 @@ class _AppointmentDetailsDialogState
               const SizedBox(height: 12),
               _buildInfoRow(Icons.personal_injury, 'Patient', patientName),
               const SizedBox(height: 12),
-              _buildInfoRow(Icons.cake, 'Age/Gender', '$age / $gender'),
+              _buildInfoRow(Icons.phone, 'Phone', phoneDisplay),
+              if (widget.appt.userId.isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _buildInfoRow(Icons.fingerprint, 'User ID', widget.appt.userId),
+              ],
+              const SizedBox(height: 12),
+              _buildInfoRow(Icons.cake, 'Age / Gender', '$age / $gender'),
               const SizedBox(height: 12),
               _buildInfoRow(Icons.description, 'Notes', notes),
+              for (final extra in extraDetails) ...[
+                const SizedBox(height: 12),
+                _buildInfoRow(
+                  Icons.list_alt,
+                  extra.key.replaceAll('_', ' '),
+                  extra.value.toString(),
+                ),
+              ],
               if (widget.appt.prescriptionUrl != null &&
                   widget.appt.prescriptionUrl!.trim().isNotEmpty) ...[
                 const SizedBox(height: 20),

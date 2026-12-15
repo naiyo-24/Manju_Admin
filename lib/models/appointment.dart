@@ -4,6 +4,7 @@ import '../utils/date_utils.dart';
 class Appointment {
   final String id;
   final String userId;
+  final String? userPhone;
   final String doctorId;
   final String status; // "pending", "confirmed", "COMPLETED"
   final DateTime preferredDate;
@@ -20,6 +21,7 @@ class Appointment {
   Appointment({
     required this.id,
     required this.userId,
+    this.userPhone,
     required this.doctorId,
     this.status = 'pending',
     required this.preferredDate,
@@ -30,9 +32,22 @@ class Appointment {
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
+  String? get displayPhone {
+    if (userPhone != null && userPhone!.trim().isNotEmpty) {
+      return userPhone!.trim();
+    }
+    final fromForm =
+        formDetails?['phone'] ?? formDetails?['patient_phone'];
+    if (fromForm != null && fromForm.toString().trim().isNotEmpty) {
+      return fromForm.toString().trim();
+    }
+    return null;
+  }
+
   Appointment copyWith({
     String? id,
     String? userId,
+    String? userPhone,
     String? doctorId,
     String? status,
     DateTime? preferredDate,
@@ -45,6 +60,7 @@ class Appointment {
     return Appointment(
       id: id ?? this.id,
       userId: userId ?? this.userId,
+      userPhone: userPhone ?? this.userPhone,
       doctorId: doctorId ?? this.doctorId,
       status: status ?? this.status,
       preferredDate: preferredDate ?? this.preferredDate,
@@ -57,9 +73,17 @@ class Appointment {
   }
 
   factory Appointment.fromJson(Map<String, dynamic> json) {
+    final userObj = json['user'];
+    final parsedUserPhone = (json['userPhone'] ??
+            json['user_phone'] ??
+            json['phone'] ??
+            (userObj is Map ? userObj['phone'] : null))
+        ?.toString();
+
     return Appointment(
       id: json['id'] as String,
       userId: json['userId'] as String? ?? json['user_id'] as String? ?? '',
+      userPhone: parsedUserPhone,
       doctorId: (json['doctor'] != null && json['doctor']['id'] != null)
           ? json['doctor']['id'] as String
           : json['doctorId'] as String? ?? json['doctor_id'] as String? ?? '',

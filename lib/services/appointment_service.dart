@@ -7,6 +7,57 @@ import 'api_client.dart';
 class AppointmentService {
   GraphQLClient get _graphQLClient => ApiClient().graphQLClient;
   Dio get _dio => ApiClient().dio;
+  static final Map<String, String> _userPhoneCache = {};
+
+  /// Resolves a user's phone number from [userId] with an in-memory cache.
+  Future<String?> getUserPhoneById(String userId) async {
+    final trimmedId = userId.trim();
+    if (trimmedId.isEmpty) return null;
+    if (_userPhoneCache.containsKey(trimmedId)) {
+      return _userPhoneCache[trimmedId];
+    }
+
+    try {
+      final response = await _dio.get('/api/users/$trimmedId');
+      final data = response.data;
+      if (data is Map<String, dynamic>) {
+        final phone = data['phone']?.toString().trim();
+        if (phone != null && phone.isNotEmpty) {
+          _userPhoneCache[trimmedId] = phone;
+          return phone;
+        }
+      }
+    } catch (_) {
+      // Fallback to listing users if GET /api/users/{id} is unavailable.
+    }
+
+    try {
+      final listResponse = await _dio.get('/api/users');
+      final dynamic rawData = listResponse.data;
+      final List<dynamic> users = rawData is List
+          ? rawData
+          : rawData is Map<String, dynamic>
+              ? (rawData['items'] ??
+                      rawData['users'] ??
+                      rawData['data'] ??
+                      rawData['results'] ??
+                      const []) as List<dynamic>
+              : const [];
+
+      for (final item in users) {
+        if (item is Map<String, dynamic> &&
+            item['id']?.toString() == trimmedId) {
+          final phone = item['phone']?.toString().trim();
+          if (phone != null && phone.isNotEmpty) {
+            _userPhoneCache[trimmedId] = phone;
+            return phone;
+          }
+        }
+      }
+    } catch (_) {}
+
+    return null;
+  }
 
   static const String _getAdminAppointmentsQuery = '''
     query GetAdminAppointments(\$status: String) {
