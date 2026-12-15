@@ -4,15 +4,20 @@ import '../../../themes/app_theme.dart';
 import '../../../widgets/error_feedback.dart';
 import '../../../models/lab_test.dart';
 import '../../../providers/lab_test_provider.dart';
+import '../../../widgets/responsive_split_pane.dart';
 
 class AddLabTestDialog extends ConsumerStatefulWidget {
   final bool isPackage;
   final LabTest? existingTest;
+  final bool embedded;
+  final VoidCallback? onClose;
   
   const AddLabTestDialog({
     super.key,
     required this.isPackage,
     this.existingTest,
+    this.embedded = false,
+    this.onClose,
   });
 
   @override
@@ -30,15 +35,93 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
   final _includeItemController = TextEditingController();
   
   bool _isSubmitting = false;
+  bool _isDeleting = false;
 
   @override
   void initState() {
     super.initState();
-    if (widget.existingTest != null) {
-      _titleController.text = widget.existingTest!.title;
-      _priceController.text = widget.existingTest!.price.toString();
-      _turnaroundController.text = widget.existingTest!.turnaroundTime;
-      _includes.addAll(widget.existingTest!.includes);
+    _syncFromTest(widget.existingTest);
+  }
+
+  @override
+  void didUpdateWidget(covariant AddLabTestDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.existingTest?.id != widget.existingTest?.id) {
+      _syncFromTest(widget.existingTest);
+    }
+  }
+
+  void _syncFromTest(LabTest? existing) {
+    _includes.clear();
+    _includeItemController.clear();
+    if (existing != null) {
+      _titleController.text = existing.title;
+      _priceController.text = existing.price.toString();
+      _turnaroundController.text = existing.turnaroundTime;
+      _includes.addAll(existing.includes);
+    } else {
+      _titleController.clear();
+      _priceController.clear();
+      _turnaroundController.clear();
+    }
+  }
+
+  @override
+  void dispose() {
+    _titleController.dispose();
+    _priceController.dispose();
+    _turnaroundController.dispose();
+    _includeItemController.dispose();
+    super.dispose();
+  }
+
+  void _closeForm() {
+    if (widget.embedded) {
+      widget.onClose?.call();
+    } else if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  Future<void> _confirmAndDelete() async {
+    final existing = widget.existingTest;
+    if (existing == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Delete Lab Test',
+          style: TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold),
+        ),
+        content: Text('Delete "${existing.title}" permanently?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel', style: TextStyle(color: AppTheme.textSecondary)),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Delete',
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _isDeleting = true);
+    try {
+      await ref.read(labTestProvider.notifier).deleteLabTest(existing.id);
+      if (mounted) _closeForm();
+    } catch (e) {
+      if (mounted) showErrorSnackBar(context, e);
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
     }
   }
 
@@ -94,22 +177,12 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppTheme.backgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(32),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1.5),
-      ),
-      elevation: 20,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 750),
-        padding: const EdgeInsets.all(24),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
+    final formBody = Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
               // Header
               Row(
                 children: [
@@ -150,6 +223,12 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                       ],
                     ),
                   ),
+                  if (widget.embedded)
+                    IconButton(
+                      icon: const Icon(Icons.close, color: AppTheme.textSecondary),
+                      tooltip: 'Close',
+                      onPressed: (_isSubmitting || _isDeleting) ? null : _closeForm,
+                    ),
                 ],
               ),
               const SizedBox(height: 24),
@@ -239,8 +318,35 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                 spacing: 12,
                 runSpacing: 8,
                 children: [
+                  if (widget.existingTest != null)
+                    OutlinedButton.icon(
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: AppTheme.pricePink,
+                        side: const BorderSide(color: AppTheme.pricePink),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed:
+                          (_isSubmitting || _isDeleting) ? null : _confirmAndDelete,
+                      icon: _isDeleting
+                          ? const SizedBox(
+                              width: 16,
+                              height: 16,
+                              child: CircularProgressIndicator(strokeWidth: 2),
+                            )
+                          : const Icon(Icons.delete_outline, size: 18),
+                      label: const Text(
+                        'Delete',
+                        style: TextStyle(fontWeight: FontWeight.bold),
+                      ),
+                    ),
                   TextButton(
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: (_isSubmitting || _isDeleting) ? null : _closeForm,
                     style: TextButton.styleFrom(
                       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -251,16 +357,17 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: AppTheme.primaryGreen,
                       foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 32, vertical: 16),
+                      padding: const EdgeInsets.symmetric(horizontal: 28, vertical: 16),
                       elevation: 8,
                       shadowColor: AppTheme.primaryGreen.withValues(alpha: 0.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                     ),
-                    onPressed: _isSubmitting ? null : () async {
+                    onPressed: (_isSubmitting || _isDeleting) ? null : () async {
                       if (_formKey.currentState!.validate()) {
                         if (_includes.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Please add at least one included test.')),
+                          showErrorSnackBar(
+                            context,
+                            'Please add at least one included test.',
                           );
                           return;
                         }
@@ -282,7 +389,7 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                             await ref.read(labTestProvider.notifier).addLabTest(test);
                           }
                           
-                          if (context.mounted) Navigator.pop(context);
+                          if (context.mounted) _closeForm();
                         } catch (e) {
                           if (context.mounted) showErrorSnackBar(context, e);
                         } finally {
@@ -298,7 +405,23 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
               ),
             ],
           ),
-        ),
+        );
+
+    if (widget.embedded) {
+      return EmbeddedPanelContainer(child: formBody);
+    }
+
+    return Dialog(
+      backgroundColor: AppTheme.backgroundColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(32),
+        side: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1.5),
+      ),
+      elevation: 20,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 750),
+        padding: const EdgeInsets.all(24),
+        child: formBody,
       ),
     );
   }

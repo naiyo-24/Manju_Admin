@@ -7,10 +7,12 @@ import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
+import '../../models/lab_booking.dart';
 import '../../providers/lab_booking_provider.dart';
 import 'widgets/add_lab_booking_dialog.dart';
 import 'widgets/lab_booking_details_dialog.dart';
 import '../../widgets/neumorphic_loader.dart';
+import '../../widgets/responsive_split_pane.dart';
 
 class LabBookingsScreen extends ConsumerStatefulWidget {
   const LabBookingsScreen({super.key});
@@ -23,6 +25,7 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   String _searchQuery = '';
+  LabBooking? _editingBooking;
 
   @override
   void dispose() {
@@ -56,6 +59,8 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
     listenForAsyncError(context, ref, labBookingProvider);
     final labBookingsAsync = ref.watch(labBookingProvider);
 
+    final isWide = ResponsiveSplitPane.isWide(context);
+
     return Scaffold(
       appBar: AdminAppBar(
         title: 'Lab Bookings',
@@ -68,21 +73,32 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.primaryGreen,
-        foregroundColor: Colors.white,
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (ctx) => const AddLabBookingDialog(),
-          );
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Add Booking'),
-      ),
-      body: Padding(
-        padding: AppTheme.defaultScreenPadding,
-        child: Column(
+      floatingActionButton: (isWide && _editingBooking != null)
+          ? null
+          : FloatingActionButton.extended(
+              backgroundColor: AppTheme.primaryGreen,
+              foregroundColor: Colors.white,
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => const AddLabBookingDialog(),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Add Booking'),
+            ),
+      body: ResponsiveSplitPane(
+        sidePanel: _editingBooking != null
+            ? AddLabBookingDialog(
+                key: ValueKey(_editingBooking!.id),
+                existingBooking: _editingBooking,
+                embedded: true,
+                onClose: () => setState(() => _editingBooking = null),
+              )
+            : null,
+        mainContent: Padding(
+          padding: AppTheme.defaultScreenPadding,
+          child: Column(
           children: [
             Row(
               children: [
@@ -232,12 +248,16 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
                             ),
                             tooltip: 'Edit Booking',
                             onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (ctx) => AddLabBookingDialog(
-                                  existingBooking: booking,
-                                ),
-                              );
+                              if (isWide) {
+                                setState(() => _editingBooking = booking);
+                              } else {
+                                showDialog(
+                                  context: context,
+                                  builder: (ctx) => AddLabBookingDialog(
+                                    existingBooking: booking,
+                                  ),
+                                );
+                              }
                             },
                           );
 
@@ -319,6 +339,7 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

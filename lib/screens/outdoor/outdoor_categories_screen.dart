@@ -9,6 +9,7 @@ import '../../../widgets/admin_stat_card.dart';
 import '../../../widgets/client_search_bar.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
+import '../../../widgets/responsive_split_pane.dart';
 import 'widgets/outdoor_category_form_dialog.dart';
 import 'widgets/outdoor_media_widgets.dart';
 
@@ -29,8 +30,23 @@ class _OutdoorCategoriesScreenState
     extends ConsumerState<OutdoorCategoriesScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
+  OutdoorCategory? _editingCategory;
 
   DisplayScope get scope => widget.scope;
+
+  void _openEditForm(OutdoorCategory category) {
+    if (ResponsiveSplitPane.isWide(context)) {
+      setState(() => _editingCategory = category);
+    } else {
+      showDialog(
+        context: context,
+        builder: (_) => OutdoorCategoryFormDialog(
+          existing: category,
+          scope: scope,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -79,29 +95,6 @@ class _OutdoorCategoriesScreenState
           ],
         ),
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _confirmDelete(context, ref, category);
-            },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppTheme.pricePink),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              showDialog(
-                context: context,
-                builder: (_) => OutdoorCategoryFormDialog(
-                  existing: category,
-                  scope: scope,
-                ),
-              );
-            },
-            child: const Text('Edit'),
-          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryGreen,
@@ -113,48 +106,6 @@ class _OutdoorCategoriesScreenState
         ],
       ),
     );
-  }
-
-  Future<void> _confirmDelete(
-    BuildContext context,
-    WidgetRef ref,
-    OutdoorCategory category,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.backgroundColor,
-        title: const Text('Delete Department?'),
-        content: Text('Delete "${category.titleEn ?? category.title}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.pricePink,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    try {
-      await ref
-          .read(outdoorCategoryProvider(scope).notifier)
-          .deleteCategory(category.id);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Delete failed: $e')),
-        );
-      }
-    }
   }
 
   @override
@@ -185,8 +136,17 @@ class _OutdoorCategoriesScreenState
         icon: const Icon(Icons.add),
         label: const Text('Add Department'),
       ),
-      body: Column(
-        children: [
+      body: ResponsiveSplitPane(
+        sidePanel: _editingCategory != null
+            ? OutdoorCategoryFormDialog(
+                existing: _editingCategory!,
+                scope: scope,
+                embedded: true,
+                onClose: () => setState(() => _editingCategory = null),
+              )
+            : null,
+        mainContent: Column(
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
@@ -325,13 +285,7 @@ class _OutdoorCategoriesScreenState
                                   color: AppTheme.accentGreen,
                                 ),
                                 tooltip: 'Edit Department',
-                                onPressed: () => showDialog(
-                                  context: context,
-                                  builder: (_) => OutdoorCategoryFormDialog(
-                                    existing: cat,
-                                    scope: scope,
-                                  ),
-                                ),
+                                onPressed: () => _openEditForm(cat),
                               ),
                             ],
                           ),
@@ -344,6 +298,7 @@ class _OutdoorCategoriesScreenState
             ),
           ),
         ],
+      ),
       ),
     );
   }

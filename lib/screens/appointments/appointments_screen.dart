@@ -7,8 +7,10 @@ import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
+import '../../models/appointment.dart';
 import '../../models/doctor.dart';
 import '../../widgets/neumorphic_loader.dart';
+import '../../widgets/responsive_split_pane.dart';
 import '../../providers/appointment_provider.dart';
 import '../../providers/doctor_provider.dart';
 import 'widgets/add_appointment_dialog.dart';
@@ -27,6 +29,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
   final TextEditingController _searchController = TextEditingController();
   Timer? _searchDebounce;
   String _searchQuery = '';
+  Appointment? _editingAppointment;
 
   @override
   void dispose() {
@@ -74,6 +77,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
       orElse: () => [],
     );
 
+    final isWide = ResponsiveSplitPane.isWide(context);
+
     return Scaffold(
       appBar: AdminAppBar(
         title: 'Appointments',
@@ -86,21 +91,32 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.primaryGreen,
-        foregroundColor: Colors.white,
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (ctx) => const AddAppointmentDialog(),
-          );
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Book Appointment'),
-      ),
-      body: Padding(
-        padding: AppTheme.defaultScreenPadding,
-        child: Column(
+      floatingActionButton: (isWide && _editingAppointment != null)
+          ? null
+          : FloatingActionButton.extended(
+              backgroundColor: AppTheme.primaryGreen,
+              foregroundColor: Colors.white,
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => const AddAppointmentDialog(),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Book Appointment'),
+            ),
+      body: ResponsiveSplitPane(
+        sidePanel: _editingAppointment != null
+            ? AddAppointmentDialog(
+                key: ValueKey(_editingAppointment!.id),
+                existingAppointment: _editingAppointment,
+                embedded: true,
+                onClose: () => setState(() => _editingAppointment = null),
+              )
+            : null,
+        mainContent: Padding(
+          padding: AppTheme.defaultScreenPadding,
+          child: Column(
           children: [
             Row(
               children: [
@@ -369,12 +385,16 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                             ),
                             tooltip: 'Edit Appointment',
                             onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (ctx) => AddAppointmentDialog(
-                                  existingAppointment: appt,
-                                ),
-                              );
+                              if (isWide) {
+                                setState(() => _editingAppointment = appt);
+                              } else {
+                                showDialog(
+                                  context: context,
+                                  builder: (ctx) => AddAppointmentDialog(
+                                    existingAppointment: appt,
+                                  ),
+                                );
+                              }
                             },
                           );
 
@@ -459,6 +479,7 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

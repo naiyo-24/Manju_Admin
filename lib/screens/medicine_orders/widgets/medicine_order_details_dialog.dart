@@ -7,16 +7,21 @@ import '../../../providers/medicine_order_alert_provider.dart';
 import '../../../providers/medicine_order_provider.dart';
 import '../../../themes/app_theme.dart';
 import '../../../widgets/custom_dropdown.dart';
+import '../../../widgets/responsive_split_pane.dart';
 import 'medicine_order_prescription_helper.dart';
 
 class MedicineOrderDetailsDialog extends ConsumerStatefulWidget {
   final MedicineOrder order;
   final String? currentAdminUserId;
+  final bool embedded;
+  final VoidCallback? onClose;
 
   const MedicineOrderDetailsDialog({
     super.key,
     required this.order,
     required this.currentAdminUserId,
+    this.embedded = false,
+    this.onClose,
   });
 
   @override
@@ -26,6 +31,7 @@ class MedicineOrderDetailsDialog extends ConsumerStatefulWidget {
 
 class _MedicineOrderDetailsDialogState
     extends ConsumerState<MedicineOrderDetailsDialog> {
+  final _formKey = GlobalKey<FormState>();
   late MedicineOrder _order;
   late String _status;
   late final TextEditingController _amountController;
@@ -47,15 +53,34 @@ class _MedicineOrderDetailsDialogState
   @override
   void initState() {
     super.initState();
-    _order = widget.order;
+    _amountController = TextEditingController();
+    _adminNotesController = TextEditingController();
+    _loadOrder(widget.order);
+  }
+
+  @override
+  void didUpdateWidget(covariant MedicineOrderDetailsDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.order.id != widget.order.id) {
+      _loadOrder(widget.order);
+    }
+  }
+
+  void _loadOrder(MedicineOrder order) {
+    _order = order;
     final current = _order.status.toUpperCase();
     _status = _updateStatuses.contains(current) ? current : 'CONFIRMED';
-    _amountController = TextEditingController(
-      text: _order.totalAmount != null ? _order.totalAmount.toString() : '',
-    );
-    _adminNotesController = TextEditingController(
-      text: _order.adminNotes ?? '',
-    );
+    _amountController.text =
+        _order.totalAmount != null ? _order.totalAmount.toString() : '';
+    _adminNotesController.text = _order.adminNotes ?? '';
+  }
+
+  void _closeForm() {
+    if (widget.embedded) {
+      widget.onClose?.call();
+    } else if (mounted) {
+      Navigator.pop(context);
+    }
   }
 
   @override
@@ -136,6 +161,7 @@ class _MedicineOrderDetailsDialogState
   }
 
   Future<void> _saveChanges() async {
+    if (!_formKey.currentState!.validate()) return;
     setState(() => _isSaving = true);
     try {
       final payload = <String, dynamic>{
@@ -151,7 +177,7 @@ class _MedicineOrderDetailsDialogState
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Order updated.')),
         );
-        Navigator.pop(context);
+        _closeForm();
       }
     } catch (e) {
       if (mounted) {
@@ -195,7 +221,7 @@ class _MedicineOrderDetailsDialogState
     setState(() => _isDeleting = true);
     try {
       await ref.read(medicineOrderProvider.notifier).deleteOrder(_order.id);
-      if (mounted) Navigator.pop(context);
+      if (mounted) _closeForm();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -212,14 +238,9 @@ class _MedicineOrderDetailsDialogState
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppTheme.backgroundColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 480),
-        padding: const EdgeInsets.all(24),
-        child: SingleChildScrollView(
-          child: Column(
+    final formBody = Form(
+      key: _formKey,
+      child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -237,7 +258,7 @@ class _MedicineOrderDetailsDialogState
                   ),
                   IconButton(
                     icon: const Icon(Icons.close),
-                    onPressed: () => Navigator.pop(context),
+                    onPressed: _closeForm,
                   ),
                 ],
               ),
@@ -427,7 +448,7 @@ class _MedicineOrderDetailsDialogState
                   },
                 ),
                 const SizedBox(height: 10),
-                TextField(
+                TextFormField(
                   controller: _amountController,
                   keyboardType: const TextInputType.numberWithOptions(
                     decimal: true,
@@ -437,9 +458,18 @@ class _MedicineOrderDetailsDialogState
                     border: OutlineInputBorder(),
                     isDense: true,
                   ),
+                  validator: (val) {
+                    final t = val?.trim() ?? '';
+                    if (t.isEmpty) return null;
+                    final parsed = double.tryParse(t);
+                    if (parsed == null || parsed < 0) {
+                      return 'Enter a valid amount';
+                    }
+                    return null;
+                  },
                 ),
                 const SizedBox(height: 10),
-                TextField(
+                TextFormField(
                   controller: _adminNotesController,
                   maxLines: 2,
                   decoration: const InputDecoration(
@@ -496,7 +526,19 @@ class _MedicineOrderDetailsDialogState
               ],
             ],
           ),
-        ),
+        );
+
+    if (widget.embedded) {
+      return EmbeddedPanelContainer(child: formBody);
+    }
+
+    return Dialog(
+      backgroundColor: AppTheme.backgroundColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 480),
+        padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(child: formBody),
       ),
     );
   }

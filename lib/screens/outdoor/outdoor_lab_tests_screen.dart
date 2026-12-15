@@ -9,6 +9,7 @@ import '../../../widgets/admin_stat_card.dart';
 import '../../../widgets/client_search_bar.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
+import '../../../widgets/responsive_split_pane.dart';
 import 'widgets/outdoor_lab_test_form_dialog.dart';
 import 'widgets/outdoor_media_widgets.dart';
 
@@ -28,8 +29,23 @@ class OutdoorLabTestsScreen extends ConsumerStatefulWidget {
 class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
+  OutdoorLabTest? _editingTest;
 
   DisplayScope get scope => widget.scope;
+
+  void _openEditForm(OutdoorLabTest test) {
+    if (ResponsiveSplitPane.isWide(context)) {
+      setState(() => _editingTest = test);
+    } else {
+      showDialog(
+        context: context,
+        builder: (_) => OutdoorLabTestFormDialog(
+          existing: test,
+          scope: scope,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -89,29 +105,6 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
           ),
         ),
         actions: [
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              _confirmDelete(context, ref, test);
-            },
-            child: const Text(
-              'Delete',
-              style: TextStyle(color: AppTheme.pricePink),
-            ),
-          ),
-          TextButton(
-            onPressed: () {
-              Navigator.pop(ctx);
-              showDialog(
-                context: context,
-                builder: (_) => OutdoorLabTestFormDialog(
-                  existing: test,
-                  scope: scope,
-                ),
-              );
-            },
-            child: const Text('Edit'),
-          ),
           ElevatedButton(
             style: ElevatedButton.styleFrom(
               backgroundColor: AppTheme.primaryGreen,
@@ -123,48 +116,6 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
         ],
       ),
     );
-  }
-
-  Future<void> _confirmDelete(
-    BuildContext context,
-    WidgetRef ref,
-    OutdoorLabTest test,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.backgroundColor,
-        title: const Text('Delete Lab Test?'),
-        content: Text('Delete "${test.nameEn}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.pricePink,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    try {
-      await ref
-          .read(outdoorLabTestProvider(scope).notifier)
-          .deleteLabTest(test.id);
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Delete failed: $e')),
-        );
-      }
-    }
   }
 
   @override
@@ -195,8 +146,17 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Add Lab Test'),
       ),
-      body: Column(
-        children: [
+      body: ResponsiveSplitPane(
+        sidePanel: _editingTest != null
+            ? OutdoorLabTestFormDialog(
+                existing: _editingTest!,
+                scope: scope,
+                embedded: true,
+                onClose: () => setState(() => _editingTest = null),
+              )
+            : null,
+        mainContent: Column(
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
@@ -343,13 +303,7 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
                                   color: AppTheme.accentGreen,
                                 ),
                                 tooltip: 'Edit Lab Test',
-                                onPressed: () => showDialog(
-                                  context: context,
-                                  builder: (_) => OutdoorLabTestFormDialog(
-                                    existing: test,
-                                    scope: scope,
-                                  ),
-                                ),
+                                onPressed: () => _openEditForm(test),
                               ),
                             ],
                           ),
@@ -362,6 +316,7 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

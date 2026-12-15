@@ -9,64 +9,37 @@ import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
+import '../../widgets/responsive_split_pane.dart';
 import 'widgets/testimonial_form_dialog.dart';
 
-class TestimonialsScreen extends ConsumerWidget {
+class TestimonialsScreen extends ConsumerStatefulWidget {
   const TestimonialsScreen({super.key});
+
+  @override
+  ConsumerState<TestimonialsScreen> createState() => _TestimonialsScreenState();
+}
+
+class _TestimonialsScreenState extends ConsumerState<TestimonialsScreen> {
+  Testimonial? _editingTestimonial;
+
+  void _openEditForm(Testimonial item) {
+    if (ResponsiveSplitPane.isWide(context)) {
+      setState(() => _editingTestimonial = item);
+    } else {
+      showDialog(
+        context: context,
+        builder: (_) => TestimonialFormDialog(existing: item),
+      );
+    }
+  }
 
   String? _resolveImageUrl(String? url) {
     if (url == null || url.isEmpty) return null;
     return url.startsWith('/') ? '${ApiClient.baseUrl}$url' : url;
   }
 
-  Future<void> _confirmDelete(
-    BuildContext context,
-    WidgetRef ref,
-    Testimonial item,
-  ) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.backgroundColor,
-        title: const Text('Delete Testimonial?'),
-        content: Text('Delete testimonial from "${item.authorName}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.pricePink,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed != true) return;
-
-    try {
-      await ref.read(testimonialProvider.notifier).deleteTestimonial(item.id);
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Testimonial deleted')),
-        );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error deleting testimonial: $e')),
-        );
-      }
-    }
-  }
-
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     listenForAsyncError(context, ref, testimonialProvider);
     final testimonialsAsync = ref.watch(testimonialProvider);
 
@@ -95,8 +68,16 @@ class TestimonialsScreen extends ConsumerWidget {
         icon: const Icon(Icons.add),
         label: const Text('Add Testimonial'),
       ),
-      body: Padding(
-        padding: AppTheme.defaultScreenPadding,
+      body: ResponsiveSplitPane(
+        sidePanel: _editingTestimonial != null
+            ? TestimonialFormDialog(
+                existing: _editingTestimonial!,
+                embedded: true,
+                onClose: () => setState(() => _editingTestimonial = null),
+              )
+            : null,
+        mainContent: Padding(
+          padding: AppTheme.defaultScreenPadding,
         child: Column(
           children: [
             Row(
@@ -180,34 +161,13 @@ class TestimonialsScreen extends ConsumerWidget {
                             },
                           );
 
-                          final actionIcons = Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.edit,
-                                  color: AppTheme.primaryGreen,
-                                ),
-                                tooltip: 'Edit',
-                                onPressed: () {
-                                  showDialog(
-                                    context: context,
-                                    builder: (_) => TestimonialFormDialog(
-                                      existing: item,
-                                    ),
-                                  );
-                                },
-                              ),
-                              IconButton(
-                                icon: const Icon(
-                                  Icons.delete_outline,
-                                  color: AppTheme.pricePink,
-                                ),
-                                tooltip: 'Delete',
-                                onPressed: () =>
-                                    _confirmDelete(context, ref, item),
-                              ),
-                            ],
+                          final actionIcons = IconButton(
+                            icon: const Icon(
+                              Icons.edit,
+                              color: AppTheme.primaryGreen,
+                            ),
+                            tooltip: 'Edit',
+                            onPressed: () => _openEditForm(item),
                           );
 
                           return NeumorphicCard(
@@ -329,6 +289,7 @@ class TestimonialsScreen extends ConsumerWidget {
             ),
           ],
         ),
+      ),
       ),
     );
   }

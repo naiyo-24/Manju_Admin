@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/outdoor_models.dart';
-import '../../../providers/outdoor_providers.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
-import 'outdoor_doctor_form_dialog.dart';
 
-class OutdoorDoctorDetailsDialog extends ConsumerStatefulWidget {
+class OutdoorDoctorDetailsDialog extends StatelessWidget {
   final OutdoorDoctor doctor;
   final DisplayScope scope;
 
@@ -15,15 +12,6 @@ class OutdoorDoctorDetailsDialog extends ConsumerStatefulWidget {
     required this.doctor,
     this.scope = DisplayScope.outdoor,
   });
-
-  @override
-  ConsumerState<OutdoorDoctorDetailsDialog> createState() =>
-      _OutdoorDoctorDetailsDialogState();
-}
-
-class _OutdoorDoctorDetailsDialogState
-    extends ConsumerState<OutdoorDoctorDetailsDialog> {
-  bool _isDeleting = false;
 
   String? _resolveUrl(String? url) {
     if (url == null || url.isEmpty) return null;
@@ -61,51 +49,9 @@ class _OutdoorDoctorDetailsDialogState
     );
   }
 
-  Future<void> _confirmDelete() async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: AppTheme.backgroundColor,
-        title: const Text('Delete Doctor?'),
-        content: Text('Delete "${widget.doctor.nameEn}"?'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            style: ElevatedButton.styleFrom(
-              backgroundColor: AppTheme.pricePink,
-              foregroundColor: Colors.white,
-            ),
-            onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    setState(() => _isDeleting = true);
-    try {
-      await ref
-          .read(outdoorDoctorProvider(widget.scope).notifier)
-          .deleteDoctor(widget.doctor.id);
-      if (mounted) Navigator.pop(context);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Delete failed: $e')),
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _isDeleting = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
-    final d = widget.doctor;
+    final d = doctor;
     final photoUrl = _resolveUrl(d.imageUrl);
     final diseaseUrl = _resolveUrl(d.diseaseImageUrl);
 
@@ -187,7 +133,7 @@ class _OutdoorDoctorDetailsDialogState
               _row('Time', d.scheduleTimeEn),
               _row('Address', d.addressEn),
               const Divider(height: 24),
-              _row('Screen', widget.scope.screenTitle),
+              _row('Screen', scope.screenTitle),
               _row('Active', d.isActive ? 'Yes' : 'No'),
               _row('Sort Order', d.sortOrder.toString()),
             ],
@@ -195,28 +141,6 @@ class _OutdoorDoctorDetailsDialogState
         ),
       ),
       actions: [
-        TextButton(
-          onPressed: _isDeleting ? null : _confirmDelete,
-          child: const Text(
-            'Delete',
-            style: TextStyle(color: AppTheme.pricePink),
-          ),
-        ),
-        TextButton(
-          onPressed: _isDeleting
-              ? null
-              : () {
-                  Navigator.pop(context);
-                  showDialog(
-                    context: context,
-                    builder: (_) => OutdoorDoctorFormDialog(
-                      existing: d,
-                      scope: widget.scope,
-                    ),
-                  );
-                },
-          child: const Text('Edit'),
-        ),
         ElevatedButton(
           style: ElevatedButton.styleFrom(
             backgroundColor: AppTheme.primaryGreen,

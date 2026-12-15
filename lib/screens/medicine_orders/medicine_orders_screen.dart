@@ -12,6 +12,7 @@ import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
+import '../../widgets/responsive_split_pane.dart';
 import 'widgets/add_medicine_order_dialog.dart';
 import 'widgets/medicine_order_details_dialog.dart';
 import 'widgets/medicine_order_prescription_helper.dart';
@@ -31,6 +32,7 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
   String? _selectedStatus;
   String? _acceptingOrderId;
   String? _downloadingOrderId;
+  MedicineOrder? _editingOrder;
 
   @override
   void dispose() {
@@ -92,6 +94,20 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
     }
   }
 
+  void _openOrderDetails(MedicineOrder order, String? currentAdminId) {
+    if (ResponsiveSplitPane.isWide(context)) {
+      setState(() => _editingOrder = order);
+    } else {
+      showDialog(
+        context: context,
+        builder: (_) => MedicineOrderDetailsDialog(
+          order: order,
+          currentAdminUserId: currentAdminId,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     listenForAsyncError(context, ref, medicineOrderProvider);
@@ -121,8 +137,17 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Add Medicine Order'),
       ),
-      body: Padding(
-        padding: AppTheme.defaultScreenPadding,
+      body: ResponsiveSplitPane(
+        sidePanel: _editingOrder != null
+            ? MedicineOrderDetailsDialog(
+                order: _editingOrder!,
+                currentAdminUserId: currentAdminId,
+                embedded: true,
+                onClose: () => setState(() => _editingOrder = null),
+              )
+            : null,
+        mainContent: Padding(
+          padding: AppTheme.defaultScreenPadding,
         child: Column(
           children: [
             Row(
@@ -307,13 +332,7 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
 
                       return NeumorphicCard(
                         padding: 16,
-                        onTap: () => showDialog(
-                          context: context,
-                          builder: (_) => MedicineOrderDetailsDialog(
-                            order: order,
-                            currentAdminUserId: currentAdminId,
-                          ),
-                        ),
+                        onTap: () => _openOrderDetails(order, currentAdminId),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -490,6 +509,7 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

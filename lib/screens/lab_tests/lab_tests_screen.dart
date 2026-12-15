@@ -13,6 +13,7 @@ import '../../providers/lab_test_provider.dart';
 import 'widgets/add_lab_test_dialog.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
+import '../../widgets/responsive_split_pane.dart';
 
 class LabTestsScreen extends ConsumerStatefulWidget {
   const LabTestsScreen({super.key});
@@ -24,6 +25,7 @@ class LabTestsScreen extends ConsumerStatefulWidget {
 class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  LabTest? _editingTest;
 
   @override
   void dispose() {
@@ -161,6 +163,8 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
     listenForAsyncError(context, ref, labTestProvider);
     final labTestsAsync = ref.watch(labTestProvider);
 
+    final isWide = ResponsiveSplitPane.isWide(context);
+
     return Scaffold(
       appBar: AdminAppBar(
         title: 'Lab Tests',
@@ -217,15 +221,27 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.primaryGreen,
-        foregroundColor: Colors.white,
-        onPressed: () => _showActionSheet(context),
-        icon: const Icon(Icons.add),
-        label: const Text('Add New...'),
-      ),
-      body: Column(
-        children: [
+      floatingActionButton: (isWide && _editingTest != null)
+          ? null
+          : FloatingActionButton.extended(
+              backgroundColor: AppTheme.primaryGreen,
+              foregroundColor: Colors.white,
+              onPressed: () => _showActionSheet(context),
+              icon: const Icon(Icons.add),
+              label: const Text('Add New...'),
+            ),
+      body: ResponsiveSplitPane(
+        sidePanel: _editingTest != null
+            ? AddLabTestDialog(
+                key: ValueKey(_editingTest!.id),
+                isPackage: _editingTest!.type == 'PACKAGE',
+                existingTest: _editingTest,
+                embedded: true,
+                onClose: () => setState(() => _editingTest = null),
+              )
+            : null,
+        mainContent: Column(
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
@@ -358,13 +374,17 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
                           icon: const Icon(Icons.edit, color: AppTheme.accentGreen),
                           tooltip: 'Edit',
                           onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (context) => AddLabTestDialog(
-                                isPackage: isPackage,
-                                existingTest: test,
-                              ),
-                            );
+                            if (isWide) {
+                              setState(() => _editingTest = test);
+                            } else {
+                              showDialog(
+                                context: context,
+                                builder: (context) => AddLabTestDialog(
+                                  isPackage: isPackage,
+                                  existingTest: test,
+                                ),
+                              );
+                            }
                           },
                         ),
                         IconButton(
@@ -526,6 +546,7 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
         ),
           ),
         ],
+      ),
       ),
     );
   }

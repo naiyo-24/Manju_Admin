@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
@@ -6,11 +8,20 @@ import '../../../models/lab_booking.dart';
 import '../../../providers/lab_booking_provider.dart';
 import '../../../providers/lab_test_provider.dart';
 import '../../../widgets/custom_dropdown.dart';
+import '../../../widgets/error_feedback.dart';
+import '../../../widgets/responsive_split_pane.dart';
 
 class AddLabBookingDialog extends ConsumerStatefulWidget {
   final LabBooking? existingBooking;
+  final bool embedded;
+  final VoidCallback? onClose;
 
-  const AddLabBookingDialog({super.key, this.existingBooking});
+  const AddLabBookingDialog({
+    super.key,
+    this.existingBooking,
+    this.embedded = false,
+    this.onClose,
+  });
 
   @override
   ConsumerState<AddLabBookingDialog> createState() => _AddLabBookingDialogState();
@@ -27,7 +38,10 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
   
   DateTime selectedDate = DateTime.now();
   String selectedStatus = 'PENDING_CONFIRMATION';
+  Uint8List? _reportBytes;
+  String? _reportFileName;
   bool _isSubmitting = false;
+  bool _isDeleting = false;
   
   // Real cart using LabTest id and properties
   List<Map<String, dynamic>> cartItems = [];
@@ -38,7 +52,21 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
   @override
   void initState() {
     super.initState();
-    final existing = widget.existingBooking;
+    _syncFromBooking(widget.existingBooking);
+  }
+
+  @override
+  void didUpdateWidget(covariant AddLabBookingDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.existingBooking?.id != widget.existingBooking?.id) {
+      _syncFromBooking(widget.existingBooking);
+    }
+  }
+
+  void _syncFromBooking(LabBooking? existing) {
+    _reportBytes = null;
+    _reportFileName = null;
+    _selectedTestId = null;
     if (existing != null) {
       userIdController.text = existing.userId;
       nameController.text = existing.formDetails?['patient_name']?.toString() ?? '';
@@ -50,14 +78,106 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
       cartItems = existing.bookedItems
           .map((item) => Map<String, dynamic>.from(item))
           .toList();
+    } else {
+      userIdController.clear();
+      nameController.clear();
+      ageController.clear();
+      genderController.clear();
+      notesController.clear();
+      selectedDate = DateTime.now();
+      selectedStatus = 'PENDING_CONFIRMATION';
+      cartItems = [];
     }
   }
 
-  Widget _buildTextField(String label, IconData icon, {int maxLines = 1, TextEditingController? controller, bool readOnly = false}) {
+  @override
+  void dispose() {
+    nameController.dispose();
+    userIdController.dispose();
+    ageController.dispose();
+    genderController.dispose();
+    notesController.dispose();
+    super.dispose();
+  }
+
+  void _closeForm() {
+    if (widget.embedded) {
+      widget.onClose?.call();
+    } else if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  Future<void> _confirmAndDelete() async {
+    final existing = widget.existingBooking;
+    if (existing == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Delete Booking?',
+          style: TextStyle(color: AppTheme.primaryGreen),
+        ),
+        content: const Text('Are you sure you want to delete this lab booking?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'No',
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.pricePink,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Yes, Delete',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _isDeleting = true);
+    try {
+      await ref.read(labBookingProvider.notifier).deleteLabBooking(existing.id);
+      if (mounted) _closeForm();
+    } catch (e) {
+      if (mounted) showErrorSnackBar(context, e);
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
+    }
+  }
+
+  Widget _buildTextField(
+    String label,
+    IconData icon, {
+    int maxLines = 1,
+    TextEditingController? controller,
+    bool readOnly = false,
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
+  }) {
     return TextFormField(
       controller: controller,
       maxLines: maxLines,
       readOnly: readOnly,
+      keyboardType: keyboardType,
+      validator: validator,
       decoration: InputDecoration(
         labelText: label,
         prefixIcon: Icon(icon, color: AppTheme.accentGreen),
@@ -109,40 +229,85 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
     );
     final labTestsAsync = ref.watch(labTestProvider);
 
-    return Dialog(
-      backgroundColor: AppTheme.backgroundColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 750),
-        padding: const EdgeInsets.all(32),
-        child: Form(
-          key: _formKey,
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
+    final formBody = Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
             children: [
-              Text(
-                _isEditing ? 'Edit Lab Booking' : 'Add Lab Booking',
-                style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen),
-              ),
-              const SizedBox(height: 24),
               Expanded(
-                child: ListView(
+                child: Text(
+                  _isEditing ? 'Edit Lab Booking' : 'Add Lab Booking',
+                  style: const TextStyle(
+                    fontSize: 24,
+                    fontWeight: FontWeight.w900,
+                    color: AppTheme.primaryGreen,
+                  ),
+                ),
+              ),
+              if (widget.embedded)
+                IconButton(
+                  icon: const Icon(Icons.close, color: AppTheme.textSecondary),
+                  tooltip: 'Close',
+                  onPressed: (_isSubmitting || _isDeleting) ? null : _closeForm,
+                ),
+            ],
+          ),
+          const SizedBox(height: 24),
+          Expanded(
+            child: ListView(
+              children: [
+                // Patient Details
+                const Text('Patient Details', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
+                const SizedBox(height: 12),
+                _buildTextField(
+                  'Phone Number / User ID (Required)',
+                  Icons.phone,
+                  controller: userIdController,
+                  readOnly: _isEditing,
+                  validator: (v) {
+                    final raw = v?.trim() ?? '';
+                    if (raw.isEmpty) return 'User ID or Phone Number is required';
+                    final isUuid = RegExp(
+                      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+                    ).hasMatch(raw);
+                    final normalized = raw.replaceAll(RegExp(r'[\s-]'), '');
+                    final isPhone = RegExp(r'^(\+91|0)?\d{10}$').hasMatch(normalized);
+                    if (!isUuid && !isPhone) {
+                      return 'Enter a valid UUID or 10-digit phone number';
+                    }
+                    return null;
+                  },
+                ),
+                const SizedBox(height: 16),
+                _buildTextField(
+                  'Patient Name',
+                  Icons.person,
+                  controller: nameController,
+                  validator: (v) =>
+                      (v == null || v.trim().isEmpty) ? 'Patient name is required' : null,
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Patient Details
-                    const Text('Patient Details', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
-                    const SizedBox(height: 12),
-                    _buildTextField(
-                      'Phone Number / User ID (Required)',
-                      Icons.phone,
-                      controller: userIdController,
-                      readOnly: _isEditing,
+                    Expanded(
+                      child: _buildTextField(
+                        'Age (Optional)',
+                        Icons.cake,
+                        controller: ageController,
+                        keyboardType: TextInputType.number,
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) return null;
+                          final parsed = int.tryParse(v.trim());
+                          if (parsed == null || parsed <= 0 || parsed > 130) {
+                            return 'Invalid age';
+                          }
+                          return null;
+                        },
+                      ),
                     ),
-                    const SizedBox(height: 16),
-                    _buildTextField('Patient Name (Optional)', Icons.person, controller: nameController),
-                    const SizedBox(height: 16),
-                    Row(
-                      children: [
-                        Expanded(child: _buildTextField('Age (Optional)', Icons.cake, controller: ageController)),
                         const SizedBox(width: 16),
                         Expanded(child: _buildTextField('Gender (Optional)', Icons.people, controller: genderController)),
                       ],
@@ -323,13 +488,79 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                   spacing: 12,
                   runSpacing: 8,
                   children: [
+                    if (_isEditing) ...[
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.primaryGreen,
+                          side: const BorderSide(color: AppTheme.primaryGreen),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed: (_isSubmitting || _isDeleting)
+                            ? null
+                            : () async {
+                                final result = await FilePicker.pickFile(
+                                  type: FileType.custom,
+                                  allowedExtensions: ['jpg', 'jpeg', 'png', 'pdf'],
+                                );
+                                if (result != null) {
+                                  final bytes = await result.readAsBytes();
+                                  if (bytes.isNotEmpty && mounted) {
+                                    setState(() {
+                                      _reportBytes = bytes;
+                                      _reportFileName = result.name;
+                                      selectedStatus = 'REPORT_READY';
+                                    });
+                                  }
+                                }
+                              },
+                        icon: const Icon(Icons.upload_file, size: 18),
+                        label: Text(
+                          _reportFileName ?? 'Upload Report',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.pricePink,
+                          side: const BorderSide(color: AppTheme.pricePink),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed:
+                            (_isSubmitting || _isDeleting) ? null : _confirmAndDelete,
+                        icon: _isDeleting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.delete_outline, size: 18),
+                        label: const Text(
+                          'Delete',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
+                    ],
                     OutlinedButton(
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppTheme.primaryGreen,
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: (_isSubmitting || _isDeleting) ? null : _closeForm,
                       child: const Text('Cancel', style: TextStyle(fontWeight: FontWeight.bold)),
                     ),
                     ElevatedButton(
@@ -339,31 +570,19 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
-                      onPressed: _isSubmitting ? null : () async {
+                      onPressed: (_isSubmitting || _isDeleting) ? null : () async {
+                        if (!_formKey.currentState!.validate()) return;
                         if (cartItems.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Please add at least one test to booking.')),
+                          showErrorSnackBar(
+                            context,
+                            'Please add at least one test to booking.',
                           );
                           return;
                         }
 
                         final inputUserId = userIdController.text.trim();
-                        if (inputUserId.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Please enter a User ID or Phone Number')),
-                          );
-                          return;
-                        }
-                        
                         final isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(inputUserId);
                         final normalizedPhone = inputUserId.replaceAll(RegExp(r'[\s-]'), '');
-                        final isPhone = RegExp(r'^(\+91|0)?\d{10}$').hasMatch(normalizedPhone);
-                        if (!isUuid && !isPhone) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(content: Text('Please enter a valid UUID or a 10-digit phone number.')),
-                          );
-                          return;
-                        }
                         final resolvedInput = isUuid
                             ? inputUserId
                             : normalizedPhone.substring(normalizedPhone.length - 10);
@@ -386,6 +605,13 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                               formDetails: formDetailsMap,
                             );
                             await ref.read(labBookingProvider.notifier).editLabBooking(updatedBooking);
+                            if (_reportBytes != null) {
+                              await ref.read(labBookingProvider.notifier).uploadReport(
+                                    updatedBooking.id,
+                                    _reportBytes!,
+                                    _reportFileName ?? 'report.pdf',
+                                  );
+                            }
                           } else {
                             final booking = LabBooking(
                               id: '', // generated in notifier
@@ -401,13 +627,9 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                             await ref.read(labBookingProvider.notifier).addLabBooking(booking);
                           }
 
-                          if (context.mounted) Navigator.pop(context);
+                          if (context.mounted) _closeForm();
                         } catch (e) {
-                          if (context.mounted) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Error saving booking: $e')),
-                            );
-                          }
+                          if (context.mounted) showErrorSnackBar(context, e);
                         } finally {
                           if (context.mounted) setState(() => _isSubmitting = false);
                         }
@@ -421,7 +643,19 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
               ),
             ],
           ),
-        ),
+        );
+
+    if (widget.embedded) {
+      return EmbeddedPanelContainer(padding: const EdgeInsets.all(24), child: formBody);
+    }
+
+    return Dialog(
+      backgroundColor: AppTheme.backgroundColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(32)),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 500, maxHeight: 750),
+        padding: const EdgeInsets.all(32),
+        child: formBody,
       ),
     );
   }

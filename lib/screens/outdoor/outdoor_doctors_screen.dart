@@ -10,6 +10,7 @@ import '../../../widgets/admin_stat_card.dart';
 import '../../../widgets/client_search_bar.dart';
 import '../../../widgets/neumorphic_card.dart';
 import '../../../widgets/neumorphic_loader.dart';
+import '../../../widgets/responsive_split_pane.dart';
 import 'widgets/outdoor_doctor_details_dialog.dart';
 import 'widgets/outdoor_doctor_form_dialog.dart';
 
@@ -29,8 +30,23 @@ class OutdoorDoctorsScreen extends ConsumerStatefulWidget {
 class _OutdoorDoctorsScreenState extends ConsumerState<OutdoorDoctorsScreen> {
   final _searchController = TextEditingController();
   String _searchQuery = '';
+  OutdoorDoctor? _editingDoctor;
 
   DisplayScope get scope => widget.scope;
+
+  void _openEditForm(OutdoorDoctor doc) {
+    if (ResponsiveSplitPane.isWide(context)) {
+      setState(() => _editingDoctor = doc);
+    } else {
+      showDialog(
+        context: context,
+        builder: (_) => OutdoorDoctorFormDialog(
+          existing: doc,
+          scope: scope,
+        ),
+      );
+    }
+  }
 
   @override
   void dispose() {
@@ -71,8 +87,17 @@ class _OutdoorDoctorsScreenState extends ConsumerState<OutdoorDoctorsScreen> {
         icon: const Icon(Icons.add),
         label: const Text('Add Doctor'),
       ),
-      body: Column(
-        children: [
+      body: ResponsiveSplitPane(
+        sidePanel: _editingDoctor != null
+            ? OutdoorDoctorFormDialog(
+                existing: _editingDoctor!,
+                scope: scope,
+                embedded: true,
+                onClose: () => setState(() => _editingDoctor = null),
+              )
+            : null,
+        mainContent: Column(
+          children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
             child: Row(
@@ -250,13 +275,7 @@ class _OutdoorDoctorsScreenState extends ConsumerState<OutdoorDoctorsScreen> {
                                   color: AppTheme.accentGreen,
                                 ),
                                 tooltip: 'Edit Doctor',
-                                onPressed: () => showDialog(
-                                  context: context,
-                                  builder: (_) => OutdoorDoctorFormDialog(
-                                    existing: doc,
-                                    scope: scope,
-                                  ),
-                                ),
+                                onPressed: () => _openEditForm(doc),
                               ),
                             ],
                           ),
@@ -269,6 +288,7 @@ class _OutdoorDoctorsScreenState extends ConsumerState<OutdoorDoctorsScreen> {
             ),
           ),
         ],
+      ),
       ),
     );
   }

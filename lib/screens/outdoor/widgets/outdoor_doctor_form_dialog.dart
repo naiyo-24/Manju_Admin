@@ -7,16 +7,21 @@ import '../../../providers/outdoor_providers.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
 import '../../../widgets/error_feedback.dart';
+import '../../../widgets/responsive_split_pane.dart';
 import 'outdoor_category_form_dialog.dart';
 
 class OutdoorDoctorFormDialog extends ConsumerStatefulWidget {
   final OutdoorDoctor? existing;
   final DisplayScope scope;
+  final bool embedded;
+  final VoidCallback? onClose;
 
   const OutdoorDoctorFormDialog({
     super.key,
     this.existing,
     this.scope = DisplayScope.outdoor,
+    this.embedded = false,
+    this.onClose,
   });
 
   @override
@@ -55,36 +60,115 @@ class _OutdoorDoctorFormDialogState
   Uint8List? _diseaseImageBytes;
   String? _diseaseImageName;
   bool _isSaving = false;
+  bool _isDeleting = false;
 
   bool get _isEditing => widget.existing != null;
 
   @override
   void initState() {
     super.initState();
-    final e = widget.existing;
-    _nameBn = TextEditingController(text: e?.name ?? '');
-    _qualificationsBn = TextEditingController(
-      text: e?.qualifications.join(', ') ?? '',
-    );
-    _expBadgeBn = TextEditingController(text: e?.experienceBadge ?? '');
-    _dayBn = TextEditingController(text: e?.scheduleDay ?? '');
-    _timeBn = TextEditingController(text: e?.scheduleTime ?? '');
-    _addressBn = TextEditingController(text: e?.address ?? '');
+    _nameBn = TextEditingController();
+    _qualificationsBn = TextEditingController();
+    _expBadgeBn = TextEditingController();
+    _dayBn = TextEditingController();
+    _timeBn = TextEditingController();
+    _addressBn = TextEditingController();
 
-    _nameEn = TextEditingController(text: e?.nameEn ?? '');
-    _qualificationsEn = TextEditingController(
-      text: e?.qualificationsEn.join(', ') ?? '',
-    );
-    _expBadgeEn = TextEditingController(text: e?.experienceBadgeEn ?? '');
-    _dayEn = TextEditingController(text: e?.scheduleDayEn ?? '');
-    _timeEn = TextEditingController(text: e?.scheduleTimeEn ?? '');
-    _addressEn = TextEditingController(text: e?.addressEn ?? '');
+    _nameEn = TextEditingController();
+    _qualificationsEn = TextEditingController();
+    _expBadgeEn = TextEditingController();
+    _dayEn = TextEditingController();
+    _timeEn = TextEditingController();
+    _addressEn = TextEditingController();
+    _sortOrderController = TextEditingController();
+
+    _loadExisting(widget.existing);
+  }
+
+  @override
+  void didUpdateWidget(covariant OutdoorDoctorFormDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.existing?.id != widget.existing?.id ||
+        oldWidget.scope != widget.scope) {
+      _loadExisting(widget.existing);
+    }
+  }
+
+  void _loadExisting(OutdoorDoctor? e) {
+    _nameBn.text = e?.name ?? '';
+    _qualificationsBn.text = e?.qualifications.join(', ') ?? '';
+    _expBadgeBn.text = e?.experienceBadge ?? '';
+    _dayBn.text = e?.scheduleDay ?? '';
+    _timeBn.text = e?.scheduleTime ?? '';
+    _addressBn.text = e?.address ?? '';
+
+    _nameEn.text = e?.nameEn ?? '';
+    _qualificationsEn.text = e?.qualificationsEn.join(', ') ?? '';
+    _expBadgeEn.text = e?.experienceBadgeEn ?? '';
+    _dayEn.text = e?.scheduleDayEn ?? '';
+    _timeEn.text = e?.scheduleTimeEn ?? '';
+    _addressEn.text = e?.addressEn ?? '';
 
     _selectedCategoryId = e?.categoryId;
-    _sortOrderController = TextEditingController(
-      text: (e?.sortOrder ?? 0).toString(),
-    );
+    _sortOrderController.text = (e?.sortOrder ?? 0).toString();
     _isActive = e?.isActive ?? true;
+    _alsoAddToOtherScreen = false;
+    _imageBytes = null;
+    _imageName = null;
+    _diseaseImageBytes = null;
+    _diseaseImageName = null;
+  }
+
+  void _closeForm() {
+    if (widget.embedded) {
+      widget.onClose?.call();
+    } else if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  Future<void> _confirmAndDelete() async {
+    final existing = widget.existing;
+    if (existing == null) return;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundColor,
+        title: const Text('Delete Doctor?'),
+        content: Text('Delete "${existing.nameEn}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.pricePink,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isDeleting = true);
+    try {
+      await ref
+          .read(outdoorDoctorProvider(widget.scope).notifier)
+          .deleteDoctor(existing.id);
+      if (mounted) _closeForm();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Delete failed: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
+    }
   }
 
   @override
@@ -183,7 +267,7 @@ class _OutdoorDoctorFormDialogState
             .syncDoctor(doctor, sourceScope: widget.scope);
       }
 
-      if (mounted) Navigator.pop(context);
+      if (mounted) _closeForm();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -481,26 +565,34 @@ class _OutdoorDoctorFormDialogState
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      backgroundColor: AppTheme.backgroundColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(
-        _isEditing
-            ? 'Edit ${widget.scope.screenTitle} Doctor'
-            : 'Add ${widget.scope.screenTitle} Doctor',
-        style: const TextStyle(
-          color: AppTheme.primaryGreen,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      content: SizedBox(
-        width: 520,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    final formBody = Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _isEditing
+                      ? 'Edit ${widget.scope.screenTitle} Doctor'
+                      : 'Add ${widget.scope.screenTitle} Doctor',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    color: AppTheme.primaryGreen,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (widget.embedded)
+                IconButton(
+                  icon: const Icon(Icons.close, color: AppTheme.textSecondary),
+                  onPressed: (_isSaving || _isDeleting) ? null : _closeForm,
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                   children: [
@@ -642,34 +734,69 @@ class _OutdoorDoctorFormDialogState
                       ? null
                       : (v) => setState(() => _isActive = v),
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _isSaving ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primaryGreen,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: _isSaving ? null : _submit,
-          child: _isSaving
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              if (_isEditing)
+                OutlinedButton.icon(
+                  onPressed: (_isSaving || _isDeleting)
+                      ? null
+                      : _confirmAndDelete,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.pricePink,
+                    side: const BorderSide(color: AppTheme.pricePink),
                   ),
-                )
-              : Text(_isEditing ? 'Save Changes' : 'Create Doctor'),
-        ),
-      ],
+                  icon: _isDeleting
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Delete'),
+                ),
+              TextButton(
+                onPressed: (_isSaving || _isDeleting) ? null : _closeForm,
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryGreen,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: (_isSaving || _isDeleting) ? null : _submit,
+                child: _isSaving
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(_isEditing ? 'Save Changes' : 'Create Doctor'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (widget.embedded) {
+      return EmbeddedPanelContainer(child: formBody);
+    }
+
+    return Dialog(
+      backgroundColor: AppTheme.backgroundColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 540, maxHeight: 780),
+        padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(child: formBody),
+      ),
     );
   }
 }

@@ -6,11 +6,19 @@ import '../../../models/testimonial.dart';
 import '../../../providers/testimonial_provider.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
+import '../../../widgets/responsive_split_pane.dart';
 
 class TestimonialFormDialog extends ConsumerStatefulWidget {
   final Testimonial? existing;
+  final bool embedded;
+  final VoidCallback? onClose;
 
-  const TestimonialFormDialog({super.key, this.existing});
+  const TestimonialFormDialog({
+    super.key,
+    this.existing,
+    this.embedded = false,
+    this.onClose,
+  });
 
   @override
   ConsumerState<TestimonialFormDialog> createState() =>
@@ -28,20 +36,92 @@ class _TestimonialFormDialogState extends ConsumerState<TestimonialFormDialog> {
   late bool _isActive;
   Uint8List? _selectedImageBytes;
   bool _isLoading = false;
+  bool _isDeleting = false;
 
   bool get _isEditing => widget.existing != null;
 
   @override
   void initState() {
     super.initState();
-    _authorController =
-        TextEditingController(text: widget.existing?.authorName ?? '');
-    _roleController =
-        TextEditingController(text: widget.existing?.roleOrTitle ?? '');
-    _messageController =
-        TextEditingController(text: widget.existing?.message ?? '');
-    _rating = widget.existing?.rating ?? 5;
-    _isActive = widget.existing?.isActive ?? true;
+    _authorController = TextEditingController();
+    _roleController = TextEditingController();
+    _messageController = TextEditingController();
+    _loadExisting(widget.existing);
+  }
+
+  @override
+  void didUpdateWidget(covariant TestimonialFormDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.existing?.id != widget.existing?.id) {
+      _loadExisting(widget.existing);
+    }
+  }
+
+  void _loadExisting(Testimonial? existing) {
+    _authorController.text = existing?.authorName ?? '';
+    _roleController.text = existing?.roleOrTitle ?? '';
+    _messageController.text = existing?.message ?? '';
+    _rating = existing?.rating ?? 5;
+    _isActive = existing?.isActive ?? true;
+    _selectedImageBytes = null;
+  }
+
+  void _closeForm() {
+    if (widget.embedded) {
+      widget.onClose?.call();
+    } else if (mounted) {
+      Navigator.pop(context);
+    }
+  }
+
+  Future<void> _confirmAndDelete() async {
+    final existing = widget.existing;
+    if (existing == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundColor,
+        title: const Text('Delete Testimonial?'),
+        content: Text('Delete testimonial from "${existing.authorName}"?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.pricePink,
+              foregroundColor: Colors.white,
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true || !mounted) return;
+
+    setState(() => _isDeleting = true);
+    try {
+      await ref
+          .read(testimonialProvider.notifier)
+          .deleteTestimonial(existing.id);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Testimonial deleted')),
+        );
+        _closeForm();
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error deleting testimonial: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
+    }
   }
 
   @override
@@ -104,7 +184,7 @@ class _TestimonialFormDialogState extends ConsumerState<TestimonialFormDialog> {
         );
       }
 
-      if (mounted) Navigator.pop(context);
+      if (mounted) _closeForm();
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -120,25 +200,32 @@ class _TestimonialFormDialogState extends ConsumerState<TestimonialFormDialog> {
   Widget build(BuildContext context) {
     final existingImageUrl = _resolveImageUrl(widget.existing?.imageUrl);
 
-    return AlertDialog(
-      backgroundColor: AppTheme.backgroundColor,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: Text(
-        _isEditing ? 'Edit Testimonial' : 'Add Testimonial',
-        style: const TextStyle(
-          color: AppTheme.primaryGreen,
-          fontWeight: FontWeight.bold,
-        ),
-      ),
-      content: SizedBox(
-        width: 460,
-        child: SingleChildScrollView(
-          child: Form(
-            key: _formKey,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
+    final formBody = Form(
+      key: _formKey,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  _isEditing ? 'Edit Testimonial' : 'Add Testimonial',
+                  style: const TextStyle(
+                    fontSize: 20,
+                    color: AppTheme.primaryGreen,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+              if (widget.embedded)
+                IconButton(
+                  icon: const Icon(Icons.close, color: AppTheme.textSecondary),
+                  onPressed: (_isLoading || _isDeleting) ? null : _closeForm,
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
                 Center(
                   child: GestureDetector(
                     onTap: _isLoading ? null : _pickImage,
@@ -232,34 +319,69 @@ class _TestimonialFormDialogState extends ConsumerState<TestimonialFormDialog> {
                       ? null
                       : (val) => setState(() => _isActive = val),
                 ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      actions: [
-        TextButton(
-          onPressed: _isLoading ? null : () => Navigator.pop(context),
-          child: const Text('Cancel'),
-        ),
-        ElevatedButton(
-          style: ElevatedButton.styleFrom(
-            backgroundColor: AppTheme.primaryGreen,
-            foregroundColor: Colors.white,
-          ),
-          onPressed: _isLoading ? null : _submit,
-          child: _isLoading
-              ? const SizedBox(
-                  width: 18,
-                  height: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: Colors.white,
+          const SizedBox(height: 16),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 12,
+            runSpacing: 8,
+            children: [
+              if (_isEditing)
+                OutlinedButton.icon(
+                  onPressed: (_isLoading || _isDeleting)
+                      ? null
+                      : _confirmAndDelete,
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: AppTheme.pricePink,
+                    side: const BorderSide(color: AppTheme.pricePink),
                   ),
-                )
-              : Text(_isEditing ? 'Save Changes' : 'Create'),
-        ),
-      ],
+                  icon: _isDeleting
+                      ? const SizedBox(
+                          width: 14,
+                          height: 14,
+                          child: CircularProgressIndicator(strokeWidth: 2),
+                        )
+                      : const Icon(Icons.delete_outline, size: 18),
+                  label: const Text('Delete'),
+                ),
+              TextButton(
+                onPressed: (_isLoading || _isDeleting) ? null : _closeForm,
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryGreen,
+                  foregroundColor: Colors.white,
+                ),
+                onPressed: (_isLoading || _isDeleting) ? null : _submit,
+                child: _isLoading
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Text(_isEditing ? 'Save Changes' : 'Create'),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+
+    if (widget.embedded) {
+      return EmbeddedPanelContainer(child: formBody);
+    }
+
+    return Dialog(
+      backgroundColor: AppTheme.backgroundColor,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 480, maxHeight: 720),
+        padding: const EdgeInsets.all(24),
+        child: SingleChildScrollView(child: formBody),
+      ),
     );
   }
 }
