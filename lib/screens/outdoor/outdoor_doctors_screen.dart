@@ -191,7 +191,12 @@ class _OutdoorDoctorsScreenState extends ConsumerState<OutdoorDoctorsScreen> {
                   builder: (context, constraints) {
                     final isCompact = constraints.maxWidth < 500;
 
-                    return ListView.separated(
+                    return RefreshIndicator(
+                      color: AppTheme.primaryGreen,
+                      onRefresh: () => ref
+                          .read(outdoorDoctorProvider(scope).notifier)
+                          .refresh(),
+                      child: ListView.separated(
                       physics: const BouncingScrollPhysics(
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
@@ -281,7 +286,8 @@ class _OutdoorDoctorsScreenState extends ConsumerState<OutdoorDoctorsScreen> {
                           ),
                         );
                       },
-                    );
+                    ),
+                  );
                   },
                 );
               },

@@ -284,7 +284,11 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                   final notifier = ref.read(medicineOrderProvider.notifier);
                   final showLoadMore = notifier.hasMore;
 
-                  return ListView.separated(
+                  return RefreshIndicator(
+                    color: AppTheme.primaryGreen,
+                    onRefresh: () =>
+                        ref.read(medicineOrderProvider.notifier).refresh(),
+                    child: ListView.separated(
                     physics: const BouncingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
@@ -503,7 +507,8 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                         ),
                       );
                     },
-                  );
+                  ),
+                );
                 },
               ),
             ),

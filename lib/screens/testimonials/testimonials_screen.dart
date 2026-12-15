@@ -130,7 +130,12 @@ class _TestimonialsScreenState extends ConsumerState<TestimonialsScreen> {
                     builder: (context, constraints) {
                       final isCompact = constraints.maxWidth < 500;
 
-                      return ListView.separated(
+                      return RefreshIndicator(
+                        color: AppTheme.primaryGreen,
+                        onRefresh: () => ref
+                            .read(testimonialProvider.notifier)
+                            .loadTestimonials(),
+                        child: ListView.separated(
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
@@ -281,8 +286,9 @@ class _TestimonialsScreenState extends ConsumerState<TestimonialsScreen> {
                             ),
                           );
                         },
-                      );
-                    },
+                      ),
+                    );
+                  },
                   );
                 },
               ),

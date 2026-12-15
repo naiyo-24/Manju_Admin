@@ -245,7 +245,12 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
                   builder: (context, constraints) {
                     final isCompact = constraints.maxWidth < 500;
 
-                    return ListView.separated(
+                    return RefreshIndicator(
+                      color: AppTheme.primaryGreen,
+                      onRefresh: () => ref
+                          .read(outdoorLabTestProvider(scope).notifier)
+                          .refresh(),
+                      child: ListView.separated(
                       physics: const BouncingScrollPhysics(
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
@@ -309,7 +314,8 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
                           ),
                         );
                       },
-                    );
+                    ),
+                  );
                   },
                 );
               },

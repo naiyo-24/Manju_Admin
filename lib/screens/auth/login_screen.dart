@@ -19,11 +19,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
   final TextEditingController _emailController = TextEditingController();
   final TextEditingController _passwordController = TextEditingController();
+  final FocusNode _emailFocusNode = FocusNode();
+  final FocusNode _passwordFocusNode = FocusNode();
 
   @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _emailFocusNode.dispose();
+    _passwordFocusNode.dispose();
     super.dispose();
   }
 
@@ -123,6 +127,9 @@ if (_rememberMe) {
                     'Email',
                     Icons.person,
                     controller: _emailController,
+                    focusNode: _emailFocusNode,
+                    textInputAction: TextInputAction.next,
+                    onSubmitted: (_) => _passwordFocusNode.requestFocus(),
                   ),
                   const SizedBox(height: 16),
                   _buildTextField(
@@ -130,6 +137,11 @@ if (_rememberMe) {
                     'Password',
                     Icons.lock,
                     controller: _passwordController,
+                    focusNode: _passwordFocusNode,
+                    textInputAction: TextInputAction.done,
+                    onSubmitted: (_) {
+                      if (!_isLoading) _handleLogin();
+                    },
                     obscureText: !_isPasswordVisible,
                     suffixIcon: IconButton(
                       icon: Icon(
@@ -202,6 +214,9 @@ if (_rememberMe) {
     bool obscureText = false,
     Widget? suffixIcon,
     TextEditingController? controller,
+    FocusNode? focusNode,
+    TextInputAction? textInputAction,
+    ValueChanged<String>? onSubmitted,
   }) {
     return Container(
       decoration: BoxDecoration(
@@ -222,6 +237,9 @@ if (_rememberMe) {
       ),
       child: TextField(
         controller: controller,
+        focusNode: focusNode,
+        textInputAction: textInputAction,
+        onSubmitted: onSubmitted,
         obscureText: obscureText,
         decoration: InputDecoration(
           prefixIcon: Icon(icon, color: AppTheme.primaryGreen),

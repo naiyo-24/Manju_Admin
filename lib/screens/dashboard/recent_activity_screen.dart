@@ -44,10 +44,29 @@ class RecentActivityScreen extends ConsumerWidget {
         padding: AppTheme.defaultScreenPadding,
         child: isLoading
             ? const NeumorphicLoader(count: 4)
-            : ActivityFeedList(
-                activities: activities,
-                shrinkWrap: false,
-                emptyMessage: 'No activity recorded yet.',
+            : RefreshIndicator(
+                color: AppTheme.primaryGreen,
+                onRefresh: () async {
+                  await Future.wait([
+                    ref
+                        .refresh(doctorProvider.future)
+                        .then<void>((_) {}, onError: (_) {}),
+                    ref
+                        .refresh(appointmentProvider.future)
+                        .then<void>((_) {}, onError: (_) {}),
+                    ref
+                        .refresh(labBookingProvider.future)
+                        .then<void>((_) {}, onError: (_) {}),
+                    ref
+                        .refresh(labTestProvider.future)
+                        .then<void>((_) {}, onError: (_) {}),
+                  ]);
+                },
+                child: ActivityFeedList(
+                  activities: activities,
+                  shrinkWrap: false,
+                  emptyMessage: 'No activity recorded yet.',
+                ),
               ),
       ),
     );

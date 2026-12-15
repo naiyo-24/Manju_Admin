@@ -356,7 +356,14 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
               builder: (context, constraints) {
                 final isCompact = constraints.maxWidth < 500;
 
-                return ListView.separated(
+                return RefreshIndicator(
+                  color: AppTheme.primaryGreen,
+                  onRefresh: () async {
+                    await ref
+                        .refresh(labTestProvider.future)
+                        .then<void>((_) {}, onError: (_) {});
+                  },
+                  child: ListView.separated(
                   physics: const BouncingScrollPhysics(
                     parent: AlwaysScrollableScrollPhysics(),
                   ),
@@ -539,7 +546,8 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
                         ),
                     );
                   },
-                );
+                ),
+              );
               },
             );
           },

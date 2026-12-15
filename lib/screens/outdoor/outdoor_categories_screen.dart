@@ -230,7 +230,12 @@ class _OutdoorCategoriesScreenState
                   builder: (context, constraints) {
                     final isCompact = constraints.maxWidth < 500;
 
-                    return ListView.separated(
+                    return RefreshIndicator(
+                      color: AppTheme.primaryGreen,
+                      onRefresh: () => ref
+                          .read(outdoorCategoryProvider(scope).notifier)
+                          .refresh(),
+                      child: ListView.separated(
                       physics: const BouncingScrollPhysics(
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
@@ -291,7 +296,8 @@ class _OutdoorCategoriesScreenState
                           ),
                         );
                       },
-                    );
+                    ),
+                  );
                   },
                 );
               },

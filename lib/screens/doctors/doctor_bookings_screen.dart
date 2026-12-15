@@ -246,7 +246,19 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                     builder: (context, constraints) {
                       final isCompact = constraints.maxWidth < 500;
 
-                      return ListView.separated(
+                      return RefreshIndicator(
+                        color: AppTheme.primaryGreen,
+                        onRefresh: () async {
+                          await Future.wait([
+                            ref
+                                .refresh(doctorProvider.future)
+                                .then<void>((_) {}, onError: (_) {}),
+                            ref
+                                .refresh(appointmentProvider.future)
+                                .then<void>((_) {}, onError: (_) {}),
+                          ]);
+                        },
+                        child: ListView.separated(
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
@@ -376,9 +388,10 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                             ),
                           );
                         },
-                      );
-                    },
-                  );
+                      ),
+                    );
+                  },
+                );
                 },
               ),
             ),

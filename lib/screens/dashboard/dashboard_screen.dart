@@ -66,18 +66,36 @@ class DashboardScreen extends ConsumerWidget {
         ],
       ),
       body: SafeArea(
-        child: SingleChildScrollView(
-          physics: const BouncingScrollPhysics(
-            parent: AlwaysScrollableScrollPhysics(),
-          ),
-          padding: AppTheme.defaultScreenPadding.add(
-            const EdgeInsets.only(bottom: 24),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Premium Greeting Banner
-              _buildPremiumBanner(context),
+        child: RefreshIndicator(
+          color: AppTheme.primaryGreen,
+          onRefresh: () async {
+            await Future.wait([
+              ref
+                  .refresh(doctorProvider.future)
+                  .then<void>((_) {}, onError: (_) {}),
+              ref
+                  .refresh(appointmentProvider.future)
+                  .then<void>((_) {}, onError: (_) {}),
+              ref
+                  .refresh(labBookingProvider.future)
+                  .then<void>((_) {}, onError: (_) {}),
+              ref
+                  .refresh(labTestProvider.future)
+                  .then<void>((_) {}, onError: (_) {}),
+            ]);
+          },
+          child: SingleChildScrollView(
+            physics: const BouncingScrollPhysics(
+              parent: AlwaysScrollableScrollPhysics(),
+            ),
+            padding: AppTheme.defaultScreenPadding.add(
+              const EdgeInsets.only(bottom: 24),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Premium Greeting Banner
+                _buildPremiumBanner(context),
               const SizedBox(height: 32),
               
               // Quick Actions
@@ -160,7 +178,8 @@ class DashboardScreen extends ConsumerWidget {
                   ),
                   emptyMessage: 'No activity in the last 24 hours.',
                 ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
