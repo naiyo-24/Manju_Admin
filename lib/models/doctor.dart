@@ -21,6 +21,8 @@ class Doctor {
   final String id;
   final String name;
   final String specialtyKey;
+  final String qualification;
+  final List<String> hospitals;
   final String experience;
   final double fee;
   final String about;
@@ -31,6 +33,8 @@ class Doctor {
     required this.id,
     required this.name,
     required this.specialtyKey,
+    this.qualification = '',
+    this.hospitals = const [],
     this.experience = '',
     required this.fee,
     this.about = '',
@@ -42,6 +46,8 @@ class Doctor {
     String? id,
     String? name,
     String? specialtyKey,
+    String? qualification,
+    List<String>? hospitals,
     String? experience,
     double? fee,
     String? about,
@@ -52,6 +58,8 @@ class Doctor {
       id: id ?? this.id,
       name: name ?? this.name,
       specialtyKey: specialtyKey ?? this.specialtyKey,
+      qualification: qualification ?? this.qualification,
+      hospitals: hospitals ?? this.hospitals,
       experience: experience ?? this.experience,
       fee: fee ?? this.fee,
       about: about ?? this.about,
@@ -61,10 +69,29 @@ class Doctor {
   }
 
   factory Doctor.fromJson(Map<String, dynamic> json) {
+    final rawHospitals = json['hospitals'];
+    final List<String> parsedHospitals;
+    if (rawHospitals is List) {
+      parsedHospitals = rawHospitals
+          .map((e) => e.toString().trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } else if (rawHospitals is String && rawHospitals.trim().isNotEmpty) {
+      parsedHospitals = rawHospitals
+          .split(',')
+          .map((e) => e.trim())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } else {
+      parsedHospitals = const [];
+    }
+
     return Doctor(
       id: json['id'] as String,
       name: json['name'] as String,
       specialtyKey: json['specialty_key'] as String? ?? json['specialtyKey'] as String? ?? '',
+      qualification: json['qualification'] as String? ?? '',
+      hospitals: parsedHospitals,
       experience: json['experience'] as String? ?? '',
       fee: (json['fee'] as num?)?.toDouble() ?? 0.0,
       about: json['about'] as String? ?? '',
@@ -77,6 +104,8 @@ class Doctor {
       if (id.isNotEmpty) 'id': id,
       'name': name,
       'specialty_key': specialtyKey, // Backend expects snake_case
+      'qualification': qualification,
+      'hospitals': hospitals,
       'experience': experience,
       'fee': fee,
       'about': about,

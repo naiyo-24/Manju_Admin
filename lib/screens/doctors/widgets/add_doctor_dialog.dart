@@ -25,6 +25,7 @@ class AddDoctorDialog extends ConsumerStatefulWidget {
 }
 
 class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
+  final _formKey = GlobalKey<FormState>();
   Uint8List? selectedImageBytes;
   final ImagePicker picker = ImagePicker();
   
@@ -34,8 +35,10 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   final experienceController = TextEditingController();
   final feeController = TextEditingController();
   final aboutController = TextEditingController();
+  List<String> _hospitals = [];
   String? _selectedSpecialtyKey;
   bool _isLoading = false;
+  bool _isDeleting = false;
 
   @override
   void dispose() {
@@ -72,6 +75,9 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
       _selectedSpecialtyKey = Doctor.specialtyLabels.containsKey(upperKey)
           ? upperKey
           : (rawKey.isNotEmpty ? rawKey : null);
+      qualificationController.text = existing.qualification;
+      _hospitals = List<String>.from(existing.hospitals);
+      hospitalController.clear();
       experienceController.text = existing.experience;
       feeController.text = existing.fee.toStringAsFixed(0);
       aboutController.text = existing.about;
@@ -80,11 +86,79 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
       nameController.clear();
       hospitalController.clear();
       qualificationController.clear();
+      _hospitals = [];
       experienceController.clear();
       feeController.clear();
       aboutController.clear();
       selectedImageBytes = null;
       _selectedSpecialtyKey = 'GENERAL_PHYSICIAN';
+    }
+  }
+
+  void _addHospital() {
+    final value = hospitalController.text.trim();
+    if (value.isEmpty) return;
+    if (!_hospitals.any((h) => h.toLowerCase() == value.toLowerCase())) {
+      setState(() => _hospitals.add(value));
+    }
+    hospitalController.clear();
+  }
+
+  Future<void> _confirmAndDelete() async {
+    final existing = widget.existingDoctor;
+    if (existing == null) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: AppTheme.backgroundColor,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        title: const Text(
+          'Delete Doctor?',
+          style: TextStyle(color: AppTheme.primaryGreen),
+        ),
+        content: const Text(
+          'Are you sure you want to delete this doctor? This action cannot be undone.',
+          style: TextStyle(color: AppTheme.textPrimary),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text(
+              'No',
+              style: TextStyle(
+                color: AppTheme.textSecondary,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppTheme.pricePink,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(12),
+              ),
+            ),
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text(
+              'Yes, Delete',
+              style: TextStyle(fontWeight: FontWeight.bold),
+            ),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true || !mounted) return;
+    setState(() => _isDeleting = true);
+    try {
+      await ref.read(doctorProvider.notifier).deleteDoctor(existing.id);
+      if (mounted) _closeForm();
+    } catch (e) {
+      if (mounted) showErrorSnackBar(context, e);
+    } finally {
+      if (mounted) setState(() => _isDeleting = false);
     }
   }
 
@@ -162,14 +236,25 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
             ),
           ),
         ],
-        onChanged: _isLoading
+        onChanged: (_isLoading || _isDeleting)
             ? null
             : (val) => setState(() => _selectedSpecialtyKey = val),
+        validator: (val) =>
+            (val == null || val.trim().isEmpty) ? 'Please select a specialty' : null,
       ),
     );
   }
 
-  Widget _buildTextField(String hint, IconData icon, {int maxLines = 1, TextEditingController? controller, TextInputType? keyboardType}) {
+  Widget _buildTextField(
+    String hint,
+    IconData icon, {
+    int maxLines = 1,
+    TextEditingController? controller,
+    TextInputType? keyboardType,
+    String? Function(String?)? validator,
+    Widget? suffixIcon,
+    ValueChanged<String>? onSubmitted,
+  }) {
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.backgroundColor,
@@ -179,21 +264,24 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
           BoxShadow(color: Colors.white, offset: Offset(-3, -3), blurRadius: 6, spreadRadius: 1),
         ],
       ),
-      child: TextField(
+      child: TextFormField(
         controller: controller,
         maxLines: maxLines,
         keyboardType: keyboardType,
+        validator: validator,
+        onFieldSubmitted: onSubmitted,
         style: const TextStyle(fontWeight: FontWeight.w500, color: AppTheme.textPrimary),
         decoration: InputDecoration(
           prefixIcon: Padding(
-            padding: EdgeInsets.only(left: 16, right: 12, bottom: maxLines == 1 ? 0 : 48),
+            padding: const EdgeInsets.only(left: 16, right: 12),
             child: Icon(icon, color: AppTheme.primaryGreen.withValues(alpha: 0.8), size: 22),
           ),
           prefixIconConstraints: const BoxConstraints(minWidth: 48),
+          suffixIcon: suffixIcon,
           hintText: hint,
           hintStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.6), fontWeight: FontWeight.normal),
           border: InputBorder.none,
-          contentPadding: EdgeInsets.only(left: 0, right: 16, top: maxLines == 1 ? 20 : 16, bottom: maxLines == 1 ? 20 : 16),
+          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
         ),
       ),
     );
@@ -202,7 +290,9 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   @override
   Widget build(BuildContext context) {
     final formBody = SingleChildScrollView(
-      child: Column(
+      child: Form(
+        key: _formKey,
+        child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -334,7 +424,13 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
               const SizedBox(height: 24),
               
               // Fields
-              _buildTextField('Doctor Name', Icons.person, controller: nameController),
+              _buildTextField(
+                'Doctor Name',
+                Icons.person,
+                controller: nameController,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Doctor name is required' : null,
+              ),
               const SizedBox(height: 16),
               _buildSpecialtyDropdown(),
               const SizedBox(height: 16),
@@ -342,24 +438,121 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                 'Qualification (e.g. MBBS, MD)',
                 Icons.school_outlined,
                 controller: qualificationController,
-              ),
-              const SizedBox(height: 16),
-              _buildTextField(
-                'Hospital Information (e.g. Apollo Hospital)',
-                Icons.apartment,
-                maxLines: 2,
-                controller: hospitalController,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'Qualification is required' : null,
               ),
               const SizedBox(height: 16),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(child: _buildTextField('Experience', Icons.work_history, controller: experienceController)),
+                  Expanded(
+                    child: _buildTextField(
+                      'Hospital Information (e.g. Apollo Hospital)',
+                      Icons.apartment,
+                      controller: hospitalController,
+                      onSubmitted: (_) => _addHospital(),
+                      validator: (v) => (_hospitals.isEmpty &&
+                              (v == null || v.trim().isEmpty))
+                          ? 'Add at least one hospital'
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Padding(
+                    padding: const EdgeInsets.only(top: 4),
+                    child: ElevatedButton.icon(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: AppTheme.primaryGreen,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(16),
+                        ),
+                      ),
+                      onPressed: (_isLoading || _isDeleting) ? null : _addHospital,
+                      icon: const Icon(Icons.add, size: 18),
+                      label: const Text('Add'),
+                    ),
+                  ),
+                ],
+              ),
+              if (_hospitals.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: _hospitals
+                      .map(
+                        (h) => Chip(
+                          label: Text(
+                            h,
+                            style: const TextStyle(
+                              color: AppTheme.primaryGreen,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          backgroundColor:
+                              AppTheme.accentGreen.withValues(alpha: 0.16),
+                          deleteIconColor: AppTheme.pricePink,
+                          shape: StadiumBorder(
+                            side: BorderSide(
+                              color: AppTheme.primaryGreen.withValues(alpha: 0.3),
+                            ),
+                          ),
+                          onDeleted: (_isLoading || _isDeleting)
+                              ? null
+                              : () => setState(() => _hospitals.remove(h)),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+              const SizedBox(height: 16),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: _buildTextField(
+                      'Experience',
+                      Icons.work_history,
+                      controller: experienceController,
+                      validator: (v) =>
+                          (v == null || v.trim().isEmpty) ? 'Experience is required' : null,
+                    ),
+                  ),
                   const SizedBox(width: 16),
-                  Expanded(child: _buildTextField('Fee (₹)', Icons.currency_rupee, controller: feeController, keyboardType: TextInputType.number)),
+                  Expanded(
+                    child: _buildTextField(
+                      'Fee (₹)',
+                      Icons.currency_rupee,
+                      controller: feeController,
+                      keyboardType: TextInputType.number,
+                      validator: (v) {
+                        if (v == null || v.trim().isEmpty) {
+                          return 'Fee is required';
+                        }
+                        final parsed = double.tryParse(v.trim());
+                        if (parsed == null || parsed < 0) {
+                          return 'Enter a valid fee';
+                        }
+                        return null;
+                      },
+                    ),
+                  ),
                 ],
               ),
               const SizedBox(height: 16),
-              _buildTextField('About Doctor', Icons.info_outline, maxLines: 3, controller: aboutController),
+              _buildTextField(
+                'About Doctor',
+                Icons.info_outline,
+                maxLines: 3,
+                controller: aboutController,
+                validator: (v) =>
+                    (v == null || v.trim().isEmpty) ? 'About doctor is required' : null,
+              ),
               
               const SizedBox(height: 32),
               
@@ -371,8 +564,37 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                   spacing: 12,
                   runSpacing: 8,
                   children: [
+                    if (_isEditing)
+                      OutlinedButton.icon(
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppTheme.pricePink,
+                          side: const BorderSide(color: AppTheme.pricePink),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        onPressed:
+                            (_isLoading || _isDeleting) ? null : _confirmAndDelete,
+                        icon: _isDeleting
+                            ? const SizedBox(
+                                width: 16,
+                                height: 16,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                ),
+                              )
+                            : const Icon(Icons.delete_outline, size: 18),
+                        label: const Text(
+                          'Delete',
+                          style: TextStyle(fontWeight: FontWeight.bold),
+                        ),
+                      ),
                     TextButton(
-                      onPressed: _isLoading ? null : _closeForm,
+                      onPressed: (_isLoading || _isDeleting) ? null : _closeForm,
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -388,10 +610,18 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                         shadowColor: AppTheme.primaryGreen.withValues(alpha: 0.5),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
-                      onPressed: _isLoading ? null : () async {
+                      onPressed: (_isLoading || _isDeleting) ? null : () async {
+                        if (!_formKey.currentState!.validate()) return;
+                        final pendingHospital = hospitalController.text.trim();
+                        if (pendingHospital.isNotEmpty &&
+                            !_hospitals.any((h) =>
+                                h.toLowerCase() ==
+                                pendingHospital.toLowerCase())) {
+                          _hospitals.add(pendingHospital);
+                          hospitalController.clear();
+                        }
                         final name = nameController.text.trim();
-                        if (name.isEmpty) return; // Basic validation
-                        
+
                         setState(() => _isLoading = true);
                         try {
                           if (_isEditing) {
@@ -399,6 +629,8 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                               name: name,
                               specialtyKey:
                                   _selectedSpecialtyKey ?? 'GENERAL_PHYSICIAN',
+                              qualification: qualificationController.text.trim(),
+                              hospitals: List<String>.from(_hospitals),
                               experience: experienceController.text.trim(),
                               fee: double.tryParse(feeController.text.trim()) ?? 0.0,
                               about: aboutController.text.trim(),
@@ -411,6 +643,8 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                               name: name,
                               specialtyKey:
                                   _selectedSpecialtyKey ?? 'GENERAL_PHYSICIAN',
+                              qualification: qualificationController.text.trim(),
+                              hospitals: List<String>.from(_hospitals),
                               experience: experienceController.text.trim(),
                               fee: double.tryParse(feeController.text.trim()) ?? 0.0,
                               about: aboutController.text.trim(),
@@ -434,6 +668,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
               ),
             ],
           ),
+        ),
         );
 
     if (widget.embedded) {

@@ -2,9 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/api_client.dart';
 import '../../../themes/app_theme.dart';
-import '../../../widgets/error_feedback.dart';
 import '../../../models/doctor.dart';
-import '../../../providers/doctor_provider.dart';
 
 class DoctorDetailsDialog extends ConsumerWidget {
   final Doctor doctor;
@@ -81,7 +79,44 @@ class DoctorDetailsDialog extends ConsumerWidget {
                   style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold, fontSize: 14),
                 ),
               ),
-            const SizedBox(height: 32),
+            // Qualification & Hospitals (if available)
+            if (doctor.qualification.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                doctor.qualification,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (doctor.hospitals.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: doctor.hospitals
+                    .map(
+                      (h) => Chip(
+                        label: Text(
+                          h,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.primaryGreen,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        backgroundColor:
+                            AppTheme.accentGreen.withValues(alpha: 0.14),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+            const SizedBox(height: 24),
             
             // Stats Row
             Row(
@@ -92,7 +127,44 @@ class DoctorDetailsDialog extends ConsumerWidget {
                 _buildDetailStat(Icons.currency_rupee, doctor.fee.toStringAsFixed(0), 'Fee'),
               ],
             ),
-            const SizedBox(height: 32),
+            // Qualification & Hospitals (if available)
+            if (doctor.qualification.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                doctor.qualification,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (doctor.hospitals.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: doctor.hospitals
+                    .map(
+                      (h) => Chip(
+                        label: Text(
+                          h,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.primaryGreen,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        backgroundColor:
+                            AppTheme.accentGreen.withValues(alpha: 0.14),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+            const SizedBox(height: 24),
             
             // About section
             if (doctor.about.isNotEmpty) ...[
@@ -106,76 +178,63 @@ class DoctorDetailsDialog extends ConsumerWidget {
                 style: const TextStyle(color: AppTheme.textSecondary, height: 1.5),
                 textAlign: TextAlign.justify,
               ),
-              const SizedBox(height: 32),
+              // Qualification & Hospitals (if available)
+            if (doctor.qualification.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Text(
+                doctor.qualification,
+                textAlign: TextAlign.center,
+                style: const TextStyle(
+                  color: AppTheme.textSecondary,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+            if (doctor.hospitals.isNotEmpty) ...[
+              const SizedBox(height: 12),
+              Wrap(
+                alignment: WrapAlignment.center,
+                spacing: 8,
+                runSpacing: 6,
+                children: doctor.hospitals
+                    .map(
+                      (h) => Chip(
+                        label: Text(
+                          h,
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: AppTheme.primaryGreen,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        backgroundColor:
+                            AppTheme.accentGreen.withValues(alpha: 0.14),
+                        visualDensity: VisualDensity.compact,
+                      ),
+                    )
+                    .toList(),
+              ),
+            ],
+            const SizedBox(height: 24),
             ],
             
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: AppTheme.pricePink,
-                      side: const BorderSide(color: AppTheme.pricePink),
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    onPressed: () {
-                      showDialog(
-                        context: context,
-                        builder: (ctx) => AlertDialog(
-                          title: const Text('Delete Doctor?', style: TextStyle(color: AppTheme.primaryGreen)),
-                          content: const Text('Are you sure you want to delete this doctor? This action cannot be undone.', style: TextStyle(color: AppTheme.textPrimary)),
-                          backgroundColor: AppTheme.backgroundColor,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                          actions: [
-                            TextButton(
-                              onPressed: () => Navigator.pop(ctx),
-                              child: const Text('No', style: TextStyle(color: AppTheme.textSecondary, fontWeight: FontWeight.bold)),
-                            ),
-                            ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppTheme.pricePink,
-                                foregroundColor: Colors.white,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                              ),
-                              onPressed: () async {
-                                try {
-                                  await ref
-                                      .read(doctorProvider.notifier)
-                                      .deleteDoctor(doctor.id);
-                                  if (ctx.mounted) Navigator.pop(ctx);
-                                  if (context.mounted) Navigator.pop(context);
-                                } catch (e) {
-                                  if (ctx.mounted) Navigator.pop(ctx);
-                                  if (context.mounted) {
-                                    showErrorSnackBar(context, e);
-                                  }
-                                }
-                              },
-                              child: const Text('Yes, Delete', style: TextStyle(fontWeight: FontWeight.bold)),
-                            ),
-                          ],
-                        ),
-                      );
-                    },
-                    child: const Text('Delete', style: TextStyle(fontWeight: FontWeight.bold)),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: AppTheme.primaryGreen,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 16),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
                   ),
                 ),
-                const SizedBox(width: 16),
-                Expanded(
-                  flex: 2,
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: AppTheme.primaryGreen,
-                      foregroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                    ),
-                    onPressed: () => Navigator.pop(context),
-                    child: const Text('Close', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
-                  ),
+                onPressed: () => Navigator.pop(context),
+                child: const Text(
+                  'Close',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
-              ],
+              ),
             ),
           ],
         ),
