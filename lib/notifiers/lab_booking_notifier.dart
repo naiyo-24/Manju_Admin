@@ -58,7 +58,10 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
       
       final createdBooking = await _service.createLabBooking(bookingToSave);
       if (state.hasValue) {
-        state = AsyncValue.data([...state.value!, createdBooking]);
+        final current = state.value!;
+        if (!current.any((b) => b.id == createdBooking.id)) {
+          state = AsyncValue.data([...current, createdBooking]);
+        }
       }
     } catch (e) {
       debugPrint('Error adding lab booking: $e');

@@ -68,7 +68,10 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
       final createdAppt = await _service.createAppointment(apptToSave);
       
       if (state.hasValue) {
-        state = AsyncValue.data([...state.value!, createdAppt]);
+        final current = state.value!;
+        if (!current.any((a) => a.id == createdAppt.id)) {
+          state = AsyncValue.data([...current, createdAppt]);
+        }
       }
       return createdAppt;
     } catch (e) {
