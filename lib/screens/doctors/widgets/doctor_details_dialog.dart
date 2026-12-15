@@ -30,197 +30,262 @@ class DoctorDetailsDialog extends ConsumerWidget {
     return Dialog(
       backgroundColor: AppTheme.backgroundColor,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(32),
+        borderRadius: BorderRadius.circular(28),
       ),
       child: Container(
-        constraints: const BoxConstraints(maxWidth: 400),
-        padding: const EdgeInsets.all(32),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            // Profile Image
-            Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: AppTheme.accentGreen,
-                shape: BoxShape.circle,
-                image: (doctor.imageUrl != null || doctor.profilePicture != null)
-                    ? DecorationImage(
-                        image: doctor.imageUrl != null
-                            ? NetworkImage('${ApiClient.baseUrl}${doctor.imageUrl!}') as ImageProvider
-                            : MemoryImage(doctor.profilePicture!),
-                        fit: BoxFit.cover,
-                      )
-                    : null,
-              ),
-              child: (doctor.imageUrl == null && doctor.profilePicture == null)
-                  ? const Center(
-                      child: Icon(Icons.person, size: 64, color: Colors.white),
-                    )
-                  : null,
-            ),
-            const SizedBox(height: 24),
-            Text(
-              doctor.name,
-              style: const TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen),
-              textAlign: TextAlign.center,
-            ),
-            const SizedBox(height: 4),
-            if (doctor.specialtyKey.isNotEmpty)
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                decoration: BoxDecoration(
-                  color: AppTheme.accentGreen.withValues(alpha: 0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  doctor.displaySpecialty,
-                  style: const TextStyle(color: AppTheme.primaryGreen, fontWeight: FontWeight.bold, fontSize: 14),
-                ),
-              ),
-            // Qualification & Hospitals (if available)
-            if (doctor.qualification.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                doctor.qualification,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ],
-            if (doctor.hospitals.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 6,
-                children: doctor.hospitals
-                    .map(
-                      (h) => Chip(
-                        label: Text(
-                          h,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.primaryGreen,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        backgroundColor:
-                            AppTheme.accentGreen.withValues(alpha: 0.14),
-                        visualDensity: VisualDensity.compact,
+        constraints: const BoxConstraints(maxWidth: 440, maxHeight: 680),
+        padding: const EdgeInsets.all(28),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              // Profile Image
+              Center(
+                child: Container(
+                  width: 108,
+                  height: 108,
+                  decoration: BoxDecoration(
+                    color: AppTheme.accentGreen,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: AppTheme.primaryGreen.withValues(alpha: 0.2),
+                      width: 3,
+                    ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppTheme.primaryGreen.withValues(alpha: 0.15),
+                        blurRadius: 16,
+                        offset: const Offset(0, 6),
                       ),
-                    )
-                    .toList(),
+                    ],
+                    image: (doctor.imageUrl != null ||
+                            doctor.profilePicture != null)
+                        ? DecorationImage(
+                            image: doctor.imageUrl != null
+                                ? NetworkImage(
+                                    '${ApiClient.baseUrl}${doctor.imageUrl!}',
+                                  ) as ImageProvider
+                                : MemoryImage(doctor.profilePicture!),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
+                  ),
+                  child: (doctor.imageUrl == null &&
+                          doctor.profilePicture == null)
+                      ? const Center(
+                          child: Icon(
+                            Icons.person,
+                            size: 56,
+                            color: Colors.white,
+                          ),
+                        )
+                      : null,
+                ),
               ),
-            ],
-            const SizedBox(height: 24),
-            
-            // Stats Row
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildDetailStat(Icons.work_history, doctor.experience.isNotEmpty ? doctor.experience : 'N/A', 'Experience'),
-                _buildDetailStat(Icons.calendar_month, bookingsCount.toString(), 'Bookings'),
-                _buildDetailStat(Icons.currency_rupee, doctor.fee.toStringAsFixed(0), 'Fee'),
+              const SizedBox(height: 18),
+
+              // Name & Specialty
+              Text(
+                doctor.name,
+                style: const TextStyle(
+                  fontSize: 22,
+                  fontWeight: FontWeight.w900,
+                  color: AppTheme.primaryGreen,
+                ),
+                textAlign: TextAlign.center,
+              ),
+              if (doctor.specialtyKey.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Center(
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.accentGreen.withValues(alpha: 0.18),
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Text(
+                      doctor.displaySpecialty,
+                      style: const TextStyle(
+                        color: AppTheme.primaryGreen,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 13,
+                      ),
+                    ),
+                  ),
+                ),
               ],
-            ),
-            // Qualification & Hospitals (if available)
-            if (doctor.qualification.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                doctor.qualification,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w600,
+              if (doctor.qualification.trim().isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    const Icon(
+                      Icons.school_outlined,
+                      size: 16,
+                      color: AppTheme.textSecondary,
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: Text(
+                        doctor.qualification.trim(),
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: AppTheme.textSecondary,
+                          fontWeight: FontWeight.w600,
+                          fontSize: 13.5,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+              const SizedBox(height: 20),
+
+              // Stats Card
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  vertical: 14,
+                  horizontal: 12,
+                ),
+                decoration: BoxDecoration(
+                  color: Colors.white.withValues(alpha: 0.65),
+                  borderRadius: BorderRadius.circular(18),
+                  border: Border.all(
+                    color: AppTheme.primaryGreen.withValues(alpha: 0.12),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    Expanded(
+                      child: _buildDetailStat(
+                        Icons.work_history,
+                        doctor.experience.isNotEmpty
+                            ? doctor.experience
+                            : 'N/A',
+                        'Experience',
+                      ),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 36,
+                      color: AppTheme.textSecondary.withValues(alpha: 0.2),
+                    ),
+                    Expanded(
+                      child: _buildDetailStat(
+                        Icons.calendar_month,
+                        bookingsCount.toString(),
+                        'Bookings',
+                      ),
+                    ),
+                    Container(
+                      width: 1,
+                      height: 36,
+                      color: AppTheme.textSecondary.withValues(alpha: 0.2),
+                    ),
+                    Expanded(
+                      child: _buildDetailStat(
+                        Icons.currency_rupee,
+                        doctor.fee.toStringAsFixed(0),
+                        'Fee',
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            ],
-            if (doctor.hospitals.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 6,
-                children: doctor.hospitals
-                    .map(
-                      (h) => Chip(
-                        label: Text(
-                          h,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.primaryGreen,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        backgroundColor:
-                            AppTheme.accentGreen.withValues(alpha: 0.14),
-                        visualDensity: VisualDensity.compact,
+
+              // Hospitals (shown once)
+              if (doctor.hospitals.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.local_hospital_outlined,
+                      size: 18,
+                      color: AppTheme.primaryGreen,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Hospitals',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: AppTheme.primaryGreen,
                       ),
-                    )
-                    .toList(),
-              ),
-            ],
-            const SizedBox(height: 24),
-            
-            // About section
-            if (doctor.about.isNotEmpty) ...[
-              const Align(
-                alignment: Alignment.centerLeft,
-                child: Text('About', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                doctor.about,
-                style: const TextStyle(color: AppTheme.textSecondary, height: 1.5),
-                textAlign: TextAlign.justify,
-              ),
-              // Qualification & Hospitals (if available)
-            if (doctor.qualification.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Text(
-                doctor.qualification,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  color: AppTheme.textSecondary,
-                  fontWeight: FontWeight.w600,
+                    ),
+                  ],
                 ),
-              ),
-            ],
-            if (doctor.hospitals.isNotEmpty) ...[
-              const SizedBox(height: 12),
-              Wrap(
-                alignment: WrapAlignment.center,
-                spacing: 8,
-                runSpacing: 6,
-                children: doctor.hospitals
-                    .map(
-                      (h) => Chip(
-                        label: Text(
-                          h,
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: AppTheme.primaryGreen,
-                            fontWeight: FontWeight.w600,
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: doctor.hospitals
+                      .map(
+                        (h) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accentGreen.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color:
+                                  AppTheme.primaryGreen.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: Text(
+                            h,
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.primaryGreen,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
-                        backgroundColor:
-                            AppTheme.accentGreen.withValues(alpha: 0.14),
-                        visualDensity: VisualDensity.compact,
+                      )
+                      .toList(),
+                ),
+              ],
+
+              // About section
+              if (doctor.about.trim().isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.info_outline,
+                      size: 18,
+                      color: AppTheme.primaryGreen,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'About',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: AppTheme.primaryGreen,
                       ),
-                    )
-                    .toList(),
-              ),
-            ],
-            const SizedBox(height: 24),
-            ],
-            
-            SizedBox(
-              width: double.infinity,
-              child: ElevatedButton(
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  doctor.about.trim(),
+                  style: const TextStyle(
+                    color: AppTheme.textSecondary,
+                    height: 1.5,
+                    fontSize: 13.5,
+                  ),
+                ),
+              ],
+
+              const SizedBox(height: 24),
+              ElevatedButton(
                 style: ElevatedButton.styleFrom(
                   backgroundColor: AppTheme.primaryGreen,
                   foregroundColor: Colors.white,
@@ -235,8 +300,8 @@ class DoctorDetailsDialog extends ConsumerWidget {
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

@@ -60,17 +60,17 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
         ),
         _NavItem(
           branchIndex: 2,
-          label: 'Appointments',
+          label: 'User Appointments',
           icon: Icons.event_available,
         ),
         _NavItem(
           branchIndex: 3,
-          label: 'Lab Bookings',
+          label: 'User Lab Bookings',
           icon: Icons.science_outlined,
         ),
         _NavItem(
           branchIndex: 12,
-          label: 'Medicine Orders',
+          label: 'User Medicine Orders',
           icon: Icons.medication_outlined,
         ),
         _NavItem(branchIndex: 4, label: 'Lab Tests', icon: Icons.biotech),
@@ -82,7 +82,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       ],
     ),
     _NavSection(
-      title: 'Outdoor Screen',
+      title: 'Outdoor Screen Management',
       icon: Icons.tv,
       items: [
         _NavItem(branchIndex: 6, label: 'Department', icon: Icons.apartment),
@@ -95,7 +95,7 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       ],
     ),
     _NavSection(
-      title: 'Indoor Screen',
+      title: 'Indoor Screen Management',
       icon: Icons.meeting_room,
       items: [
         _NavItem(branchIndex: 9, label: 'Department', icon: Icons.apartment),
