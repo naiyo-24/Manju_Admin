@@ -255,6 +255,13 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
     Widget? suffixIcon,
     ValueChanged<String>? onSubmitted,
   }) {
+    final isMultiline = maxLines > 1;
+    final iconWidget = Icon(
+      icon,
+      color: AppTheme.primaryGreen.withValues(alpha: 0.8),
+      size: 22,
+    );
+
     return Container(
       decoration: BoxDecoration(
         color: AppTheme.backgroundColor,
@@ -264,26 +271,66 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
           BoxShadow(color: Colors.white, offset: Offset(-3, -3), blurRadius: 6, spreadRadius: 1),
         ],
       ),
-      child: TextFormField(
-        controller: controller,
-        maxLines: maxLines,
-        keyboardType: keyboardType,
-        validator: validator,
-        onFieldSubmitted: onSubmitted,
-        style: const TextStyle(fontWeight: FontWeight.w500, color: AppTheme.textPrimary),
-        decoration: InputDecoration(
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(left: 16, right: 12),
-            child: Icon(icon, color: AppTheme.primaryGreen.withValues(alpha: 0.8), size: 22),
-          ),
-          prefixIconConstraints: const BoxConstraints(minWidth: 48),
-          suffixIcon: suffixIcon,
-          hintText: hint,
-          hintStyle: TextStyle(color: AppTheme.textSecondary.withValues(alpha: 0.6), fontWeight: FontWeight.normal),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        ),
-      ),
+      child: isMultiline
+          ? Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(left: 16, top: 16, right: 12),
+                  child: iconWidget,
+                ),
+                Expanded(
+                  child: TextFormField(
+                    controller: controller,
+                    maxLines: maxLines,
+                    keyboardType: keyboardType,
+                    validator: validator,
+                    onFieldSubmitted: onSubmitted,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.w500,
+                      color: AppTheme.textPrimary,
+                    ),
+                    decoration: InputDecoration(
+                      suffixIcon: suffixIcon,
+                      hintText: hint,
+                      hintStyle: TextStyle(
+                        color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                        fontWeight: FontWeight.normal,
+                      ),
+                      border: InputBorder.none,
+                      contentPadding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
+                    ),
+                  ),
+                ),
+              ],
+            )
+          : TextFormField(
+              controller: controller,
+              maxLines: maxLines,
+              keyboardType: keyboardType,
+              validator: validator,
+              onFieldSubmitted: onSubmitted,
+              style: const TextStyle(
+                fontWeight: FontWeight.w500,
+                color: AppTheme.textPrimary,
+              ),
+              decoration: InputDecoration(
+                prefixIcon: Padding(
+                  padding: const EdgeInsets.only(left: 16, right: 12),
+                  child: iconWidget,
+                ),
+                prefixIconConstraints: const BoxConstraints(minWidth: 48),
+                suffixIcon: suffixIcon,
+                hintText: hint,
+                hintStyle: TextStyle(
+                  color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                  fontWeight: FontWeight.normal,
+                ),
+                border: InputBorder.none,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+              ),
+            ),
     );
   }
 

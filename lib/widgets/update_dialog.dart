@@ -76,8 +76,15 @@ class _UpdateDialogState extends State<_UpdateDialog> {
 
   String _cleanReleaseNotes(String raw) {
     return raw
-        .replaceAll(RegExp(r'\*\*Full Changelog\*\*:.*', caseSensitive: false), '')
-        .replaceAll(RegExp(r'https?://github\.com\S*', caseSensitive: false), '')
+        .split('\n')
+        .where(
+          (line) => !RegExp(
+            r'full\s+changelog|https?://github\.com',
+            caseSensitive: false,
+          ).hasMatch(line),
+        )
+        .join('\n')
+        .replaceAll(RegExp(r'\n{3,}'), '\n\n')
         .trim();
   }
 
