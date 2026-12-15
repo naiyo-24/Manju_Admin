@@ -1,5 +1,6 @@
 import 'dart:typed_data';
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:graphql_flutter/graphql_flutter.dart';
 import '../models/doctor.dart';
 import 'api_client.dart';
@@ -34,6 +35,7 @@ class DoctorService {
     final QueryResult result = await _graphQLClient.query(options);
 
     if (result.hasException) {
+      debugPrint('GetDoctors GraphQL error: ${result.exception}');
       throw Exception(ApiClient().handleError(result.exception));
     }
 

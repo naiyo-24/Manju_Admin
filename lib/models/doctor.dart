@@ -87,15 +87,15 @@ class Doctor {
     }
 
     return Doctor(
-      id: json['id'] as String,
-      name: json['name'] as String,
-      specialtyKey: json['specialty_key'] as String? ?? json['specialtyKey'] as String? ?? '',
-      qualification: json['qualification'] as String? ?? '',
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      specialtyKey: (json['specialty_key'] ?? json['specialtyKey'])?.toString() ?? '',
+      qualification: json['qualification']?.toString() ?? '',
       hospitals: parsedHospitals,
-      experience: json['experience'] as String? ?? '',
+      experience: json['experience']?.toString() ?? '',
       fee: (json['fee'] as num?)?.toDouble() ?? 0.0,
-      about: json['about'] as String? ?? '',
-      imageUrl: json['image_url'] as String? ?? json['imageUrl'] as String?,
+      about: json['about']?.toString() ?? '',
+      imageUrl: (json['image_url'] ?? json['imageUrl'])?.toString(),
     );
   }
 
