@@ -69,9 +69,11 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
       selectedDate = existing.preferredDate;
       selectedStatus = existing.status.toUpperCase();
       final knownPhone = existing.displayPhone;
-      userIdController.text = knownPhone ?? '';
+      userIdController.text = knownPhone ?? 'Loading...';
       if (knownPhone == null && existing.userId.isNotEmpty) {
         _resolveUserPhone(existing);
+      } else if (knownPhone == null) {
+        userIdController.text = 'Not Available';
       }
       nameController.text = existing.formDetails?['patient_name']?.toString() ?? '';
       ageController.text = existing.formDetails?['age']?.toString() ?? '';
@@ -95,7 +97,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
     if (!mounted || widget.existingAppointment?.id != existing.id) return;
     setState(() {
       userIdController.text =
-          (phone != null && phone.isNotEmpty) ? phone : existing.userId;
+          (phone != null && phone.isNotEmpty) ? phone : 'Not Available';
     });
   }
 
@@ -541,12 +543,16 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                       ),
                       onPressed: (_isLoading || _isDeleting) ? null : () async {
                         if (!_formKey.currentState!.validate()) return;
-                        final inputUserId = userIdController.text.trim();
-                        final isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(inputUserId);
-                        final normalizedPhone = inputUserId.replaceAll(RegExp(r'[\s-]'), '');
-                        final resolvedInput = isUuid
-                            ? inputUserId
-                            : normalizedPhone.substring(normalizedPhone.length - 10);
+                        String resolvedInput = '';
+                        bool isUuid = false;
+                        if (!_isEditing) {
+                          final inputUserId = userIdController.text.trim();
+                          isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(inputUserId);
+                          final normalizedPhone = inputUserId.replaceAll(RegExp(r'[\s-]'), '');
+                          resolvedInput = isUuid
+                              ? inputUserId
+                              : normalizedPhone.substring(normalizedPhone.length - 10);
+                        }
                       
                       setState(() => _isLoading = true);
                       try {
@@ -555,10 +561,9 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                           'age': ageController.text.trim(),
                           'gender': selectedGender ?? '',
                           'notes': notesController.text.trim(),
-                          if (!isUuid && resolvedInput.isNotEmpty)
+                          if (!_isEditing && !isUuid && resolvedInput.isNotEmpty)
                             'phone': resolvedInput,
                           if (_isEditing &&
-                              isUuid &&
                               (widget.existingAppointment?.displayPhone != null))
                             'phone': widget.existingAppointment!.displayPhone,
                         };

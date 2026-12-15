@@ -88,7 +88,7 @@ class EmbeddedPanelContainer extends StatelessWidget {
         type: MaterialType.transparency,
         borderRadius: BorderRadius.circular(24),
         clipBehavior: Clip.antiAlias,
-        child: SingleChildScrollView(
+        child: Padding(
           padding: padding,
           child: child,
         ),

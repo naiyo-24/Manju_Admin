@@ -7,6 +7,7 @@ import '../../../themes/app_theme.dart';
 import '../../../models/lab_booking.dart';
 import '../../../providers/lab_booking_provider.dart';
 import '../../../providers/lab_test_provider.dart';
+import '../../../services/appointment_service.dart';
 import '../../../widgets/custom_dropdown.dart';
 import '../../../widgets/error_feedback.dart';
 import '../../../widgets/responsive_split_pane.dart';
@@ -68,7 +69,13 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
     _reportFileName = null;
     _selectedTestId = null;
     if (existing != null) {
-      userIdController.text = existing.userId;
+      final knownPhone = existing.displayPhone;
+      userIdController.text = knownPhone ?? 'Loading...';
+      if (knownPhone == null && existing.userId.isNotEmpty) {
+        _resolveUserPhone(existing);
+      } else if (knownPhone == null) {
+        userIdController.text = 'Not Available';
+      }
       nameController.text = existing.formDetails?['patient_name']?.toString() ?? '';
       ageController.text = existing.formDetails?['age']?.toString() ?? '';
       genderController.text = existing.formDetails?['gender']?.toString() ?? '';
@@ -88,6 +95,15 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
       selectedStatus = 'PENDING_CONFIRMATION';
       cartItems = [];
     }
+  }
+
+  Future<void> _resolveUserPhone(LabBooking existing) async {
+    final phone = await AppointmentService().getUserPhoneById(existing.userId);
+    if (!mounted || widget.existingBooking?.id != existing.id) return;
+    setState(() {
+      userIdController.text =
+          (phone != null && phone.isNotEmpty) ? phone : 'Not Available';
+    });
   }
 
   @override
@@ -262,11 +278,12 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                 const Text('Patient Details', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
                 const SizedBox(height: 12),
                 _buildTextField(
-                  'Phone Number / User ID (Required)',
+                  _isEditing ? 'Phone Number' : 'Phone Number / User ID (Required)',
                   Icons.phone,
                   controller: userIdController,
                   readOnly: _isEditing,
                   validator: (v) {
+                    if (_isEditing) return null;
                     final raw = v?.trim() ?? '';
                     if (raw.isEmpty) return 'User ID or Phone Number is required';
                     final isUuid = RegExp(
@@ -580,20 +597,29 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                           return;
                         }
 
-                        final inputUserId = userIdController.text.trim();
-                        final isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(inputUserId);
-                        final normalizedPhone = inputUserId.replaceAll(RegExp(r'[\s-]'), '');
-                        final resolvedInput = isUuid
-                            ? inputUserId
-                            : normalizedPhone.substring(normalizedPhone.length - 10);
+                        String resolvedInput = '';
+                        bool isUuid = false;
+                        if (!_isEditing) {
+                          final inputUserId = userIdController.text.trim();
+                          isUuid = RegExp(r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$').hasMatch(inputUserId);
+                          final normalizedPhone = inputUserId.replaceAll(RegExp(r'[\s-]'), '');
+                          resolvedInput = isUuid
+                              ? inputUserId
+                              : normalizedPhone.substring(normalizedPhone.length - 10);
+                        }
 
                         setState(() => _isSubmitting = true);
                         try {
-                          final formDetailsMap = {
+                          final formDetailsMap = <String, dynamic>{
                             'patient_name': nameController.text.trim(),
                             'age': ageController.text.trim(),
                             'gender': genderController.text.trim(),
                             'notes': notesController.text.trim(),
+                            if (!_isEditing && !isUuid && resolvedInput.isNotEmpty)
+                              'phone': resolvedInput,
+                            if (_isEditing &&
+                                widget.existingBooking?.displayPhone != null)
+                              'phone': widget.existingBooking!.displayPhone,
                           };
 
                           if (_isEditing) {

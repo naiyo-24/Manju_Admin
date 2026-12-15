@@ -4,6 +4,7 @@ import '../utils/date_utils.dart';
 class LabBooking {
   final String id;
   final String userId;
+  final String? userPhone;
   final String paymentMethod;
   final List<Map<String, dynamic>> bookedItems;
   final String status;
@@ -18,6 +19,7 @@ class LabBooking {
   LabBooking({
     required this.id,
     required this.userId,
+    this.userPhone,
     this.paymentMethod = 'COD',
     required this.bookedItems,
     required this.status,
@@ -30,9 +32,21 @@ class LabBooking {
     required this.createdAt,
   });
 
+  String? get displayPhone {
+    if (userPhone != null && userPhone!.trim().isNotEmpty) {
+      return userPhone!.trim();
+    }
+    final fromForm = formDetails?['phone'] ?? formDetails?['patient_phone'];
+    if (fromForm != null && fromForm.toString().trim().isNotEmpty) {
+      return fromForm.toString().trim();
+    }
+    return null;
+  }
+
   LabBooking copyWith({
     String? id,
     String? userId,
+    String? userPhone,
     String? paymentMethod,
     List<Map<String, dynamic>>? bookedItems,
     String? status,
@@ -47,6 +61,7 @@ class LabBooking {
     return LabBooking(
       id: id ?? this.id,
       userId: userId ?? this.userId,
+      userPhone: userPhone ?? this.userPhone,
       paymentMethod: paymentMethod ?? this.paymentMethod,
       bookedItems: bookedItems ?? this.bookedItems,
       status: status ?? this.status,
@@ -65,10 +80,17 @@ class LabBooking {
     final rawFormDetails = json['formDetails'] ?? json['form_details'];
     final rawPreferredDate = (json['preferredDate'] ?? json['preferred_date']) as String?;
     final rawCreatedAt = (json['createdAt'] ?? json['created_at']) as String?;
+    final userObj = json['user'];
+    final parsedUserPhone = (json['userPhone'] ??
+            json['user_phone'] ??
+            json['phone'] ??
+            (userObj is Map ? userObj['phone'] : null))
+        ?.toString();
 
     return LabBooking(
       id: json['id']?.toString() ?? '',
       userId: (json['userId'] ?? json['user_id'])?.toString() ?? '',
+      userPhone: parsedUserPhone,
       paymentMethod: (json['paymentMethod'] ?? json['payment_method']) as String? ?? 'COD',
       bookedItems: rawItems
               ?.map((item) => Map<String, dynamic>.from(item as Map))

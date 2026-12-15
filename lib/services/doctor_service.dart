@@ -26,13 +26,43 @@ class DoctorService {
     }
   ''';
 
+  static const String _getDoctorsLegacyQuery = '''
+    query GetDoctors {
+      getDoctors {
+        id
+        name
+        specialtyKey
+        experience
+        fee
+        about
+        imageUrl
+      }
+    }
+  ''';
+
   Future<List<Doctor>> getDoctors() async {
-    final QueryOptions options = QueryOptions(
-      document: gql(_getDoctorsQuery),
-      fetchPolicy: FetchPolicy.noCache,
+    QueryResult result = await _graphQLClient.query(
+      QueryOptions(
+        document: gql(_getDoctorsQuery),
+        fetchPolicy: FetchPolicy.noCache,
+      ),
     );
 
-    final QueryResult result = await _graphQLClient.query(options);
+    if (result.hasException) {
+      final errStr = result.exception.toString();
+      if (errStr.contains('Cannot query field') &&
+          (errStr.contains('qualification') || errStr.contains('hospitals'))) {
+        debugPrint(
+          'Backend DoctorType missing qualification/hospitals; falling back to legacy GetDoctors query.',
+        );
+        result = await _graphQLClient.query(
+          QueryOptions(
+            document: gql(_getDoctorsLegacyQuery),
+            fetchPolicy: FetchPolicy.noCache,
+          ),
+        );
+      }
+    }
 
     if (result.hasException) {
       debugPrint('GetDoctors GraphQL error: ${result.exception}');
@@ -65,7 +95,15 @@ class DoctorService {
         data: doctor.toJson(),
       );
       if (response.data is Map<String, dynamic>) {
-        return Doctor.fromJson(response.data as Map<String, dynamic>);
+        final data = response.data as Map<String, dynamic>;
+        final parsed = Doctor.fromJson(data);
+        return parsed.copyWith(
+          qualification: data.containsKey('qualification')
+              ? parsed.qualification
+              : doctor.qualification,
+          hospitals:
+              data.containsKey('hospitals') ? parsed.hospitals : doctor.hospitals,
+        );
       }
       return doctor;
     } catch (e) {

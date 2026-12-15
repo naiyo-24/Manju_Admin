@@ -423,7 +423,7 @@ class _OutdoorLabTestFormDialogState
     );
 
     if (widget.embedded) {
-      return EmbeddedPanelContainer(child: formBody);
+      return EmbeddedPanelContainer(child: SingleChildScrollView(child: formBody));
     }
 
     return Dialog(

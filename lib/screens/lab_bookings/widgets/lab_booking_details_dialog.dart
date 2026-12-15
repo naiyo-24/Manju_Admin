@@ -2,15 +2,46 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../models/lab_booking.dart';
+import '../../../services/appointment_service.dart';
 import '../../../themes/app_theme.dart';
 
-class LabBookingDetailsDialog extends StatelessWidget {
+class LabBookingDetailsDialog extends StatefulWidget {
   final LabBooking booking;
 
   const LabBookingDetailsDialog({
     super.key,
     required this.booking,
   });
+
+  @override
+  State<LabBookingDetailsDialog> createState() =>
+      _LabBookingDetailsDialogState();
+}
+
+class _LabBookingDetailsDialogState extends State<LabBookingDetailsDialog> {
+  String? _resolvedPhone;
+
+  @override
+  void initState() {
+    super.initState();
+    _resolvedPhone = widget.booking.displayPhone;
+    if (_resolvedPhone == null && widget.booking.userId.isNotEmpty) {
+      _loadPhone();
+    }
+  }
+
+  Future<void> _loadPhone() async {
+    final phone =
+        await AppointmentService().getUserPhoneById(widget.booking.userId);
+    if (mounted && phone != null && phone.isNotEmpty) {
+      setState(() => _resolvedPhone = phone);
+    }
+  }
+
+  String _shortId(String id) {
+    final trimmed = id.trim();
+    return trimmed.length > 10 ? trimmed.substring(0, 10) : trimmed;
+  }
 
   Widget _buildInfoRow(IconData icon, String label, String value) {
     return Row(
@@ -39,6 +70,10 @@ class LabBookingDetailsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final booking = widget.booking;
+    final phoneDisplay = (_resolvedPhone != null && _resolvedPhone!.isNotEmpty)
+        ? _resolvedPhone!
+        : 'Not Available';
     final patientName =
         (booking.formDetails?['patient_name']?.toString().isNotEmpty ?? false)
             ? booking.formDetails!['patient_name'].toString()
@@ -88,6 +123,12 @@ class LabBookingDetailsDialog extends StatelessWidget {
                     ),
                     children: [
                       _buildInfoRow(
+                        Icons.badge_outlined,
+                        'Booking ID',
+                        _shortId(booking.id),
+                      ),
+                      const SizedBox(height: 12),
+                      _buildInfoRow(
                         Icons.calendar_today,
                         'Date',
                         DateFormat('MMM dd, yyyy')
@@ -114,6 +155,20 @@ class LabBookingDetailsDialog extends StatelessWidget {
                         'Patient',
                         patientName,
                       ),
+                      const SizedBox(height: 12),
+                      _buildInfoRow(
+                        Icons.phone,
+                        'Phone',
+                        phoneDisplay,
+                      ),
+                      if (booking.userId.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _buildInfoRow(
+                          Icons.fingerprint,
+                          'User ID',
+                          _shortId(booking.userId),
+                        ),
+                      ],
                       const SizedBox(height: 12),
                       _buildInfoRow(
                         Icons.cake,
