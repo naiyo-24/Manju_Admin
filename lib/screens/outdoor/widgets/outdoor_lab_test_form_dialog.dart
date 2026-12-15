@@ -36,7 +36,7 @@ class _OutdoorLabTestFormDialogState
   late final TextEditingController _descEn;
   late final TextEditingController _sortOrder;
   late bool _isActive;
-  bool _alsoAddToOtherScreen = false;
+  bool _alsoAddToOtherScreen = true;
   bool _isSaving = false;
   bool _isDeleting = false;
   Uint8List? _mediaBytes;
@@ -71,7 +71,7 @@ class _OutdoorLabTestFormDialogState
     _descEn.text = e?.descriptionEn ?? '';
     _sortOrder.text = (e?.sortOrder ?? 0).toString();
     _isActive = e?.isActive ?? true;
-    _alsoAddToOtherScreen = false;
+    _alsoAddToOtherScreen = true;
     _mediaBytes = null;
     _mediaFileName = null;
   }

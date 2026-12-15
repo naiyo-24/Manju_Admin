@@ -53,7 +53,7 @@ class _OutdoorDoctorFormDialogState
   late final TextEditingController _sortOrderController;
   String? _selectedCategoryId;
   late bool _isActive;
-  bool _alsoAddToOtherScreen = false;
+  bool _alsoAddToOtherScreen = true;
 
   Uint8List? _imageBytes;
   String? _imageName;
@@ -112,7 +112,7 @@ class _OutdoorDoctorFormDialogState
     _selectedCategoryId = e?.categoryId;
     _sortOrderController.text = (e?.sortOrder ?? 0).toString();
     _isActive = e?.isActive ?? true;
-    _alsoAddToOtherScreen = false;
+    _alsoAddToOtherScreen = true;
     _imageBytes = null;
     _imageName = null;
     _diseaseImageBytes = null;

@@ -34,7 +34,7 @@ class _OutdoorCategoryFormDialogState
   late final TextEditingController _titleEn;
   late final TextEditingController _sortOrder;
   late bool _isActive;
-  bool _alsoAddToOtherScreen = false;
+  bool _alsoAddToOtherScreen = true;
   bool _isSaving = false;
   bool _isDeleting = false;
   Uint8List? _mediaBytes;
@@ -65,7 +65,7 @@ class _OutdoorCategoryFormDialogState
     _titleEn.text = e?.titleEn ?? '';
     _sortOrder.text = (e?.sortOrder ?? 0).toString();
     _isActive = e?.isActive ?? true;
-    _alsoAddToOtherScreen = false;
+    _alsoAddToOtherScreen = true;
     _mediaBytes = null;
     _mediaFileName = null;
   }
