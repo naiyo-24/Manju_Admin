@@ -5,6 +5,7 @@ import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/api_client.dart';
+import '../../models/doctor.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
@@ -25,8 +26,10 @@ class DoctorBookingsScreen extends ConsumerStatefulWidget {
 }
 
 class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
+  static const double _wideBreakpoint = 850;
   final TextEditingController _searchController = TextEditingController();
   String _searchQuery = '';
+  Doctor? _editingDoctor;
 
   @override
   void dispose() {
@@ -34,11 +37,23 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
     super.dispose();
   }
 
+  void _openEditDoctor(Doctor doctor, {required bool isWide}) {
+    if (isWide) {
+      setState(() => _editingDoctor = doctor);
+    } else {
+      showDialog(
+        context: context,
+        builder: (ctx) => AddDoctorDialog(existingDoctor: doctor),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     listenForAsyncError(context, ref, doctorProvider);
     final doctorsAsync = ref.watch(doctorProvider);
     final appointmentsAsync = ref.watch(appointmentProvider);
+    final isWideScreen = MediaQuery.of(context).size.width >= _wideBreakpoint;
 
     return Scaffold(
       appBar: AdminAppBar(
@@ -99,21 +114,31 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
           ),
         ],
       ),
-      floatingActionButton: FloatingActionButton.extended(
-        backgroundColor: AppTheme.primaryGreen,
-        foregroundColor: Colors.white,
-        onPressed: () {
-          showDialog(
-            context: context,
-            builder: (ctx) => const AddDoctorDialog(),
-          );
-        },
-        icon: const Icon(Icons.add),
-        label: const Text('Add Doctor'),
-      ),
-      body: Padding(
-        padding: AppTheme.defaultScreenPadding,
-        child: Column(
+      floatingActionButton: (isWideScreen && _editingDoctor != null)
+          ? null
+          : FloatingActionButton.extended(
+              backgroundColor: AppTheme.primaryGreen,
+              foregroundColor: Colors.white,
+              onPressed: () {
+                showDialog(
+                  context: context,
+                  builder: (ctx) => const AddDoctorDialog(),
+                );
+              },
+              icon: const Icon(Icons.add),
+              label: const Text('Add Doctor'),
+            ),
+      body: LayoutBuilder(
+        builder: (context, screenConstraints) {
+          final isWide = screenConstraints.maxWidth >= _wideBreakpoint;
+          final showSideEditor = isWide && _editingDoctor != null;
+
+          return Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: AppTheme.defaultScreenPadding,
+                  child: Column(
           children: [
             Row(
               children: [
@@ -263,14 +288,8 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                               color: AppTheme.accentGreen,
                             ),
                             tooltip: 'Edit Doctor',
-                            onPressed: () {
-                              showDialog(
-                                context: context,
-                                builder: (ctx) => AddDoctorDialog(
-                                  existingDoctor: doctor,
-                                ),
-                              );
-                            },
+                            onPressed: () =>
+                                _openEditDoctor(doctor, isWide: isWide),
                           );
 
                           return NeumorphicCard(
@@ -365,6 +384,30 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
             ),
           ],
         ),
+      ),
+              ),
+              AnimatedSize(
+                duration: const Duration(milliseconds: 280),
+                curve: Curves.easeOutCubic,
+                child: showSideEditor
+                    ? SizedBox(
+                        width: screenConstraints.maxWidth * 0.5,
+                        child: Padding(
+                          padding: const EdgeInsets.fromLTRB(0, 16, 16, 16),
+                          child: AddDoctorDialog(
+                            key: ValueKey(_editingDoctor!.id),
+                            existingDoctor: _editingDoctor,
+                            embedded: true,
+                            onClose: () =>
+                                setState(() => _editingDoctor = null),
+                          ),
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

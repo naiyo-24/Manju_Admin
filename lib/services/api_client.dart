@@ -14,7 +14,7 @@ class ApiClient {
   // URLs
   static const String baseUrl = kReleaseMode
       ? 'https://manjuadminbackend.manjumedicalstores.com'
-      : 'http://localhost:8000';
+      : 'http://localhost:8039';
   static const String graphqlEndpoint = '$baseUrl/graphql';
 
   // Clients

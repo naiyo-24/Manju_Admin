@@ -10,8 +10,15 @@ import '../../../services/api_client.dart';
 
 class AddDoctorDialog extends ConsumerStatefulWidget {
   final Doctor? existingDoctor;
+  final bool embedded;
+  final VoidCallback? onClose;
 
-  const AddDoctorDialog({super.key, this.existingDoctor});
+  const AddDoctorDialog({
+    super.key,
+    this.existingDoctor,
+    this.embedded = false,
+    this.onClose,
+  });
 
   @override
   ConsumerState<AddDoctorDialog> createState() => _AddDoctorDialogState();
@@ -33,7 +40,18 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   @override
   void initState() {
     super.initState();
-    final existing = widget.existingDoctor;
+    _syncFromDoctor(widget.existingDoctor);
+  }
+
+  @override
+  void didUpdateWidget(covariant AddDoctorDialog oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.existingDoctor?.id != widget.existingDoctor?.id) {
+      _syncFromDoctor(widget.existingDoctor);
+    }
+  }
+
+  void _syncFromDoctor(Doctor? existing) {
     if (existing != null) {
       nameController.text = existing.name;
       final rawKey = existing.specialtyKey.trim();
@@ -46,7 +64,20 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
       aboutController.text = existing.about;
       selectedImageBytes = existing.profilePicture;
     } else {
+      nameController.clear();
+      experienceController.clear();
+      feeController.clear();
+      aboutController.clear();
+      selectedImageBytes = null;
       _selectedSpecialtyKey = 'GENERAL_PHYSICIAN';
+    }
+  }
+
+  void _closeForm() {
+    if (widget.embedded) {
+      widget.onClose?.call();
+    } else if (mounted) {
+      Navigator.pop(context);
     }
   }
 
@@ -155,57 +186,74 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
 
   @override
   Widget build(BuildContext context) {
-    return Dialog(
-      backgroundColor: AppTheme.backgroundColor,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(32),
-        side: BorderSide(color: Colors.white.withValues(alpha: 0.5), width: 1.5),
-      ),
-      elevation: 20,
-      child: Container(
-        constraints: const BoxConstraints(maxWidth: 450),
-        padding: const EdgeInsets.all(24),
-        child: SingleChildScrollView(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.stretch,
+    final formBody = SingleChildScrollView(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          // Premium Header
+          Row(
             children: [
-              // Premium Header
-              Row(
-                children: [
-                  Container(
-                    padding: const EdgeInsets.all(12),
-                    decoration: BoxDecoration(
-                      gradient: const LinearGradient(
-                        colors: [AppTheme.promoGradientStart, AppTheme.promoGradientEnd],
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(color: AppTheme.promoGradientEnd.withValues(alpha: 0.3), blurRadius: 12, offset: const Offset(0, 4)),
-                      ],
-                    ),
-                    child: const Icon(Icons.person_add_alt_1, color: Colors.white, size: 28),
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      AppTheme.promoGradientStart,
+                      AppTheme.promoGradientEnd,
+                    ],
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
                   ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          _isEditing ? 'Edit Doctor' : 'Add New Doctor',
-                          style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, color: AppTheme.primaryGreen, letterSpacing: -0.5),
-                        ),
-                        Text(
-                          _isEditing ? 'Update physician profile details.' : 'Enter details to register a new physician.',
-                          style: const TextStyle(fontSize: 13, color: AppTheme.textSecondary),
-                        ),
-                      ],
+                  shape: BoxShape.circle,
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppTheme.promoGradientEnd.withValues(alpha: 0.3),
+                      blurRadius: 12,
+                      offset: const Offset(0, 4),
                     ),
-                  ),
-                ],
+                  ],
+                ),
+                child: const Icon(
+                  Icons.person_add_alt_1,
+                  color: Colors.white,
+                  size: 28,
+                ),
               ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _isEditing ? 'Edit Doctor' : 'Add New Doctor',
+                      style: const TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.w900,
+                        color: AppTheme.primaryGreen,
+                        letterSpacing: -0.5,
+                      ),
+                    ),
+                    Text(
+                      _isEditing
+                          ? 'Update physician profile details.'
+                          : 'Enter details to register a new physician.',
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: AppTheme.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (widget.embedded)
+                IconButton(
+                  icon: const Icon(Icons.close, color: AppTheme.textSecondary),
+                  tooltip: 'Close',
+                  onPressed: _isLoading ? null : _closeForm,
+                ),
+            ],
+          ),
               const SizedBox(height: 24),
               
               // Profile Picture Upload
@@ -296,7 +344,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                   runSpacing: 8,
                   children: [
                     TextButton(
-                      onPressed: () => Navigator.pop(context),
+                      onPressed: _isLoading ? null : _closeForm,
                       style: TextButton.styleFrom(
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -342,7 +390,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                             );
                             await ref.read(doctorProvider.notifier).addDoctor(newDoc);
                           }
-                          if (context.mounted) Navigator.pop(context);
+                          if (context.mounted) _closeForm();
                         } catch (e) {
                           if (context.mounted) showErrorSnackBar(context, e);
                         } finally {
@@ -358,7 +406,50 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
               ),
             ],
           ),
+        );
+
+    if (widget.embedded) {
+      return Container(
+        height: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundColor,
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: Colors.white.withValues(alpha: 0.6),
+            width: 1.5,
+          ),
+          boxShadow: [
+            BoxShadow(
+              color: AppTheme.shadowDark.withValues(alpha: 0.45),
+              offset: const Offset(4, 4),
+              blurRadius: 16,
+            ),
+            const BoxShadow(
+              color: Colors.white,
+              offset: Offset(-4, -4),
+              blurRadius: 16,
+            ),
+          ],
         ),
+        child: formBody,
+      );
+    }
+
+    return Dialog(
+      backgroundColor: AppTheme.backgroundColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(32),
+        side: BorderSide(
+          color: Colors.white.withValues(alpha: 0.5),
+          width: 1.5,
+        ),
+      ),
+      elevation: 20,
+      child: Container(
+        constraints: const BoxConstraints(maxWidth: 450),
+        padding: const EdgeInsets.all(24),
+        child: formBody,
       ),
     );
   }

@@ -158,7 +158,7 @@ class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
       totalAmount: totalAmount,
       status: status,
     );
-    if (state.hasValue) {
+    if (state.hasValue && !state.value!.any((o) => o.id == created.id)) {
       state = AsyncValue.data([created, ...state.value!]);
     }
     return created;

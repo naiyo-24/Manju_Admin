@@ -66,9 +66,9 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
       
       final apptToSave = newAppt.copyWith(userId: finalUserId);
       final createdAppt = await _service.createAppointment(apptToSave);
-      
+
       if (state.hasValue) {
-        state = AsyncValue.data([...state.value!, createdAppt]);
+        prependAppointment(createdAppt);
       }
       return createdAppt;
     } catch (e) {
