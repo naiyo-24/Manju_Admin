@@ -19,6 +19,8 @@ class DoctorService {
         fee
         about
         imageUrl
+        qualification
+        hospitals
       }
     }
   ''';
@@ -54,12 +56,16 @@ class DoctorService {
     }
   }
 
-  Future<void> updateDoctor(Doctor doctor) async {
+  Future<Doctor> updateDoctor(Doctor doctor) async {
     try {
-      await _dio.patch(
+      final response = await _dio.patch(
         '/api/admin/doctors/${doctor.id}',
         data: doctor.toJson(),
       );
+      if (response.data is Map<String, dynamic>) {
+        return Doctor.fromJson(response.data as Map<String, dynamic>);
+      }
+      return doctor;
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }

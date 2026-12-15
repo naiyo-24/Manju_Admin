@@ -104,7 +104,7 @@ class Doctor {
       if (id.isNotEmpty) 'id': id,
       'name': name,
       'specialty_key': specialtyKey, // Backend expects snake_case
-      'qualification': qualification,
+      'qualification': qualification.trim().isEmpty ? null : qualification.trim(),
       'hospitals': hospitals,
       'experience': experience,
       'fee': fee,

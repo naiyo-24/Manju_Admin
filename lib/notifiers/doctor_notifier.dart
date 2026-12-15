@@ -48,8 +48,7 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
 
   Future<void> updateDoctor(Doctor doctor) async {
     try {
-      await _doctorService.updateDoctor(doctor);
-      var updatedDoctor = doctor;
+      var updatedDoctor = await _doctorService.updateDoctor(doctor);
       if (doctor.profilePicture != null) {
         updatedDoctor = await _doctorService.uploadDoctorImage(
           doctor.id,
