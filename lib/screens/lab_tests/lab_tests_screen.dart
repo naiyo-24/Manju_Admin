@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
 import 'package:file_picker/file_picker.dart';
@@ -24,13 +25,31 @@ class LabTestsScreen extends ConsumerStatefulWidget {
 
 class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
   final TextEditingController _searchController = TextEditingController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
   LabTest? _editingTest;
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      ref.read(labTestProvider.notifier).searchLabTests(value);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    ref.read(labTestProvider.notifier).searchLabTests('');
   }
 
   void _showAddTestDialog(BuildContext context, bool isPackage) {
@@ -278,12 +297,12 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
               ],
             ),
           ),
-          // Client-side search bar: filters already-loaded lab tests & packages in memory.
+          // Server-side debounced search bar for lab tests & packages.
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16),
             child: TextField(
               controller: _searchController,
-              onChanged: (value) => setState(() => _searchQuery = value),
+              onChanged: _onSearchChanged,
               decoration: InputDecoration(
                 hintText: 'Search lab tests or packages...',
                 prefixIcon: const Icon(Icons.search),
@@ -291,10 +310,7 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
                     ? IconButton(
                         icon: const Icon(Icons.clear),
                         tooltip: 'Clear search',
-                        onPressed: () {
-                          _searchController.clear();
-                          setState(() => _searchQuery = '');
-                        },
+                        onPressed: _clearSearch,
                       )
                     : null,
                 border: OutlineInputBorder(
@@ -316,36 +332,26 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
             onRetry: () => ref.invalidate(labTestProvider),
           ),
           data: (tests) {
-            // Filter tests locally by title or included sub-tests.
-            final query = _searchQuery.trim().toLowerCase();
-            final filteredTests = query.isEmpty
-                ? tests
-                : tests.where((t) {
-                    return t.title.toLowerCase().contains(query) ||
-                        t.includes.any(
-                          (item) => item.toLowerCase().contains(query),
-                        );
-                  }).toList();
+            final filteredTests = tests;
 
-            if (tests.isEmpty) {
+            if (filteredTests.isEmpty) {
+              if (_searchQuery.trim().isNotEmpty) {
+                return Center(
+                  child: Text(
+                    'No lab tests found for "$_searchQuery"',
+                    style: const TextStyle(
+                      fontSize: 16,
+                      color: AppTheme.textSecondary,
+                    ),
+                  ),
+                );
+              }
               return const Center(
                 child: Text(
                   'No Lab Tests configured yet.',
                   style: TextStyle(
                     fontSize: 18,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.textSecondary,
-                  ),
-                ),
-              );
-            }
-
-            if (filteredTests.isEmpty) {
-              return Center(
-                child: Text(
-                  'No lab tests found for "$_searchQuery"',
-                  style: const TextStyle(
-                    fontSize: 16,
                     color: AppTheme.textSecondary,
                   ),
                 ),

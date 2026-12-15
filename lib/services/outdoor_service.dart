@@ -122,6 +122,39 @@ class OutdoorService {
     }
   }
 
+  /// Searches outdoor/indoor lab tests on the server via
+  /// `GET /api/admin/outdoor/lab-tests/search` or `GET /api/admin/indoor/lab-tests/search`.
+  Future<List<OutdoorLabTest>> searchLabTests(
+    DisplayScope scope,
+    String query, {
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '${scope.adminBasePath}/lab-tests/search',
+        queryParameters: {
+          'q': query.trim(),
+          'limit': limit,
+          'offset': offset,
+        },
+      );
+
+      final raw = response.data;
+      final List<dynamic> list = raw is List
+          ? raw
+          : (raw is Map<String, dynamic> && raw['items'] is List
+              ? raw['items'] as List<dynamic>
+              : const []);
+
+      return list
+          .map((e) => OutdoorLabTest.fromJson(e as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
   Future<OutdoorLabTest> createLabTest(
     DisplayScope scope,
     OutdoorLabTest test,

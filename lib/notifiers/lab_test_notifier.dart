@@ -6,10 +6,30 @@ import '../services/lab_test_service.dart';
 
 class LabTestNotifier extends AsyncNotifier<List<LabTest>> {
   final LabTestService _service = LabTestService();
+  String _activeSearchQuery = '';
 
   @override
   Future<List<LabTest>> build() async {
+    _activeSearchQuery = '';
     return await _service.getLabTests();
+  }
+
+  /// Searches lab tests & packages on the server; restores full list when empty.
+  Future<void> searchLabTests(String query, {String? type}) async {
+    final trimmed = query.trim();
+    _activeSearchQuery = trimmed;
+    state = const AsyncValue.loading();
+
+    final result = await AsyncValue.guard(() {
+      if (trimmed.isEmpty) {
+        return _service.getLabTests();
+      }
+      return _service.searchLabTests(trimmed, type: type);
+    });
+
+    if (_activeSearchQuery == trimmed) {
+      state = result;
+    }
   }
 
   Future<void> addLabTest(LabTest newTest) async {

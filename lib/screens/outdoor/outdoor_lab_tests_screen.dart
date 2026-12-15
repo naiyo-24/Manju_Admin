@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../models/outdoor_models.dart';
@@ -28,6 +29,7 @@ class OutdoorLabTestsScreen extends ConsumerStatefulWidget {
 
 class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
   final _searchController = TextEditingController();
+  Timer? _searchDebounce;
   String _searchQuery = '';
   OutdoorLabTest? _editingTest;
 
@@ -49,8 +51,25 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
 
   @override
   void dispose() {
+    _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onSearchChanged(String value) {
+    setState(() => _searchQuery = value);
+    _searchDebounce?.cancel();
+    _searchDebounce = Timer(const Duration(milliseconds: 350), () {
+      if (!mounted) return;
+      ref.read(outdoorLabTestProvider(scope).notifier).searchLabTests(value);
+    });
+  }
+
+  void _clearSearch() {
+    _searchDebounce?.cancel();
+    _searchController.clear();
+    setState(() => _searchQuery = '');
+    ref.read(outdoorLabTestProvider(scope).notifier).searchLabTests('');
   }
 
   void _showDetails(
@@ -192,11 +211,8 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
             controller: _searchController,
             query: _searchQuery,
             hintText: 'Search lab tests...',
-            onChanged: (v) => setState(() => _searchQuery = v),
-            onClear: () {
-              _searchController.clear();
-              setState(() => _searchQuery = '');
-            },
+            onChanged: _onSearchChanged,
+            onClear: _clearSearch,
           ),
           Expanded(
             child: testsAsync.when(
@@ -211,31 +227,20 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
                     ref.read(outdoorLabTestProvider(scope).notifier).refresh(),
               ),
               data: (tests) {
-                final query = _searchQuery.trim().toLowerCase();
-                final filteredTests = query.isEmpty
-                    ? tests
-                    : tests.where((t) {
-                        return t.name.toLowerCase().contains(query) ||
-                            t.nameEn.toLowerCase().contains(query) ||
-                            (t.description ?? '').toLowerCase().contains(query) ||
-                            (t.descriptionEn ?? '')
-                                .toLowerCase()
-                                .contains(query);
-                      }).toList();
-
-                if (tests.isEmpty) {
-                  return const Center(
-                    child: Text(
-                      'No outdoor lab tests added yet.',
-                      style: TextStyle(color: AppTheme.textSecondary),
-                    ),
-                  );
-                }
+                final filteredTests = tests;
 
                 if (filteredTests.isEmpty) {
+                  if (_searchQuery.trim().isNotEmpty) {
+                    return Center(
+                      child: Text(
+                        'No lab tests found for "$_searchQuery"',
+                        style: const TextStyle(color: AppTheme.textSecondary),
+                      ),
+                    );
+                  }
                   return Center(
                     child: Text(
-                      'No lab tests found for "$_searchQuery"',
+                      'No ${scope.screenTitle.toLowerCase()} lab tests added yet.',
                       style: const TextStyle(color: AppTheme.textSecondary),
                     ),
                   );

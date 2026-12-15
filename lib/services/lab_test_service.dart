@@ -39,6 +39,40 @@ class LabTestService {
     return catalogData.map((json) => LabTest.fromJson(json as Map<String, dynamic>)).toList();
   }
 
+  /// Searches lab tests & packages on the server by title or included sub-tests
+  /// via `GET /api/admin/lab-tests/search`.
+  Future<List<LabTest>> searchLabTests(
+    String query, {
+    String? type,
+    int limit = 50,
+    int offset = 0,
+  }) async {
+    try {
+      final response = await _dio.get(
+        '/api/admin/lab-tests/search',
+        queryParameters: {
+          'q': query.trim(),
+          if (type != null && type.isNotEmpty) 'type': type,
+          'limit': limit,
+          'offset': offset,
+        },
+      );
+
+      final raw = response.data;
+      final List<dynamic> list = raw is List
+          ? raw
+          : (raw is Map<String, dynamic> && raw['items'] is List
+              ? raw['items'] as List<dynamic>
+              : const []);
+
+      return list
+          .map((json) => LabTest.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
   Future<LabTest> createLabTest(LabTest test) async {
     try {
       final response = await _dio.post(

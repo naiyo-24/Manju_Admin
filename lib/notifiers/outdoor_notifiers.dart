@@ -211,15 +211,38 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
 class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
   final DisplayScope scope;
   final OutdoorService _service = OutdoorService();
+  String _activeSearchQuery = '';
 
   OutdoorLabTestNotifier(this.scope);
 
   @override
-  Future<List<OutdoorLabTest>> build() => _service.getLabTests(scope);
+  Future<List<OutdoorLabTest>> build() {
+    _activeSearchQuery = '';
+    return _service.getLabTests(scope);
+  }
 
   Future<void> refresh() async {
+    _activeSearchQuery = '';
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() => _service.getLabTests(scope));
+  }
+
+  /// Searches outdoor/indoor lab tests on the server; restores full list when empty.
+  Future<void> searchLabTests(String query) async {
+    final trimmed = query.trim();
+    _activeSearchQuery = trimmed;
+    state = const AsyncValue.loading();
+
+    final result = await AsyncValue.guard(() {
+      if (trimmed.isEmpty) {
+        return _service.getLabTests(scope);
+      }
+      return _service.searchLabTests(scope, trimmed);
+    });
+
+    if (_activeSearchQuery == trimmed) {
+      state = result;
+    }
   }
 
   Future<OutdoorLabTest> _uploadPendingMedia(
