@@ -64,7 +64,6 @@ class EmbeddedPanelContainer extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       height: double.infinity,
-      padding: padding,
       decoration: BoxDecoration(
         color: AppTheme.backgroundColor,
         borderRadius: BorderRadius.circular(24),
@@ -85,7 +84,15 @@ class EmbeddedPanelContainer extends StatelessWidget {
           ),
         ],
       ),
-      child: child,
+      child: Material(
+        type: MaterialType.transparency,
+        borderRadius: BorderRadius.circular(24),
+        clipBehavior: Clip.antiAlias,
+        child: SingleChildScrollView(
+          padding: padding,
+          child: child,
+        ),
+      ),
     );
   }
 }
