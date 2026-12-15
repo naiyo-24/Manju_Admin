@@ -29,11 +29,24 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   final ImagePicker picker = ImagePicker();
   
   final nameController = TextEditingController();
+  final hospitalController = TextEditingController();
+  final qualificationController = TextEditingController();
   final experienceController = TextEditingController();
   final feeController = TextEditingController();
   final aboutController = TextEditingController();
   String? _selectedSpecialtyKey;
   bool _isLoading = false;
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    hospitalController.dispose();
+    qualificationController.dispose();
+    experienceController.dispose();
+    feeController.dispose();
+    aboutController.dispose();
+    super.dispose();
+  }
 
   bool get _isEditing => widget.existingDoctor != null;
 
@@ -65,6 +78,8 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
       selectedImageBytes = existing.profilePicture;
     } else {
       nameController.clear();
+      hospitalController.clear();
+      qualificationController.clear();
       experienceController.clear();
       feeController.clear();
       aboutController.clear();
@@ -322,6 +337,19 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
               _buildTextField('Doctor Name', Icons.person, controller: nameController),
               const SizedBox(height: 16),
               _buildSpecialtyDropdown(),
+              const SizedBox(height: 16),
+              _buildTextField(
+                'Qualification (e.g. MBBS, MD)',
+                Icons.school_outlined,
+                controller: qualificationController,
+              ),
+              const SizedBox(height: 16),
+              _buildTextField(
+                'Hospital Information (e.g. Apollo Hospital)',
+                Icons.apartment,
+                maxLines: 2,
+                controller: hospitalController,
+              ),
               const SizedBox(height: 16),
               Row(
                 children: [
