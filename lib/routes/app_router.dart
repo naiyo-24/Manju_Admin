@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../models/outdoor_models.dart';
 import '../providers/auth_provider.dart';
+import '../screens/ad_banners/ad_banners_screen.dart';
 import '../screens/appointments/appointments_screen.dart';
 import '../screens/auth/login_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
@@ -188,6 +189,15 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/notifications',
                 builder: (context, state) => const NotificationsScreen(),
+              ),
+            ],
+          ),
+          // 14: Ad Banners (shown under Application section in sidebar)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/ad-banners',
+                builder: (context, state) => const AdBannersScreen(),
               ),
             ],
           ),

@@ -79,6 +79,11 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
           label: 'Testimonials',
           icon: Icons.format_quote,
         ),
+        _NavItem(
+          branchIndex: 14,
+          label: 'Ad Banners',
+          icon: Icons.campaign_outlined,
+        ),
       ],
     ),
     _NavSection(
