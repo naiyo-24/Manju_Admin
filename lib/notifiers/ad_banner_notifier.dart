@@ -1,35 +1,34 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:uuid/uuid.dart';
 
 import '../models/ad_banner.dart';
+import '../services/ad_banner_service.dart';
 
-/// Manages Ad Banner state locally until backend APIs are connected.
 class AdBannerNotifier extends AsyncNotifier<List<AdBanner>> {
-  final _uuid = const Uuid();
+  final AdBannerService _service = AdBannerService();
 
   @override
   Future<List<AdBanner>> build() async {
-    return const [];
+    return _service.getBanners();
   }
 
   Future<void> refresh() async {
-    final current = state.value ?? const <AdBanner>[];
-    state = AsyncValue.data(current);
+    state = const AsyncValue.loading();
+    state = await AsyncValue.guard(() => _service.getBanners());
   }
 
   Future<void> addBanner(AdBanner banner) async {
-    final created = banner.copyWith(
-      id: banner.id.isEmpty ? _uuid.v4() : banner.id,
-      createdAt: DateTime.now(),
-    );
+    final created = await _service.uploadBanner(banner);
     final current = state.value ?? const <AdBanner>[];
-    state = AsyncValue.data([created, ...current]);
+    if (!current.any((b) => b.id == created.id)) {
+      state = AsyncValue.data([created, ...current]);
+    }
   }
 
   Future<void> updateBanner(AdBanner updated) async {
+    final saved = await _service.updateBanner(updated);
     final current = state.value ?? const <AdBanner>[];
     state = AsyncValue.data(
-      current.map((b) => b.id == updated.id ? updated : b).toList(),
+      current.map((b) => b.id == saved.id ? saved : b).toList(),
     );
   }
 
@@ -38,6 +37,7 @@ class AdBannerNotifier extends AsyncNotifier<List<AdBanner>> {
   }
 
   Future<void> deleteBanner(String id) async {
+    await _service.deleteBanner(id);
     final current = state.value ?? const <AdBanner>[];
     state = AsyncValue.data(current.where((b) => b.id != id).toList());
   }
