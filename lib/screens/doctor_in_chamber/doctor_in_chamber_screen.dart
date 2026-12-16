@@ -24,7 +24,7 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   String _searchQuery = '';
-  ChamberLocation? _filterLocation;
+  ChamberLocation _selectedLocation = ChamberLocation.singur;
 
   @override
   void initState() {
@@ -85,77 +85,84 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
             Row(
               children: [
                 Expanded(
-                  child: AdminStatCard(
-                    title: 'Total Doctors',
-                    value: doctorNotifier.totalCount?.toString() ??
-                        doctorsAsync.maybeWhen(
-                          data: (docs) => docs.length.toString(),
-                          orElse: () => '-',
-                        ),
-                    icon: Icons.health_and_safety,
-                    iconColor: AppTheme.primaryGreen,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: _selectedLocation == ChamberLocation.singur
+                            ? AppTheme.primaryGreen
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                      boxShadow: _selectedLocation == ChamberLocation.singur
+                          ? [
+                              BoxShadow(
+                                color: AppTheme.primaryGreen
+                                    .withValues(alpha: 0.18),
+                                blurRadius: 12,
+                                spreadRadius: 1,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: AdminStatCard(
+                      title: 'Singur',
+                      value: singurCount.toString(),
+                      icon: Icons.location_on_outlined,
+                      iconColor: AppTheme.primaryGreen,
+                      onTap: () => setState(
+                        () => _selectedLocation = ChamberLocation.singur,
+                      ),
+                    ),
                   ),
                 ),
-                const SizedBox(width: 12),
+                const SizedBox(width: 16),
                 Expanded(
-                  child: AdminStatCard(
-                    title: 'Singur',
-                    value: singurCount.toString(),
-                    icon: Icons.location_on_outlined,
-                    iconColor: Colors.teal,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AdminStatCard(
-                    title: 'Ratanpur',
-                    value: ratanpurCount.toString(),
-                    icon: Icons.location_on_outlined,
-                    iconColor: AppTheme.accentGreen,
+                  child: AnimatedContainer(
+                    duration: const Duration(milliseconds: 200),
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(18),
+                      border: Border.all(
+                        color: _selectedLocation == ChamberLocation.ratanpur
+                            ? AppTheme.primaryGreen
+                            : Colors.transparent,
+                        width: 2,
+                      ),
+                      boxShadow: _selectedLocation == ChamberLocation.ratanpur
+                          ? [
+                              BoxShadow(
+                                color: AppTheme.primaryGreen
+                                    .withValues(alpha: 0.18),
+                                blurRadius: 12,
+                                spreadRadius: 1,
+                              ),
+                            ]
+                          : null,
+                    ),
+                    child: AdminStatCard(
+                      title: 'Ratanpur',
+                      value: ratanpurCount.toString(),
+                      icon: Icons.location_on_outlined,
+                      iconColor: AppTheme.accentGreen,
+                      onTap: () => setState(
+                        () => _selectedLocation = ChamberLocation.ratanpur,
+                      ),
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                SizedBox(
-                  width: 320,
-                  child: ClientSearchBar(
-                    controller: _searchController,
-                    query: _searchQuery,
-                    hintText: 'Search doctors...',
-                    onChanged: (v) => setState(() => _searchQuery = v),
-                    onClear: () {
-                      _searchController.clear();
-                      setState(() => _searchQuery = '');
-                    },
-                  ),
-                ),
-                FilterChip(
-                  label: const Text('Singur'),
-                  selected: _filterLocation == ChamberLocation.singur,
-                  selectedColor: AppTheme.primaryGreen.withValues(alpha: 0.18),
-                  checkmarkColor: AppTheme.primaryGreen,
-                  onSelected: (selected) => setState(
-                    () => _filterLocation =
-                        selected ? ChamberLocation.singur : null,
-                  ),
-                ),
-                FilterChip(
-                  label: const Text('Ratanpur'),
-                  selected: _filterLocation == ChamberLocation.ratanpur,
-                  selectedColor: AppTheme.primaryGreen.withValues(alpha: 0.18),
-                  checkmarkColor: AppTheme.primaryGreen,
-                  onSelected: (selected) => setState(
-                    () => _filterLocation =
-                        selected ? ChamberLocation.ratanpur : null,
-                  ),
-                ),
-              ],
+            ClientSearchBar(
+              controller: _searchController,
+              query: _searchQuery,
+              hintText: 'Search doctors...',
+              onChanged: (v) => setState(() => _searchQuery = v),
+              onClear: () {
+                _searchController.clear();
+                setState(() => _searchQuery = '');
+              },
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -168,14 +175,13 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                 data: (doctors) {
                   final query = _searchQuery.trim().toLowerCase();
                   final filtered = doctors.where((d) {
-                    final loc = chamberMap[d.id];
-                    if (_filterLocation != null && loc != _filterLocation) {
-                      return false;
+                    if (query.isNotEmpty) {
+                      // Global search across all doctors regardless of selected chamber.
+                      return d.name.toLowerCase().contains(query) ||
+                          d.displaySpecialty.toLowerCase().contains(query) ||
+                          d.specialtyKey.toLowerCase().contains(query);
                     }
-                    if (query.isEmpty) return true;
-                    return d.name.toLowerCase().contains(query) ||
-                        d.displaySpecialty.toLowerCase().contains(query) ||
-                        d.specialtyKey.toLowerCase().contains(query);
+                    return chamberMap[d.id] == _selectedLocation;
                   }).toList();
 
                   if (filtered.isEmpty) {
