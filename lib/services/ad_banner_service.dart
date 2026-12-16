@@ -1,68 +1,79 @@
+import 'dart:typed_data';
 import 'package:dio/dio.dart';
+
 import '../models/ad_banner.dart';
 import 'api_client.dart';
 
 class AdBannerService {
   Dio get _dio => ApiClient().dio;
 
+  /// Fetches all ad banners (active & inactive) ordered by `created_at DESC`.
   Future<List<AdBanner>> getBanners() async {
     try {
       final response = await _dio.get('/api/admin/banners/');
-      final list = response.data as List;
+      final raw = response.data;
+      final List<dynamic> list = raw is List
+          ? raw
+          : (raw is Map<String, dynamic> && raw['items'] is List
+              ? raw['items'] as List<dynamic>
+              : const []);
+
       return list
-          .map((e) => AdBanner.fromJson(e as Map<String, dynamic>))
+          .map((e) => AdBanner.fromJson(Map<String, dynamic>.from(e as Map)))
           .toList();
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }
   }
 
-  Future<AdBanner> uploadBanner(AdBanner banner) async {
+  /// Uploads a new ad banner via `POST /api/admin/banners/upload` (`multipart/form-data`).
+  Future<void> uploadBanner({
+    required Uint8List fileBytes,
+    required String fileName,
+    String? title,
+    bool isActive = true,
+  }) async {
     try {
-      final bytes = banner.imageBytes;
-      if (bytes == null) {
-        throw Exception('Please select a banner image.');
-      }
-      final fileName = (banner.imageFileName?.isNotEmpty ?? false)
-          ? banner.imageFileName!
-          : 'banner.png';
-
       final formData = FormData.fromMap({
-        'file': MultipartFile.fromBytes(bytes, filename: fileName),
-        if (banner.title.trim().isNotEmpty) 'title': banner.title.trim(),
-        'is_active': banner.isActive.toString(),
+        'file': MultipartFile.fromBytes(
+          fileBytes,
+          filename: fileName.isEmpty ? 'banner.png' : fileName,
+        ),
+        if (title != null && title.trim().isNotEmpty) 'title': title.trim(),
+        'is_active': isActive.toString(),
       });
 
-      final response = await _dio.post(
-        '/api/admin/banners/upload',
-        data: formData,
-      );
-      final data = response.data as Map<String, dynamic>;
-      return banner.copyWith(
-        id: data['banner_id']?.toString() ?? banner.id,
-        imageUrl: data['image_url']?.toString() ?? banner.imageUrl,
-        createdAt: DateTime.now(),
-      );
+      await _dio.post('/api/admin/banners/upload', data: formData);
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }
   }
 
-  Future<AdBanner> updateBanner(AdBanner updated) async {
+  /// Updates banner metadata (`title`, `is_active`) via
+  /// `PATCH /api/admin/banners/{banner_id}`.
+  Future<AdBanner> updateBanner(
+    String id, {
+    String? title,
+    bool? isActive,
+  }) async {
     try {
+      final payload = <String, dynamic>{
+        if (title != null) 'title': title.trim(),
+        if (isActive != null) 'is_active': isActive,
+      };
       final response = await _dio.patch(
-        '/api/admin/banners/${updated.id}',
-        data: {
-          'title': updated.title.trim(),
-          'is_active': updated.isActive,
-        },
+        '/api/admin/banners/$id',
+        data: payload,
       );
-      return AdBanner.fromJson(response.data as Map<String, dynamic>);
+      return AdBanner.fromJson(
+        Map<String, dynamic>.from(response.data as Map),
+      );
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }
   }
 
+  /// Deletes a banner via `DELETE /api/admin/banners/{banner_id}`.
   Future<void> deleteBanner(String id) async {
     try {
       await _dio.delete('/api/admin/banners/$id');

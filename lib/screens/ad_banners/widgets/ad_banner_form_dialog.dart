@@ -1,7 +1,7 @@
 import 'dart:typed_data';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:image_picker/image_picker.dart';
 
 import '../../../models/ad_banner.dart';
 import '../../../providers/ad_banner_provider.dart';
@@ -28,7 +28,6 @@ class AdBannerFormDialog extends ConsumerStatefulWidget {
 
 class _AdBannerFormDialogState extends ConsumerState<AdBannerFormDialog> {
   final _formKey = GlobalKey<FormState>();
-  final _picker = ImagePicker();
   late final TextEditingController _titleController;
 
   bool _isActive = true;
@@ -81,17 +80,27 @@ class _AdBannerFormDialogState extends ConsumerState<AdBannerFormDialog> {
   }
 
   Future<void> _pickBannerImage() async {
-    final XFile? file = await _picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 90,
-    );
-    if (file == null) return;
-    final bytes = await file.readAsBytes();
-    if (mounted) {
-      setState(() {
-        _selectedImageBytes = bytes;
-        _selectedFileName = file.name;
-      });
+    try {
+      final result = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: ['png', 'jpg', 'jpeg', 'webp'],
+      );
+      if (result == null) return;
+      final bytes = await result.readAsBytes();
+      if (bytes.isEmpty) {
+        if (mounted) {
+          showErrorSnackBar(context, 'Selected image file is empty.');
+        }
+        return;
+      }
+      if (mounted) {
+        setState(() {
+          _selectedImageBytes = bytes;
+          _selectedFileName = result.name;
+        });
+      }
+    } catch (e) {
+      if (mounted) showErrorSnackBar(context, e);
     }
   }
 
@@ -142,10 +151,7 @@ class _AdBannerFormDialogState extends ConsumerState<AdBannerFormDialog> {
   Future<void> _submit() async {
     if (!_formKey.currentState!.validate()) return;
 
-    final existingUrl = _resolveImageUrl(widget.existing?.imageUrl);
-    if (_selectedImageBytes == null &&
-        existingUrl == null &&
-        widget.existing?.imageBytes == null) {
+    if (!_isEditing && _selectedImageBytes == null) {
       showErrorSnackBar(context, 'Please upload a banner image.');
       return;
     }
@@ -156,22 +162,17 @@ class _AdBannerFormDialogState extends ConsumerState<AdBannerFormDialog> {
       final title = _titleController.text.trim();
 
       if (_isEditing) {
-        final updated = widget.existing!.copyWith(
+        await notifier.updateBanner(
+          widget.existing!.id,
           title: title,
           isActive: _isActive,
-          imageBytes: _selectedImageBytes ?? widget.existing!.imageBytes,
-          imageFileName: _selectedFileName ?? widget.existing!.imageFileName,
         );
-        await notifier.updateBanner(updated);
       } else {
-        await notifier.addBanner(
-          AdBanner(
-            id: '',
-            title: title,
-            isActive: _isActive,
-            imageBytes: _selectedImageBytes,
-            imageFileName: _selectedFileName,
-          ),
+        await notifier.uploadBanner(
+          fileBytes: _selectedImageBytes!,
+          fileName: _selectedFileName ?? 'banner.png',
+          title: title,
+          isActive: _isActive,
         );
       }
 
@@ -230,7 +231,9 @@ class _AdBannerFormDialogState extends ConsumerState<AdBannerFormDialog> {
 
           // Banner Image Picker & Preview
           InkWell(
-            onTap: (_isSaving || _isDeleting) ? null : _pickBannerImage,
+            onTap: (_isEditing || _isSaving || _isDeleting)
+                ? null
+                : _pickBannerImage,
             borderRadius: BorderRadius.circular(16),
             child: Container(
               height: 170,
@@ -324,13 +327,11 @@ class _AdBannerFormDialogState extends ConsumerState<AdBannerFormDialog> {
           TextFormField(
             controller: _titleController,
             decoration: const InputDecoration(
-              labelText: 'Banner Title *',
+              labelText: 'Banner Title (Optional)',
               hintText: 'e.g. Monsoon Health Checkup Offer',
               prefixIcon: Icon(Icons.title, color: AppTheme.primaryGreen),
               border: OutlineInputBorder(),
             ),
-            validator: (v) =>
-                (v == null || v.trim().isEmpty) ? 'Banner title is required' : null,
           ),
           const SizedBox(height: 10),
 

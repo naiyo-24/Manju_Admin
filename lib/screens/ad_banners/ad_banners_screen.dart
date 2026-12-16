@@ -57,7 +57,7 @@ class _AdBannersScreenState extends ConsumerState<AdBannersScreen> {
         backgroundColor: AppTheme.backgroundColor,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
         title: Text(
-          banner.title,
+          banner.displayTitle,
           style: const TextStyle(
             color: AppTheme.primaryGreen,
             fontWeight: FontWeight.bold,
@@ -215,7 +215,8 @@ class _AdBannersScreenState extends ConsumerState<AdBannersScreen> {
                         ? banners
                         : banners
                             .where(
-                              (b) => b.title.toLowerCase().contains(query),
+                              (b) =>
+                                  b.displayTitle.toLowerCase().contains(query),
                             )
                             .toList();
 
@@ -340,7 +341,7 @@ class _AdBannersScreenState extends ConsumerState<AdBannersScreen> {
                                                 CrossAxisAlignment.start,
                                             children: [
                                               Text(
-                                                banner.title,
+                                                banner.displayTitle,
                                                 style: TextStyle(
                                                   fontWeight: FontWeight.bold,
                                                   fontSize: isCompact ? 15 : 16,

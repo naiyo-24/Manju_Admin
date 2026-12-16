@@ -12,13 +12,16 @@ class AdBanner {
 
   AdBanner({
     required this.id,
-    required this.title,
+    this.title = '',
     this.imageUrl,
     this.imageBytes,
     this.imageFileName,
     this.isActive = true,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  String get displayTitle =>
+      title.trim().isNotEmpty ? title.trim() : 'Untitled Banner';
 
   AdBanner copyWith({
     String? id,
