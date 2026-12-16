@@ -9,8 +9,8 @@ class LabTestService {
 
   // GraphQL Query
   static const String _getLabCatalogQuery = '''
-    query GetLabCatalog {
-      getLabCatalog {
+    query GetLabCatalog(\$limit: Int, \$skip: Int) {
+      getLabCatalog(limit: \$limit, skip: \$skip) {
         id
         type
         title
@@ -21,9 +21,10 @@ class LabTestService {
     }
   ''';
 
-  Future<List<LabTest>> getLabTests() async {
+  Future<List<LabTest>> getLabTests({int limit = 20, int skip = 0}) async {
     final QueryOptions options = QueryOptions(
       document: gql(_getLabCatalogQuery),
+      variables: {'limit': limit, 'skip': skip},
       fetchPolicy: FetchPolicy.noCache,
     );
 
@@ -37,6 +38,39 @@ class LabTestService {
     if (catalogData == null) return [];
 
     return catalogData.map((json) => LabTest.fromJson(json as Map<String, dynamic>)).toList();
+  }
+
+  static const String _getLabCatalogCountsQuery = '''
+    query GetLabCatalogCounts {
+      getLabCatalog(limit: 10000, skip: 0) {
+        id
+        type
+      }
+    }
+  ''';
+
+  /// Fetches total Single Tests, Packages, and overall DB counts.
+  Future<({int total, int singleTests, int packages})> getLabTestCounts() async {
+    final result = await _graphQLClient.query(
+      QueryOptions(
+        document: gql(_getLabCatalogCountsQuery),
+        fetchPolicy: FetchPolicy.noCache,
+      ),
+    );
+    if (result.hasException) {
+      throw Exception(ApiClient().handleError(result.exception));
+    }
+    final items = result.data?['getLabCatalog'] as List<dynamic>? ?? const [];
+    var singleTests = 0;
+    var packages = 0;
+    for (final item in items) {
+      if (item is Map && item['type'] == 'PACKAGE') {
+        packages++;
+      } else {
+        singleTests++;
+      }
+    }
+    return (total: items.length, singleTests: singleTests, packages: packages);
   }
 
   /// Searches lab tests & packages on the server by title or included sub-tests

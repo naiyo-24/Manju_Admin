@@ -10,8 +10,8 @@ class DoctorService {
 
   // GraphQL Queries
   static const String _getDoctorsQuery = '''
-    query GetDoctors {
-      getDoctors {
+    query GetDoctors(\$limit: Int, \$skip: Int) {
+      getDoctors(limit: \$limit, skip: \$skip) {
         id
         name
         specialtyKey
@@ -26,8 +26,8 @@ class DoctorService {
   ''';
 
   static const String _getDoctorsLegacyQuery = '''
-    query GetDoctors {
-      getDoctors {
+    query GetDoctors(\$limit: Int, \$skip: Int) {
+      getDoctors(limit: \$limit, skip: \$skip) {
         id
         name
         specialtyKey
@@ -39,10 +39,11 @@ class DoctorService {
     }
   ''';
 
-  Future<List<Doctor>> getDoctors() async {
+  Future<List<Doctor>> getDoctors({int limit = 20, int skip = 0}) async {
     QueryResult result = await _graphQLClient.query(
       QueryOptions(
         document: gql(_getDoctorsQuery),
+        variables: {'limit': limit, 'skip': skip},
         fetchPolicy: FetchPolicy.noCache,
       ),
     );
@@ -57,6 +58,7 @@ class DoctorService {
         result = await _graphQLClient.query(
           QueryOptions(
             document: gql(_getDoctorsLegacyQuery),
+            variables: {'limit': limit, 'skip': skip},
             fetchPolicy: FetchPolicy.noCache,
           ),
         );
