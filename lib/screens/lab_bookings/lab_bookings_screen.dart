@@ -246,13 +246,7 @@ class _LabBookingsScreenState extends ConsumerState<LabBookingsScreen> {
                                           color: AppTheme.primaryGreen,
                                         ),
                                       )
-                                    : const Text(
-                                        'Scroll to load more...',
-                                        style: TextStyle(
-                                          color: AppTheme.textSecondary,
-                                          fontSize: 13,
-                                        ),
-                                      ),
+                                    : const SizedBox.shrink(),
                               ),
                             );
                           }

@@ -420,13 +420,7 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
                                     color: AppTheme.primaryGreen,
                                   ),
                                 )
-                              : const Text(
-                                  'Scroll to load more...',
-                                  style: TextStyle(
-                                    color: AppTheme.textSecondary,
-                                    fontSize: 13,
-                                  ),
-                                ),
+                              : const SizedBox.shrink(),
                         ),
                       );
                     }
