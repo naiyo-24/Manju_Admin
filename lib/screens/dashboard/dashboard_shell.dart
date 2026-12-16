@@ -54,9 +54,19 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
       items: [
         _NavItem(branchIndex: 0, label: 'Overview', icon: Icons.dashboard),
         _NavItem(
+          branchIndex: 15,
+          label: 'Dr. Department',
+          icon: Icons.medical_services_outlined,
+        ),
+        _NavItem(
           branchIndex: 1,
           label: 'Doctors',
           icon: Icons.health_and_safety,
+        ),
+        _NavItem(
+          branchIndex: 16,
+          label: 'Dr. in Chamber',
+          icon: Icons.meeting_room_outlined,
         ),
         _NavItem(
           branchIndex: 2,

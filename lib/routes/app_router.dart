@@ -9,6 +9,8 @@ import '../screens/auth/login_screen.dart';
 import '../screens/dashboard/dashboard_screen.dart';
 import '../screens/dashboard/dashboard_shell.dart';
 import '../screens/dashboard/recent_activity_screen.dart';
+import '../screens/doctor_departments/doctor_departments_screen.dart';
+import '../screens/doctor_in_chamber/doctor_in_chamber_screen.dart';
 import '../screens/doctors/doctor_bookings_screen.dart';
 import '../screens/lab_bookings/lab_bookings_screen.dart';
 import '../screens/lab_tests/lab_tests_screen.dart';
@@ -198,6 +200,24 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: '/ad-banners',
                 builder: (context, state) => const AdBannersScreen(),
+              ),
+            ],
+          ),
+          // 15: Dr. Department (shown under Application section in sidebar)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/doctor-departments',
+                builder: (context, state) => const DoctorDepartmentsScreen(),
+              ),
+            ],
+          ),
+          // 16: Dr. in Chamber (shown under Application section in sidebar)
+          StatefulShellBranch(
+            routes: [
+              GoRoute(
+                path: '/doctors-in-chamber',
+                builder: (context, state) => const DoctorInChamberScreen(),
               ),
             ],
           ),

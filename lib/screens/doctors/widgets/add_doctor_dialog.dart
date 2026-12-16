@@ -5,8 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../themes/app_theme.dart';
 import '../../../widgets/error_feedback.dart';
 import '../../../models/doctor.dart';
+import '../../../models/doctor_department.dart';
+import '../../../providers/doctor_department_provider.dart';
 import '../../../providers/doctor_provider.dart';
 import '../../../services/api_client.dart';
+import '../../doctor_departments/widgets/doctor_department_form_dialog.dart';
 
 class AddDoctorDialog extends ConsumerStatefulWidget {
   final Doctor? existingDoctor;
@@ -171,77 +174,126 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   }
 
   Widget _buildSpecialtyDropdown() {
+    final departments =
+        ref.watch(doctorDepartmentProvider).value ?? const <DoctorDepartment>[];
+    final knownKeys = departments.map((d) => d.key).toSet();
     final hasLegacyValue = _selectedSpecialtyKey != null &&
-        !Doctor.specialtyLabels.containsKey(_selectedSpecialtyKey);
+        _selectedSpecialtyKey!.isNotEmpty &&
+        !knownKeys.contains(_selectedSpecialtyKey);
 
-    return Container(
-      decoration: BoxDecoration(
-        color: AppTheme.backgroundColor,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: const [
-          BoxShadow(
-            color: AppTheme.shadowInsetDark,
-            offset: Offset(3, 3),
-            blurRadius: 6,
-            spreadRadius: -2,
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Container(
+          decoration: BoxDecoration(
+            color: AppTheme.backgroundColor,
+            borderRadius: BorderRadius.circular(20),
+            boxShadow: const [
+              BoxShadow(
+                color: AppTheme.shadowInsetDark,
+                offset: Offset(3, 3),
+                blurRadius: 6,
+                spreadRadius: -2,
+              ),
+              BoxShadow(
+                color: Colors.white,
+                offset: Offset(-3, -3),
+                blurRadius: 6,
+                spreadRadius: 1,
+              ),
+            ],
           ),
-          BoxShadow(
-            color: Colors.white,
-            offset: Offset(-3, -3),
-            blurRadius: 6,
-            spreadRadius: 1,
-          ),
-        ],
-      ),
-      child: DropdownButtonFormField<String>(
-        initialValue: _selectedSpecialtyKey,
-        isExpanded: true,
-        dropdownColor: AppTheme.backgroundColor,
-        decoration: InputDecoration(
-          prefixIcon: Padding(
-            padding: const EdgeInsets.only(left: 16, right: 12),
-            child: Icon(
-              Icons.local_hospital,
-              color: AppTheme.primaryGreen.withValues(alpha: 0.8),
-              size: 22,
-            ),
-          ),
-          prefixIconConstraints: const BoxConstraints(minWidth: 48),
-          hintText: 'Select Specialty',
-          hintStyle: TextStyle(
-            color: AppTheme.textSecondary.withValues(alpha: 0.6),
-            fontWeight: FontWeight.normal,
-          ),
-          border: InputBorder.none,
-          contentPadding: const EdgeInsets.only(
-            left: 0,
-            right: 16,
-            top: 16,
-            bottom: 16,
-          ),
-        ),
-        items: [
-          if (hasLegacyValue)
-            DropdownMenuItem<String>(
-              value: _selectedSpecialtyKey,
-              child: Text(
-                '$_selectedSpecialtyKey (Legacy)',
-                overflow: TextOverflow.ellipsis,
+          child: DropdownButtonFormField<String>(
+            initialValue: _selectedSpecialtyKey,
+            isExpanded: true,
+            dropdownColor: AppTheme.backgroundColor,
+            decoration: InputDecoration(
+              prefixIcon: Padding(
+                padding: const EdgeInsets.only(left: 16, right: 12),
+                child: Icon(
+                  Icons.local_hospital,
+                  color: AppTheme.primaryGreen.withValues(alpha: 0.8),
+                  size: 22,
+                ),
+              ),
+              prefixIconConstraints: const BoxConstraints(minWidth: 48),
+              hintText: 'Select Department',
+              hintStyle: TextStyle(
+                color: AppTheme.textSecondary.withValues(alpha: 0.6),
+                fontWeight: FontWeight.normal,
+              ),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.only(
+                left: 0,
+                right: 16,
+                top: 16,
+                bottom: 16,
               ),
             ),
-          ...Doctor.specialtyLabels.entries.map(
-            (entry) => DropdownMenuItem<String>(
-              value: entry.key,
-              child: Text(entry.value, overflow: TextOverflow.ellipsis),
+            items: [
+              if (hasLegacyValue)
+                DropdownMenuItem<String>(
+                  value: _selectedSpecialtyKey,
+                  child: Text(
+                    '$_selectedSpecialtyKey (Legacy)',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ...departments.map(
+                (dept) => DropdownMenuItem<String>(
+                  value: dept.key,
+                  child: Row(
+                    children: [
+                      Icon(dept.icon, size: 18, color: AppTheme.primaryGreen),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          dept.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+            onChanged: (_isLoading || _isDeleting)
+                ? null
+                : (val) => setState(() => _selectedSpecialtyKey = val),
+            validator: (val) => (val == null || val.trim().isEmpty)
+                ? 'Please select a department'
+                : null,
+          ),
+        ),
+        Align(
+          alignment: Alignment.centerRight,
+          child: TextButton.icon(
+            onPressed: (_isLoading || _isDeleting)
+                ? null
+                : () async {
+                    final beforeIds =
+                        departments.map((d) => d.id).toSet();
+                    await showDialog<void>(
+                      context: context,
+                      builder: (_) => const DoctorDepartmentFormDialog(),
+                    );
+                    if (!mounted) return;
+                    final after =
+                        ref.read(doctorDepartmentProvider).value ?? const [];
+                    final added =
+                        after.where((d) => !beforeIds.contains(d.id)).firstOrNull;
+                    if (added != null) {
+                      setState(() => _selectedSpecialtyKey = added.key);
+                    }
+                  },
+            icon: const Icon(Icons.add, size: 16),
+            label: const Text(
+              'Add New Department',
+              style: TextStyle(fontSize: 12.5, fontWeight: FontWeight.w600),
             ),
           ),
-        ],
-        onChanged: (_isLoading || _isDeleting)
-            ? null
-            : (val) => setState(() => _selectedSpecialtyKey = val),
-        validator: (val) =>
-            (val == null || val.trim().isEmpty) ? 'Please select a specialty' : null,
-      ),
+        ),
+      ],
     );
   }
 
