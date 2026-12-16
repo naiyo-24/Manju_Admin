@@ -25,7 +25,10 @@ class DashboardScreen extends ConsumerWidget {
     final appointmentsAsync = ref.watch(appointmentProvider);
     final labTestsAsync = ref.watch(labTestProvider);
     
-    final doctorCount = doctorsAsync.value?.length.toString() ?? '0';
+    final doctorCount = (ref.read(doctorProvider.notifier).totalCount ??
+            doctorsAsync.value?.length ??
+            0)
+        .toString();
     final labBookingCount = labBookingsAsync.value?.where((b) => b.status.toUpperCase() == 'PENDING_CONFIRMATION').length.toString() ?? '0';
     
     final pendingApptCount = appointmentsAsync.value?.where((a) => a.status.toUpperCase() == 'PENDING_CONFIRMATION').length.toString() ?? '0';
