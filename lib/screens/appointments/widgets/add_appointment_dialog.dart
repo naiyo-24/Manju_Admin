@@ -272,19 +272,50 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
               const SizedBox(height: 24),
               
               // Doctor Selection
-              CustomDropdown<String>(
-                value: selectedDoctorId,
-                hint: '--Select Doctor--',
-                items: doctorsAsync.maybeWhen(
-                  data: (doctors) {
-                    return doctors.map((doc) => DropdownMenuItem(
-                      value: doc.id,
-                      child: Text('${doc.name} - ${doc.displaySpecialty}'),
-                    )).toList();
-                  },
-                  orElse: () => [],
-                ),
-                onChanged: (val) => setState(() => selectedDoctorId = val),
+              Builder(
+                builder: (context) {
+                  final doctors = doctorsAsync.value ?? const [];
+                  final seenIds = <String>{};
+                  final uniqueDoctors = doctors
+                      .where((d) => seenIds.add(d.id))
+                      .toList();
+                  final hasSelected = selectedDoctorId != null &&
+                      selectedDoctorId!.isNotEmpty;
+                  final missingSelected = hasSelected &&
+                      !seenIds.contains(selectedDoctorId);
+
+                  final items = <DropdownMenuItem<String>>[
+                    if (missingSelected)
+                      DropdownMenuItem<String>(
+                        value: selectedDoctorId,
+                        child: Text(
+                          'Assigned Doctor (${selectedDoctorId!.length > 8 ? selectedDoctorId!.substring(0, 8) : selectedDoctorId!})',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ...uniqueDoctors.map(
+                      (doc) => DropdownMenuItem<String>(
+                        value: doc.id,
+                        child: Text(
+                          '${doc.name} - ${doc.displaySpecialty}',
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ),
+                  ];
+
+                  final dropdownValue =
+                      (hasSelected && items.any((i) => i.value == selectedDoctorId))
+                          ? selectedDoctorId
+                          : null;
+
+                  return CustomDropdown<String>(
+                    value: dropdownValue,
+                    hint: '--Select Doctor--',
+                    items: items,
+                    onChanged: (val) => setState(() => selectedDoctorId = val),
+                  );
+                },
               ),
               const SizedBox(height: 16),
               
