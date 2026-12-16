@@ -24,7 +24,7 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   String _searchQuery = '';
-  bool _onlyInChamber = false;
+  ChamberLocation? _filterLocation;
 
   @override
   void initState() {
@@ -58,8 +58,13 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
   Widget build(BuildContext context) {
     listenForAsyncError(context, ref, doctorProvider);
     final doctorsAsync = ref.watch(doctorProvider);
-    final inChamberIds = ref.watch(doctorInChamberProvider);
+    final chamberMap = ref.watch(doctorInChamberProvider);
     final doctorNotifier = ref.read(doctorProvider.notifier);
+
+    final singurCount =
+        chamberMap.values.where((v) => v == ChamberLocation.singur).length;
+    final ratanpurCount =
+        chamberMap.values.where((v) => v == ChamberLocation.ratanpur).length;
 
     return Scaffold(
       appBar: AdminAppBar(
@@ -91,25 +96,38 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                     iconColor: AppTheme.primaryGreen,
                   ),
                 ),
-                const SizedBox(width: 16),
+                const SizedBox(width: 12),
                 Expanded(
                   child: AdminStatCard(
-                    title: 'In Chamber Now',
-                    value: inChamberIds.length.toString(),
-                    icon: Icons.meeting_room_outlined,
+                    title: 'Singur',
+                    value: singurCount.toString(),
+                    icon: Icons.location_on_outlined,
                     iconColor: Colors.teal,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: AdminStatCard(
+                    title: 'Ratanpur',
+                    value: ratanpurCount.toString(),
+                    icon: Icons.location_on_outlined,
+                    iconColor: AppTheme.accentGreen,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            Row(
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
               children: [
-                Expanded(
+                SizedBox(
+                  width: 320,
                   child: ClientSearchBar(
                     controller: _searchController,
                     query: _searchQuery,
-                    hintText: 'Search doctors by name or specialty...',
+                    hintText: 'Search doctors...',
                     onChanged: (v) => setState(() => _searchQuery = v),
                     onClear: () {
                       _searchController.clear();
@@ -117,16 +135,29 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                     },
                   ),
                 ),
-                const SizedBox(width: 8),
                 FilterChip(
-                  label: const Text('In Chamber'),
-                  selected: _onlyInChamber,
+                  label: const Text('Singur'),
+                  selected: _filterLocation == ChamberLocation.singur,
                   selectedColor: AppTheme.primaryGreen.withValues(alpha: 0.18),
                   checkmarkColor: AppTheme.primaryGreen,
-                  onSelected: (v) => setState(() => _onlyInChamber = v),
+                  onSelected: (selected) => setState(
+                    () => _filterLocation =
+                        selected ? ChamberLocation.singur : null,
+                  ),
+                ),
+                FilterChip(
+                  label: const Text('Ratanpur'),
+                  selected: _filterLocation == ChamberLocation.ratanpur,
+                  selectedColor: AppTheme.primaryGreen.withValues(alpha: 0.18),
+                  checkmarkColor: AppTheme.primaryGreen,
+                  onSelected: (selected) => setState(
+                    () => _filterLocation =
+                        selected ? ChamberLocation.ratanpur : null,
+                  ),
                 ),
               ],
             ),
+            const SizedBox(height: 8),
             Expanded(
               child: doctorsAsync.when(
                 loading: () => const NeumorphicLoader(count: 4),
@@ -137,7 +168,8 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                 data: (doctors) {
                   final query = _searchQuery.trim().toLowerCase();
                   final filtered = doctors.where((d) {
-                    if (_onlyInChamber && !inChamberIds.contains(d.id)) {
+                    final loc = chamberMap[d.id];
+                    if (_filterLocation != null && loc != _filterLocation) {
                       return false;
                     }
                     if (query.isEmpty) return true;
@@ -154,16 +186,12 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                           .then<void>((_) {}, onError: (_) {}),
                       child: ListView(
                         physics: const AlwaysScrollableScrollPhysics(),
-                        children: [
-                          const SizedBox(height: 100),
+                        children: const [
+                          SizedBox(height: 100),
                           Center(
                             child: Text(
-                              _onlyInChamber
-                                  ? 'No doctors currently marked in chamber.'
-                                  : 'No doctors found.',
-                              style: const TextStyle(
-                                color: AppTheme.textSecondary,
-                              ),
+                              'No doctors found.',
+                              style: TextStyle(color: AppTheme.textSecondary),
                             ),
                           ),
                         ],
@@ -212,7 +240,13 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                         }
 
                         final doctor = filtered[index];
-                        final isInChamber = inChamberIds.contains(doctor.id);
+                        final activeChamber = chamberMap[doctor.id];
+                        final statusText =
+                            activeChamber == ChamberLocation.singur
+                                ? 'In Singur Chamber'
+                                : (activeChamber == ChamberLocation.ratanpur
+                                    ? 'In Ratanpur Chamber'
+                                    : 'Not in Chamber');
                         final imageUrl = doctor.imageUrl != null &&
                                 doctor.imageUrl!.isNotEmpty
                             ? '${ApiClient.baseUrl}${doctor.imageUrl}'
@@ -257,41 +291,32 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                                         color: AppTheme.textSecondary,
                                       ),
                                     ),
-                                    const SizedBox(height: 6),
-                                    Container(
-                                      padding: const EdgeInsets.symmetric(
-                                        horizontal: 10,
-                                        vertical: 3,
-                                      ),
-                                      decoration: BoxDecoration(
-                                        color: (isInChamber
-                                                ? AppTheme.primaryGreen
-                                                : AppTheme.textSecondary)
-                                            .withValues(alpha: 0.14),
-                                        borderRadius: BorderRadius.circular(10),
-                                      ),
-                                      child: Text(
-                                        isInChamber
-                                            ? 'In Chamber'
-                                            : 'Not in Chamber',
-                                        style: TextStyle(
-                                          fontSize: 11.5,
-                                          fontWeight: FontWeight.w700,
-                                          color: isInChamber
-                                              ? AppTheme.primaryGreen
-                                              : AppTheme.textSecondary,
-                                        ),
-                                      ),
-                                    ),
                                   ],
                                 ),
                               ),
-                              Switch(
-                                value: isInChamber,
-                                activeThumbColor: AppTheme.primaryGreen,
-                                onChanged: (val) => ref
-                                    .read(doctorInChamberProvider.notifier)
-                                    .setInChamber(doctor.id, val),
+                              const SizedBox(width: 12),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 12,
+                                  vertical: 6,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: (activeChamber != null
+                                          ? AppTheme.primaryGreen
+                                          : AppTheme.textSecondary)
+                                      .withValues(alpha: 0.14),
+                                  borderRadius: BorderRadius.circular(12),
+                                ),
+                                child: Text(
+                                  statusText,
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w700,
+                                    color: activeChamber != null
+                                        ? AppTheme.primaryGreen
+                                        : AppTheme.textSecondary,
+                                  ),
+                                ),
                               ),
                             ],
                           ),

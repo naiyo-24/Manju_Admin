@@ -12,6 +12,7 @@ import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
+import '../../providers/doctor_in_chamber_provider.dart';
 import '../../providers/doctor_provider.dart';
 import '../../providers/appointment_provider.dart';
 import 'widgets/add_doctor_dialog.dart';
@@ -71,11 +72,38 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
     }
   }
 
+  Widget _buildChamberToggle({
+    required String label,
+    required bool value,
+    required ValueChanged<bool> onChanged,
+  }) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          label,
+          style: TextStyle(
+            fontSize: 11,
+            fontWeight: FontWeight.w700,
+            color: value ? AppTheme.primaryGreen : AppTheme.textSecondary,
+          ),
+        ),
+        Switch(
+          value: value,
+          activeThumbColor: AppTheme.primaryGreen,
+          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          onChanged: onChanged,
+        ),
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     listenForAsyncError(context, ref, doctorProvider);
     final doctorsAsync = ref.watch(doctorProvider);
     final appointmentsAsync = ref.watch(appointmentProvider);
+    final chamberMap = ref.watch(doctorInChamberProvider);
     final isWideScreen = MediaQuery.of(context).size.width >= _wideBreakpoint;
 
     return Scaffold(
@@ -355,6 +383,37 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                                 _openEditDoctor(doctor, isWide: isWide),
                           );
 
+                          final activeChamber = chamberMap[doctor.id];
+                          final chamberToggles = Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _buildChamberToggle(
+                                label: 'Singur',
+                                value: activeChamber == ChamberLocation.singur,
+                                onChanged: (val) => ref
+                                    .read(doctorInChamberProvider.notifier)
+                                    .setChamber(
+                                      doctor.id,
+                                      ChamberLocation.singur,
+                                      val,
+                                    ),
+                              ),
+                              const SizedBox(width: 4),
+                              _buildChamberToggle(
+                                label: 'Ratanpur',
+                                value:
+                                    activeChamber == ChamberLocation.ratanpur,
+                                onChanged: (val) => ref
+                                    .read(doctorInChamberProvider.notifier)
+                                    .setChamber(
+                                      doctor.id,
+                                      ChamberLocation.ratanpur,
+                                      val,
+                                    ),
+                              ),
+                            ],
+                          );
+
                           return NeumorphicCard(
                             padding: isCompact ? 12 : 16,
                             onTap: () {
@@ -417,11 +476,16 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                                       ),
                                       if (isCompact) ...[
                                         const SizedBox(height: 8),
-                                        Row(
-                                          mainAxisAlignment:
-                                              MainAxisAlignment.spaceBetween,
+                                        Wrap(
+                                          alignment:
+                                              WrapAlignment.spaceBetween,
+                                          crossAxisAlignment:
+                                              WrapCrossAlignment.center,
+                                          spacing: 8,
+                                          runSpacing: 6,
                                           children: [
                                             feeBadge,
+                                            chamberToggles,
                                             editButton,
                                           ],
                                         ),
@@ -432,6 +496,8 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                                 if (!isCompact) ...[
                                   const SizedBox(width: 12),
                                   feeBadge,
+                                  const SizedBox(width: 10),
+                                  chamberToggles,
                                   const SizedBox(width: 4),
                                   editButton,
                                 ],

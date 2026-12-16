@@ -1,26 +1,18 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-/// Holds the set of doctor IDs currently marked as "In Chamber".
-/// Ready to be wired to backend REST/WebSocket APIs when configured.
-class DoctorInChamberNotifier extends Notifier<Set<String>> {
+enum ChamberLocation { singur, ratanpur }
+
+/// Tracks which chamber (Singur, Ratanpur, or neither) each doctor is currently in.
+/// Both can be off (`null`), but a doctor cannot be in both at the same time.
+class DoctorInChamberNotifier extends Notifier<Map<String, ChamberLocation?>> {
   @override
-  Set<String> build() => <String>{};
+  Map<String, ChamberLocation?> build() => <String, ChamberLocation?>{};
 
-  void toggle(String doctorId) {
-    final next = Set<String>.from(state);
-    if (next.contains(doctorId)) {
-      next.remove(doctorId);
-    } else {
-      next.add(doctorId);
-    }
-    state = next;
-  }
-
-  void setInChamber(String doctorId, bool inChamber) {
-    final next = Set<String>.from(state);
-    if (inChamber) {
-      next.add(doctorId);
-    } else {
+  void setChamber(String doctorId, ChamberLocation location, bool enabled) {
+    final next = Map<String, ChamberLocation?>.from(state);
+    if (enabled) {
+      next[doctorId] = location;
+    } else if (next[doctorId] == location) {
       next.remove(doctorId);
     }
     state = next;
@@ -28,6 +20,6 @@ class DoctorInChamberNotifier extends Notifier<Set<String>> {
 }
 
 final doctorInChamberProvider =
-    NotifierProvider<DoctorInChamberNotifier, Set<String>>(
+    NotifierProvider<DoctorInChamberNotifier, Map<String, ChamberLocation?>>(
   DoctorInChamberNotifier.new,
 );
