@@ -29,11 +29,32 @@ class OutdoorLabTestsScreen extends ConsumerStatefulWidget {
 
 class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
   final _searchController = TextEditingController();
+  final _scrollController = ScrollController();
   Timer? _searchDebounce;
   String _searchQuery = '';
   OutdoorLabTest? _editingTest;
 
   DisplayScope get scope => widget.scope;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 250) {
+      final notifier = ref.read(outdoorLabTestProvider(scope).notifier);
+      if (notifier.hasMore && !notifier.isLoadingMore) {
+        setState(() {});
+        notifier.loadMore().then((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    }
+  }
 
   void _openEditForm(OutdoorLabTest test) {
     if (ResponsiveSplitPane.isWide(context)) {
@@ -51,6 +72,8 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
 
   @override
   void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
@@ -249,6 +272,9 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
                 return LayoutBuilder(
                   builder: (context, constraints) {
                     final isCompact = constraints.maxWidth < 500;
+                    final notifier =
+                        ref.read(outdoorLabTestProvider(scope).notifier);
+                    final showLoadMore = notifier.hasMore;
 
                     return RefreshIndicator(
                       color: AppTheme.primaryGreen,
@@ -256,13 +282,37 @@ class _OutdoorLabTestsScreenState extends ConsumerState<OutdoorLabTestsScreen> {
                           .read(outdoorLabTestProvider(scope).notifier)
                           .refresh(),
                       child: ListView.separated(
+                      controller: _scrollController,
                       physics: const BouncingScrollPhysics(
                         parent: AlwaysScrollableScrollPhysics(),
                       ),
                       padding: const EdgeInsets.fromLTRB(16, 12, 16, 88),
-                      itemCount: filteredTests.length,
+                      itemCount: filteredTests.length + (showLoadMore ? 1 : 0),
                       separatorBuilder: (_, _) => const SizedBox(height: 16),
                       itemBuilder: (context, index) {
+                        if (index == filteredTests.length) {
+                          return Padding(
+                            padding: const EdgeInsets.symmetric(vertical: 12),
+                            child: Center(
+                              child: notifier.isLoadingMore
+                                  ? const SizedBox(
+                                      width: 24,
+                                      height: 24,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2.5,
+                                        color: AppTheme.primaryGreen,
+                                      ),
+                                    )
+                                  : const Text(
+                                      'Scroll to load more...',
+                                      style: TextStyle(
+                                        color: AppTheme.textSecondary,
+                                        fontSize: 13,
+                                      ),
+                                    ),
+                            ),
+                          );
+                        }
                         final test = filteredTests[index];
 
                         return NeumorphicCard(

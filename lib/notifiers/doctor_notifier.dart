@@ -5,24 +5,48 @@ import '../models/doctor.dart';
 import '../services/doctor_service.dart';
 
 class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
+  static const int pageSize = 20;
   final DoctorService _doctorService = DoctorService();
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+
+  bool get hasMore => _hasMore;
+  bool get isLoadingMore => _isLoadingMore;
 
   @override
   Future<List<Doctor>> build() async {
-    return _fetchDoctors();
+    final items = await _fetchDoctors(limit: pageSize, skip: 0);
+    _hasMore = items.length >= pageSize;
+    return items;
   }
 
-  Future<List<Doctor>> _fetchDoctors() async {
-    return await _doctorService.getDoctors();
+  Future<List<Doctor>> _fetchDoctors({int limit = pageSize, int skip = 0}) async {
+    return await _doctorService.getDoctors(limit: limit, skip: skip);
   }
 
   Future<void> loadDoctors() async {
     state = const AsyncValue.loading();
     try {
-      final doctors = await _fetchDoctors();
+      final doctors = await _fetchDoctors(limit: pageSize, skip: 0);
+      _hasMore = doctors.length >= pageSize;
       state = AsyncValue.data(doctors);
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
+    }
+  }
+
+  Future<void> loadMore() async {
+    if (_isLoadingMore || !_hasMore || !state.hasValue) return;
+    _isLoadingMore = true;
+    final current = state.value!;
+    try {
+      final next = await _fetchDoctors(limit: pageSize, skip: current.length);
+      final existingIds = current.map((d) => d.id).toSet();
+      final uniqueNew = next.where((d) => !existingIds.contains(d.id)).toList();
+      _hasMore = next.length >= pageSize && uniqueNew.isNotEmpty;
+      state = AsyncValue.data([...current, ...uniqueNew]);
+    } finally {
+      _isLoadingMore = false;
     }
   }
 

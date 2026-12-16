@@ -7,8 +7,43 @@ import '../../../widgets/admin_app_bar.dart';
 import '../../../widgets/neumorphic_loader.dart';
 import 'widgets/notification_detail_dialog.dart';
 
-class NotificationsScreen extends ConsumerWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
+
+  @override
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
+}
+
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
+  final ScrollController _scrollController = ScrollController();
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 250) {
+      final notifier = ref.read(notificationProvider.notifier);
+      if (notifier.hasMore && !notifier.isLoadingMore) {
+        setState(() {});
+        notifier.loadMore().then((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    }
+  }
 
   String _relativeTime(DateTime dt) {
     final diff = DateTime.now().difference(dt);
@@ -26,8 +61,9 @@ class NotificationsScreen extends ConsumerWidget {
   }
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final notificationsAsync = ref.watch(notificationProvider);
+    final notifier = ref.read(notificationProvider.notifier);
 
     return Scaffold(
       backgroundColor: AppTheme.backgroundColor,
@@ -117,11 +153,39 @@ class NotificationsScreen extends ConsumerWidget {
               );
             }
 
+            final showLoadMore = notifier.hasMore;
             return ListView.separated(
+              controller: _scrollController,
+              physics: const BouncingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
               padding: const EdgeInsets.all(20),
-              itemCount: items.length,
+              itemCount: items.length + (showLoadMore ? 1 : 0),
               separatorBuilder: (_, _) => const SizedBox(height: 12),
               itemBuilder: (context, index) {
+                if (index == items.length) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Center(
+                      child: notifier.isLoadingMore
+                          ? const SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2.5,
+                                color: AppTheme.primaryGreen,
+                              ),
+                            )
+                          : const Text(
+                              'Scroll to load more...',
+                              style: TextStyle(
+                                color: AppTheme.textSecondary,
+                                fontSize: 13,
+                              ),
+                            ),
+                    ),
+                  );
+                }
                 final item = items[index];
                 final isUnread = !item.isRead;
 

@@ -5,11 +5,19 @@ import '../models/appointment.dart';
 import '../services/appointment_service.dart';
 
 class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
+  static const int searchPageSize = 50;
   // Initialize directly instead of `late` in build() so provider rebuilds never throw.
   final AppointmentService _service = AppointmentService();
 
   // Tracks the latest search term to ignore stale out-of-order server responses.
   String _activeSearchQuery = '';
+  String? _activeDoctorId;
+  String? _activeStatus;
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
+
+  bool get hasMore => _hasMore;
+  bool get isLoadingMore => _isLoadingMore;
 
   void prependAppointment(Appointment appointment) {
     final current = state.value ?? [];
@@ -20,6 +28,9 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
   @override
   Future<List<Appointment>> build() async {
     _activeSearchQuery = '';
+    _activeDoctorId = null;
+    _activeStatus = null;
+    _hasMore = false;
     return await _service.getAppointments();
   }
 
@@ -32,6 +43,9 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
   }) async {
     final trimmed = query.trim();
     _activeSearchQuery = trimmed;
+    _activeDoctorId = doctorId;
+    _activeStatus = status;
+    _hasMore = false;
     state = const AsyncValue.loading();
 
     final result = await AsyncValue.guard(() {
@@ -42,12 +56,50 @@ class AppointmentNotifier extends AsyncNotifier<List<Appointment>> {
         trimmed,
         doctorId: doctorId,
         status: status,
+        limit: searchPageSize,
+        offset: 0,
       );
     });
 
     // Drop stale response if the user already typed a newer query.
     if (_activeSearchQuery == trimmed) {
+      if (trimmed.isNotEmpty && result.hasValue) {
+        _hasMore = result.value!.length >= searchPageSize;
+      }
       state = result;
+    }
+  }
+
+  /// Loads next page of search results when searching appointments.
+  Future<void> loadMore() async {
+    if (_isLoadingMore ||
+        !_hasMore ||
+        _activeSearchQuery.isEmpty ||
+        !state.hasValue) {
+      return;
+    }
+    _isLoadingMore = true;
+    final currentQuery = _activeSearchQuery;
+    final currentDoctorId = _activeDoctorId;
+    final currentStatus = _activeStatus;
+    final current = state.value!;
+    try {
+      final next = await _service.searchAppointments(
+        currentQuery,
+        doctorId: currentDoctorId,
+        status: currentStatus,
+        limit: searchPageSize,
+        offset: current.length,
+      );
+      if (_activeSearchQuery == currentQuery) {
+        final existingIds = current.map((a) => a.id).toSet();
+        final uniqueNew =
+            next.where((a) => !existingIds.contains(a.id)).toList();
+        _hasMore = next.length >= searchPageSize && uniqueNew.isNotEmpty;
+        state = AsyncValue.data([...current, ...uniqueNew]);
+      }
+    } finally {
+      _isLoadingMore = false;
     }
   }
 

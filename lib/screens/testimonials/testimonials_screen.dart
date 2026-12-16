@@ -20,7 +20,35 @@ class TestimonialsScreen extends ConsumerStatefulWidget {
 }
 
 class _TestimonialsScreenState extends ConsumerState<TestimonialsScreen> {
+  final ScrollController _scrollController = ScrollController();
   Testimonial? _editingTestimonial;
+
+  @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
+  void dispose() {
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 250) {
+      final notifier = ref.read(testimonialProvider.notifier);
+      if (notifier.hasMore && !notifier.isLoadingMore) {
+        setState(() {});
+        notifier.loadMore().then((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    }
+  }
 
   void _openEditForm(Testimonial item) {
     if (ResponsiveSplitPane.isWide(context)) {
@@ -129,6 +157,8 @@ class _TestimonialsScreenState extends ConsumerState<TestimonialsScreen> {
                   return LayoutBuilder(
                     builder: (context, constraints) {
                       final isCompact = constraints.maxWidth < 500;
+                      final notifier = ref.read(testimonialProvider.notifier);
+                      final showLoadMore = notifier.hasMore;
 
                       return RefreshIndicator(
                         color: AppTheme.primaryGreen,
@@ -136,13 +166,37 @@ class _TestimonialsScreenState extends ConsumerState<TestimonialsScreen> {
                             .read(testimonialProvider.notifier)
                             .loadTestimonials(),
                         child: ListView.separated(
+                        controller: _scrollController,
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
                         padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
-                        itemCount: testimonials.length,
+                        itemCount: testimonials.length + (showLoadMore ? 1 : 0),
                         separatorBuilder: (_, _) => const SizedBox(height: 12),
                         itemBuilder: (context, index) {
+                          if (index == testimonials.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: notifier.isLoadingMore
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: AppTheme.primaryGreen,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Scroll to load more...',
+                                        style: TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                              ),
+                            );
+                          }
                           final item = testimonials[index];
                           final imageUrl = _resolveImageUrl(item.imageUrl);
 

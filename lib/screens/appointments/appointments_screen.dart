@@ -27,16 +27,39 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
   static const String _preferredFilterKey = '__PREFERRED__';
   String? _selectedDoctorId;
   final TextEditingController _searchController = TextEditingController();
+  final ScrollController _scrollController = ScrollController();
   Timer? _searchDebounce;
   String _searchQuery = '';
   Appointment? _editingAppointment;
 
   @override
+  void initState() {
+    super.initState();
+    _scrollController.addListener(_onScroll);
+  }
+
+  @override
   void dispose() {
     // Cancel any pending debounce timer and dispose controller to prevent leaks.
+    _scrollController.removeListener(_onScroll);
+    _scrollController.dispose();
     _searchDebounce?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _onScroll() {
+    if (!_scrollController.hasClients) return;
+    final pos = _scrollController.position;
+    if (pos.pixels >= pos.maxScrollExtent - 250) {
+      final notifier = ref.read(appointmentProvider.notifier);
+      if (notifier.hasMore && !notifier.isLoadingMore) {
+        setState(() {});
+        notifier.loadMore().then((_) {
+          if (mounted) setState(() {});
+        });
+      }
+    }
   }
 
   /// Debounces user input (350 ms) before calling the server-side search API
@@ -329,6 +352,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                   return LayoutBuilder(
                     builder: (context, constraints) {
                       final isCompact = constraints.maxWidth < 500;
+                      final notifier = ref.read(appointmentProvider.notifier);
+                      final showLoadMore = notifier.hasMore;
 
                       return RefreshIndicator(
                         color: AppTheme.primaryGreen,
@@ -343,13 +368,37 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                           ]);
                         },
                         child: ListView.separated(
+                        controller: _scrollController,
                         physics: const BouncingScrollPhysics(
                           parent: AlwaysScrollableScrollPhysics(),
                         ),
                         padding: const EdgeInsets.fromLTRB(4, 8, 4, 88),
-                        itemCount: filteredAppts.length,
+                        itemCount: filteredAppts.length + (showLoadMore ? 1 : 0),
                         separatorBuilder: (_, _) => const SizedBox(height: 16),
                         itemBuilder: (context, index) {
+                          if (index == filteredAppts.length) {
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              child: Center(
+                                child: notifier.isLoadingMore
+                                    ? const SizedBox(
+                                        width: 24,
+                                        height: 24,
+                                        child: CircularProgressIndicator(
+                                          strokeWidth: 2.5,
+                                          color: AppTheme.primaryGreen,
+                                        ),
+                                      )
+                                    : const Text(
+                                        'Scroll to load more...',
+                                        style: TextStyle(
+                                          color: AppTheme.textSecondary,
+                                          fontSize: 13,
+                                        ),
+                                      ),
+                              ),
+                            );
+                          }
                           final appt = filteredAppts[index];
                           final patientName =
                               (appt.formDetails?['patient_name']

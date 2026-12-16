@@ -49,6 +49,8 @@ class LabBookingService {
   Future<List<LabBooking>> searchLabBookings(
     String query, {
     String? status,
+    int limit = 50,
+    int offset = 0,
   }) async {
     try {
       final response = await _dio.get(
@@ -56,6 +58,8 @@ class LabBookingService {
         queryParameters: {
           'q': query.trim(),
           if (status != null && status.isNotEmpty) 'status': status,
+          'limit': limit,
+          'offset': offset,
         },
       );
 

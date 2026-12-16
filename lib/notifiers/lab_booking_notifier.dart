@@ -5,11 +5,18 @@ import '../models/lab_booking.dart';
 import '../services/lab_booking_service.dart';
 
 class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
+  static const int searchPageSize = 50;
   // Initialize directly instead of `late` in build() so provider rebuilds never throw.
   final LabBookingService _service = LabBookingService();
 
   // Tracks the latest search term to ignore stale out-of-order server responses.
   String _activeSearchQuery = '';
+  String? _activeStatus;
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
+
+  bool get hasMore => _hasMore;
+  bool get isLoadingMore => _isLoadingMore;
 
   void prependLabBooking(LabBooking booking) {
     final current = state.value ?? [];
@@ -20,6 +27,8 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
   @override
   Future<List<LabBooking>> build() async {
     _activeSearchQuery = '';
+    _activeStatus = null;
+    _hasMore = false;
     return await _service.getLabBookings();
   }
 
@@ -28,18 +37,59 @@ class LabBookingNotifier extends AsyncNotifier<List<LabBooking>> {
   Future<void> searchLabBookings(String query, {String? status}) async {
     final trimmed = query.trim();
     _activeSearchQuery = trimmed;
+    _activeStatus = status;
+    _hasMore = false;
     state = const AsyncValue.loading();
 
     final result = await AsyncValue.guard(() {
       if (trimmed.isEmpty) {
         return _service.getLabBookings(status: status);
       }
-      return _service.searchLabBookings(trimmed, status: status);
+      return _service.searchLabBookings(
+        trimmed,
+        status: status,
+        limit: searchPageSize,
+        offset: 0,
+      );
     });
 
     // Drop stale response if the user already typed a newer query.
     if (_activeSearchQuery == trimmed) {
+      if (trimmed.isNotEmpty && result.hasValue) {
+        _hasMore = result.value!.length >= searchPageSize;
+      }
       state = result;
+    }
+  }
+
+  /// Loads next page of search results when searching lab bookings.
+  Future<void> loadMore() async {
+    if (_isLoadingMore ||
+        !_hasMore ||
+        _activeSearchQuery.isEmpty ||
+        !state.hasValue) {
+      return;
+    }
+    _isLoadingMore = true;
+    final currentQuery = _activeSearchQuery;
+    final currentStatus = _activeStatus;
+    final current = state.value!;
+    try {
+      final next = await _service.searchLabBookings(
+        currentQuery,
+        status: currentStatus,
+        limit: searchPageSize,
+        offset: current.length,
+      );
+      if (_activeSearchQuery == currentQuery) {
+        final existingIds = current.map((b) => b.id).toSet();
+        final uniqueNew =
+            next.where((b) => !existingIds.contains(b.id)).toList();
+        _hasMore = next.length >= searchPageSize && uniqueNew.isNotEmpty;
+        state = AsyncValue.data([...current, ...uniqueNew]);
+      }
+    } finally {
+      _isLoadingMore = false;
     }
   }
 

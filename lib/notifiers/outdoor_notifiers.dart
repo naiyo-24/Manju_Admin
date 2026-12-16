@@ -209,20 +209,28 @@ class OutdoorDoctorNotifier extends AsyncNotifier<List<OutdoorDoctor>> {
 }
 
 class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
+  static const int searchPageSize = 50;
   final DisplayScope scope;
   final OutdoorService _service = OutdoorService();
   String _activeSearchQuery = '';
+  bool _hasMore = false;
+  bool _isLoadingMore = false;
+
+  bool get hasMore => _hasMore;
+  bool get isLoadingMore => _isLoadingMore;
 
   OutdoorLabTestNotifier(this.scope);
 
   @override
   Future<List<OutdoorLabTest>> build() {
     _activeSearchQuery = '';
+    _hasMore = false;
     return _service.getLabTests(scope);
   }
 
   Future<void> refresh() async {
     _activeSearchQuery = '';
+    _hasMore = false;
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() => _service.getLabTests(scope));
   }
@@ -231,17 +239,56 @@ class OutdoorLabTestNotifier extends AsyncNotifier<List<OutdoorLabTest>> {
   Future<void> searchLabTests(String query) async {
     final trimmed = query.trim();
     _activeSearchQuery = trimmed;
+    _hasMore = false;
     state = const AsyncValue.loading();
 
     final result = await AsyncValue.guard(() {
       if (trimmed.isEmpty) {
         return _service.getLabTests(scope);
       }
-      return _service.searchLabTests(scope, trimmed);
+      return _service.searchLabTests(
+        scope,
+        trimmed,
+        limit: searchPageSize,
+        offset: 0,
+      );
     });
 
     if (_activeSearchQuery == trimmed) {
+      if (trimmed.isNotEmpty && result.hasValue) {
+        _hasMore = result.value!.length >= searchPageSize;
+      }
       state = result;
+    }
+  }
+
+  /// Loads next page of search results when searching Outdoor/Indoor lab tests.
+  Future<void> loadMore() async {
+    if (_isLoadingMore ||
+        !_hasMore ||
+        _activeSearchQuery.isEmpty ||
+        !state.hasValue) {
+      return;
+    }
+    _isLoadingMore = true;
+    final currentQuery = _activeSearchQuery;
+    final current = state.value!;
+    try {
+      final next = await _service.searchLabTests(
+        scope,
+        currentQuery,
+        limit: searchPageSize,
+        offset: current.length,
+      );
+      if (_activeSearchQuery == currentQuery) {
+        final existingIds = current.map((t) => t.id).toSet();
+        final uniqueNew =
+            next.where((t) => !existingIds.contains(t.id)).toList();
+        _hasMore = next.length >= searchPageSize && uniqueNew.isNotEmpty;
+        state = AsyncValue.data([...current, ...uniqueNew]);
+      }
+    } finally {
+      _isLoadingMore = false;
     }
   }
 

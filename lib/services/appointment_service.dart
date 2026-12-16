@@ -99,6 +99,8 @@ class AppointmentService {
     String query, {
     String? doctorId,
     String? status,
+    int limit = 50,
+    int offset = 0,
   }) async {
     try {
       final response = await _dio.get(
@@ -107,6 +109,8 @@ class AppointmentService {
           'q': query.trim(),
           if (doctorId != null && doctorId.isNotEmpty) 'doctor_id': doctorId,
           if (status != null && status.isNotEmpty) 'status': status,
+          'limit': limit,
+          'offset': offset,
         },
       );
 

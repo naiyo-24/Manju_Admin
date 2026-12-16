@@ -5,16 +5,46 @@ import '../models/testimonial.dart';
 import '../services/testimonial_service.dart';
 
 class TestimonialNotifier extends AsyncNotifier<List<Testimonial>> {
+  static const int pageSize = 20;
   final TestimonialService _service = TestimonialService();
+  bool _hasMore = true;
+  bool _isLoadingMore = false;
+
+  bool get hasMore => _hasMore;
+  bool get isLoadingMore => _isLoadingMore;
 
   @override
   Future<List<Testimonial>> build() async {
-    return _service.getTestimonials();
+    final items = await _service.getTestimonials(skip: 0, limit: pageSize);
+    _hasMore = items.length >= pageSize;
+    return items;
   }
 
   Future<void> loadTestimonials() async {
     state = const AsyncValue.loading();
-    state = await AsyncValue.guard(() => _service.getTestimonials());
+    state = await AsyncValue.guard(() async {
+      final items = await _service.getTestimonials(skip: 0, limit: pageSize);
+      _hasMore = items.length >= pageSize;
+      return items;
+    });
+  }
+
+  Future<void> loadMore() async {
+    if (_isLoadingMore || !_hasMore || !state.hasValue) return;
+    _isLoadingMore = true;
+    final current = state.value!;
+    try {
+      final next = await _service.getTestimonials(
+        skip: current.length,
+        limit: pageSize,
+      );
+      final existingIds = current.map((t) => t.id).toSet();
+      final uniqueNew = next.where((t) => !existingIds.contains(t.id)).toList();
+      _hasMore = next.length >= pageSize && uniqueNew.isNotEmpty;
+      state = AsyncValue.data([...current, ...uniqueNew]);
+    } finally {
+      _isLoadingMore = false;
+    }
   }
 
   Future<void> addTestimonial(Testimonial newTestimonial) async {
