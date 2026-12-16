@@ -297,7 +297,7 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                   
                   return LayoutBuilder(
                     builder: (context, constraints) {
-                      final isCompact = constraints.maxWidth < 500;
+                      final isCompact = constraints.maxWidth < 620;
                       final notifier = ref.read(doctorProvider.notifier);
                       final showLoadMore = notifier.hasMore;
 
@@ -382,13 +382,13 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _buildChamberToggle(
-                                label: 'Singur',
-                                value: activeChamber == ChamberLocation.singur,
+                                label: 'Beraberi',
+                                value: activeChamber == ChamberLocation.beraberi,
                                 onChanged: (val) => ref
                                     .read(doctorInChamberProvider.notifier)
                                     .setChamber(
                                       doctor.id,
-                                      ChamberLocation.singur,
+                                      ChamberLocation.beraberi,
                                       val,
                                     ),
                               ),
@@ -469,17 +469,13 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                                         ),
                                       ),
                                       if (isCompact) ...[
-                                        const SizedBox(height: 8),
-                                        Wrap(
-                                          alignment:
-                                              WrapAlignment.spaceBetween,
-                                          crossAxisAlignment:
-                                              WrapCrossAlignment.center,
-                                          spacing: 8,
-                                          runSpacing: 6,
+                                        const SizedBox(height: 10),
+                                        Row(
                                           children: [
                                             feeBadge,
+                                            const Spacer(),
                                             chamberToggles,
+                                            const SizedBox(width: 4),
                                             editButton,
                                           ],
                                         ),

@@ -1,6 +1,11 @@
+import 'dart:convert';
+import 'dart:typed_data';
+import 'package:csv/csv.dart';
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../models/doctor.dart';
 import '../../providers/doctor_in_chamber_provider.dart';
 import '../../providers/doctor_provider.dart';
 import '../../services/api_client.dart';
@@ -24,7 +29,7 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
   final _searchController = TextEditingController();
   final _scrollController = ScrollController();
   String _searchQuery = '';
-  ChamberLocation _selectedLocation = ChamberLocation.singur;
+  ChamberLocation _selectedLocation = ChamberLocation.beraberi;
 
   @override
   void initState() {
@@ -54,6 +59,147 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
     }
   }
 
+  Future<void> _downloadChamberCsv({
+    required ChamberLocation location,
+    required List<Doctor> allDoctors,
+    required Map<String, ChamberLocation?> chamberMap,
+  }) async {
+    final label = location == ChamberLocation.beraberi ? 'Beraberi' : 'Ratanpur';
+    final availableDoctors =
+        allDoctors.where((d) => chamberMap[d.id] == location).toList();
+
+    if (availableDoctors.isEmpty) {
+      showErrorSnackBar(
+        context,
+        'No doctors currently available in $label chamber.',
+      );
+      return;
+    }
+
+    final List<List<dynamic>> csvData = [
+      [
+        'ID',
+        'Name',
+        'Specialty',
+        'Qualification',
+        'Hospitals',
+        'Experience',
+        'Fee',
+        'Chamber',
+      ],
+      ...availableDoctors.map(
+        (d) => [
+          d.id,
+          d.name,
+          d.displaySpecialty,
+          d.qualification,
+          d.hospitals.join(', '),
+          d.experience,
+          d.fee,
+          label,
+        ],
+      ),
+    ];
+
+    final csvString = Csv().encode(csvData);
+    final bytes = Uint8List.fromList(utf8.encoder.convert(csvString));
+
+    try {
+      await FilePicker.saveFile(
+        fileName: '${location.name}_doctors_in_chamber.csv',
+        bytes: bytes,
+        type: FileType.custom,
+        allowedExtensions: ['csv'],
+      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'Downloaded ${availableDoctors.length} $label chamber doctor(s).',
+            ),
+          ),
+        );
+      }
+    } catch (e) {
+      if (mounted) showErrorSnackBar(context, e);
+    }
+  }
+
+  Widget _buildFilterKpiCard({
+    required String title,
+    required int count,
+    required bool isSelected,
+    required Color iconColor,
+    required VoidCallback onTap,
+  }) {
+    return Expanded(
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(18),
+          color: isSelected
+              ? AppTheme.primaryGreen.withValues(alpha: 0.08)
+              : Colors.transparent,
+          border: Border.all(
+            color: isSelected ? AppTheme.primaryGreen : Colors.transparent,
+            width: 2.5,
+          ),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: AppTheme.primaryGreen.withValues(alpha: 0.25),
+                    blurRadius: 16,
+                    spreadRadius: 2,
+                    offset: const Offset(0, 4),
+                  ),
+                ]
+              : null,
+        ),
+        child: Stack(
+          children: [
+            AdminStatCard(
+              title: title,
+              value: count.toString(),
+              icon: Icons.location_on_outlined,
+              iconColor: iconColor,
+              onTap: onTap,
+            ),
+            if (isSelected)
+              Positioned(
+                top: 8,
+                right: 10,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 2,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryGreen,
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                  child: const Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.check, size: 12, color: Colors.white),
+                      SizedBox(width: 3),
+                      Text(
+                        'Active',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     listenForAsyncError(context, ref, doctorProvider);
@@ -61,8 +207,8 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
     final chamberMap = ref.watch(doctorInChamberProvider);
     final doctorNotifier = ref.read(doctorProvider.notifier);
 
-    final singurCount =
-        chamberMap.values.where((v) => v == ChamberLocation.singur).length;
+    final beraberiCount =
+        chamberMap.values.where((v) => v == ChamberLocation.beraberi).length;
     final ratanpurCount =
         chamberMap.values.where((v) => v == ChamberLocation.ratanpur).length;
 
@@ -84,71 +230,23 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
           children: [
             Row(
               children: [
-                Expanded(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _selectedLocation == ChamberLocation.singur
-                            ? AppTheme.primaryGreen
-                            : Colors.transparent,
-                        width: 2,
-                      ),
-                      boxShadow: _selectedLocation == ChamberLocation.singur
-                          ? [
-                              BoxShadow(
-                                color: AppTheme.primaryGreen
-                                    .withValues(alpha: 0.18),
-                                blurRadius: 12,
-                                spreadRadius: 1,
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: AdminStatCard(
-                      title: 'Singur',
-                      value: singurCount.toString(),
-                      icon: Icons.location_on_outlined,
-                      iconColor: AppTheme.primaryGreen,
-                      onTap: () => setState(
-                        () => _selectedLocation = ChamberLocation.singur,
-                      ),
-                    ),
+                _buildFilterKpiCard(
+                  title: 'Beraberi',
+                  count: beraberiCount,
+                  isSelected: _selectedLocation == ChamberLocation.beraberi,
+                  iconColor: AppTheme.primaryGreen,
+                  onTap: () => setState(
+                    () => _selectedLocation = ChamberLocation.beraberi,
                   ),
                 ),
                 const SizedBox(width: 16),
-                Expanded(
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 200),
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(18),
-                      border: Border.all(
-                        color: _selectedLocation == ChamberLocation.ratanpur
-                            ? AppTheme.primaryGreen
-                            : Colors.transparent,
-                        width: 2,
-                      ),
-                      boxShadow: _selectedLocation == ChamberLocation.ratanpur
-                          ? [
-                              BoxShadow(
-                                color: AppTheme.primaryGreen
-                                    .withValues(alpha: 0.18),
-                                blurRadius: 12,
-                                spreadRadius: 1,
-                              ),
-                            ]
-                          : null,
-                    ),
-                    child: AdminStatCard(
-                      title: 'Ratanpur',
-                      value: ratanpurCount.toString(),
-                      icon: Icons.location_on_outlined,
-                      iconColor: AppTheme.accentGreen,
-                      onTap: () => setState(
-                        () => _selectedLocation = ChamberLocation.ratanpur,
-                      ),
-                    ),
+                _buildFilterKpiCard(
+                  title: 'Ratanpur',
+                  count: ratanpurCount,
+                  isSelected: _selectedLocation == ChamberLocation.ratanpur,
+                  iconColor: AppTheme.accentGreen,
+                  onTap: () => setState(
+                    () => _selectedLocation = ChamberLocation.ratanpur,
                   ),
                 ),
               ],
@@ -163,6 +261,76 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                 _searchController.clear();
                 setState(() => _searchQuery = '');
               },
+            ),
+            const SizedBox(height: 10),
+            Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: !doctorsAsync.hasValue
+                        ? null
+                        : () => _downloadChamberCsv(
+                              location: ChamberLocation.beraberi,
+                              allDoctors: doctorsAsync.value!,
+                              chamberMap: chamberMap,
+                            ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primaryGreen,
+                      side: BorderSide(
+                        color: _selectedLocation == ChamberLocation.beraberi
+                            ? AppTheme.primaryGreen
+                            : AppTheme.primaryGreen.withValues(alpha: 0.4),
+                        width: _selectedLocation == ChamberLocation.beraberi
+                            ? 1.5
+                            : 1,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(Icons.file_download_outlined, size: 18),
+                    label: const Text(
+                      'Download Beraberi CSV',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: !doctorsAsync.hasValue
+                        ? null
+                        : () => _downloadChamberCsv(
+                              location: ChamberLocation.ratanpur,
+                              allDoctors: doctorsAsync.value!,
+                              chamberMap: chamberMap,
+                            ),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primaryGreen,
+                      side: BorderSide(
+                        color: _selectedLocation == ChamberLocation.ratanpur
+                            ? AppTheme.primaryGreen
+                            : AppTheme.primaryGreen.withValues(alpha: 0.4),
+                        width: _selectedLocation == ChamberLocation.ratanpur
+                            ? 1.5
+                            : 1,
+                      ),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    icon: const Icon(Icons.file_download_outlined, size: 18),
+                    label: const Text(
+                      'Download Ratanpur CSV',
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(fontWeight: FontWeight.w700),
+                    ),
+                  ),
+                ),
+              ],
             ),
             const SizedBox(height: 8),
             Expanded(
@@ -242,8 +410,8 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                         final doctor = filtered[index];
                         final activeChamber = chamberMap[doctor.id];
                         final statusText =
-                            activeChamber == ChamberLocation.singur
-                                ? 'In Singur Chamber'
+                            activeChamber == ChamberLocation.beraberi
+                                ? 'In Beraberi Chamber'
                                 : (activeChamber == ChamberLocation.ratanpur
                                     ? 'In Ratanpur Chamber'
                                     : 'Not in Chamber');

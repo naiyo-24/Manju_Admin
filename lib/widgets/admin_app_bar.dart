@@ -67,7 +67,22 @@ class AdminAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ],
       ),
-      actions: actions != null ? [...actions!, const SizedBox(width: 8)] : null,
+      actions: actions != null
+          ? [
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxWidth: (screenWidth * 0.55).clamp(48.0, 420.0),
+                ),
+                child: SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [...actions!, const SizedBox(width: 8)],
+                  ),
+                ),
+              ),
+            ]
+          : null,
     );
   }
 }

@@ -1,8 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-enum ChamberLocation { singur, ratanpur }
+enum ChamberLocation { beraberi, ratanpur }
 
-/// Tracks which chamber (Singur, Ratanpur, or neither) each doctor is currently in.
+/// Tracks which chamber (Beraberi, Ratanpur, or neither) each doctor is currently in.
 /// Both can be off (`null`), but a doctor cannot be in both at the same time.
 class DoctorInChamberNotifier extends Notifier<Map<String, ChamberLocation?>> {
   @override
