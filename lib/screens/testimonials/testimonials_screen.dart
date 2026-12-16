@@ -113,10 +113,12 @@ class _TestimonialsScreenState extends ConsumerState<TestimonialsScreen> {
                 Expanded(
                   child: AdminStatCard(
                     title: 'Total Testimonials',
-                    value: testimonialsAsync.maybeWhen(
-                      data: (list) => list.length.toString(),
-                      orElse: () => '-',
-                    ),
+                    value: ref.read(testimonialProvider.notifier).totalCount
+                            ?.toString() ??
+                        testimonialsAsync.maybeWhen(
+                          data: (list) => list.length.toString(),
+                          orElse: () => '-',
+                        ),
                     icon: Icons.format_quote,
                     iconColor: AppTheme.primaryGreen,
                   ),
@@ -125,11 +127,13 @@ class _TestimonialsScreenState extends ConsumerState<TestimonialsScreen> {
                 Expanded(
                   child: AdminStatCard(
                     title: 'Active',
-                    value: testimonialsAsync.maybeWhen(
-                      data: (list) =>
-                          list.where((t) => t.isActive).length.toString(),
-                      orElse: () => '-',
-                    ),
+                    value: ref.read(testimonialProvider.notifier).activeCount
+                            ?.toString() ??
+                        testimonialsAsync.maybeWhen(
+                          data: (list) =>
+                              list.where((t) => t.isActive).length.toString(),
+                          orElse: () => '-',
+                        ),
                     icon: Icons.visibility,
                     iconColor: Colors.teal,
                   ),

@@ -155,10 +155,12 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                 Expanded(
                   child: AdminStatCard(
                     title: 'Total Orders',
-                    value: ordersAsync.maybeWhen(
-                      data: (orders) => orders.length.toString(),
-                      orElse: () => '...',
-                    ),
+                    value: ref.read(medicineOrderProvider.notifier).totalCount
+                            ?.toString() ??
+                        ordersAsync.maybeWhen(
+                          data: (orders) => orders.length.toString(),
+                          orElse: () => '...',
+                        ),
                     icon: Icons.medication,
                   ),
                 ),
@@ -166,13 +168,19 @@ class _MedicineOrdersScreenState extends ConsumerState<MedicineOrdersScreen> {
                 Expanded(
                   child: AdminStatCard(
                     title: 'Unclaimed',
-                    value: ordersAsync.maybeWhen(
-                      data: (orders) => orders
-                          .where((o) => o.adminId == null || o.adminId!.isEmpty)
-                          .length
-                          .toString(),
-                      orElse: () => '...',
-                    ),
+                    value: ref
+                            .read(medicineOrderProvider.notifier)
+                            .unclaimedCount
+                            ?.toString() ??
+                        ordersAsync.maybeWhen(
+                          data: (orders) => orders
+                              .where(
+                                (o) => o.adminId == null || o.adminId!.isEmpty,
+                              )
+                              .length
+                              .toString(),
+                          orElse: () => '...',
+                        ),
                     icon: Icons.pending_actions,
                     iconColor: AppTheme.accentGreen,
                   ),

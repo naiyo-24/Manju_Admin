@@ -76,6 +76,28 @@ class DoctorService {
     return doctorsData.map((json) => Doctor.fromJson(json as Map<String, dynamic>)).toList();
   }
 
+  static const String _getDoctorIdsQuery = '''
+    query GetDoctorIds {
+      getDoctors(limit: 10000, skip: 0) {
+        id
+      }
+    }
+  ''';
+
+  Future<int> getDoctorCount() async {
+    final result = await _graphQLClient.query(
+      QueryOptions(
+        document: gql(_getDoctorIdsQuery),
+        fetchPolicy: FetchPolicy.noCache,
+      ),
+    );
+    if (result.hasException) {
+      throw Exception(ApiClient().handleError(result.exception));
+    }
+    final list = result.data?['getDoctors'] as List<dynamic>? ?? const [];
+    return list.length;
+  }
+
   Future<Doctor> createDoctor(Doctor doctor) async {
     try {
       final response = await _dio.post(

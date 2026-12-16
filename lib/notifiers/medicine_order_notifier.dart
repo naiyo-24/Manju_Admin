@@ -12,9 +12,24 @@ class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
   String? _activeStatus;
   bool _hasMore = true;
   bool _isLoadingMore = false;
+  int? _totalCount;
+  int? _unclaimedCount;
 
   bool get hasMore => _hasMore;
   bool get isLoadingMore => _isLoadingMore;
+  int? get totalCount => _totalCount;
+  int? get unclaimedCount => _unclaimedCount;
+
+  Future<void> _refreshCounts() async {
+    try {
+      final counts = await _service.getOrderCounts();
+      _totalCount = counts.total;
+      _unclaimedCount = counts.unclaimed;
+      if (state.hasValue) {
+        state = AsyncValue.data([...state.value!]);
+      }
+    } catch (_) {}
+  }
 
   @override
   Future<List<MedicineOrder>> build() async {
@@ -22,6 +37,7 @@ class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
     _activeStatus = null;
     final items = await _service.getMedicineOrders(limit: pageSize, offset: 0);
     _hasMore = items.length >= pageSize;
+    _refreshCounts();
     return items;
   }
 
@@ -95,6 +111,7 @@ class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
   }
 
   Future<void> refresh() {
+    _refreshCounts();
     return searchOrders(query: _activeQuery, status: _activeStatus);
   }
 
@@ -105,6 +122,7 @@ class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
         state.value!.map((o) => o.id == id ? updated : o).toList(),
       );
     }
+    _refreshCounts();
     return updated;
   }
 
@@ -128,6 +146,7 @@ class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
         state.value!.where((o) => o.id != id).toList(),
       );
     }
+    _refreshCounts();
   }
 
   Future<MedicineOrder> createOrder({
@@ -161,6 +180,7 @@ class MedicineOrderNotifier extends AsyncNotifier<List<MedicineOrder>> {
     if (state.hasValue && !state.value!.any((o) => o.id == created.id)) {
       state = AsyncValue.data([created, ...state.value!]);
     }
+    _refreshCounts();
     return created;
   }
 

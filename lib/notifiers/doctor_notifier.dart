@@ -9,14 +9,26 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
   final DoctorService _doctorService = DoctorService();
   bool _hasMore = true;
   bool _isLoadingMore = false;
+  int? _totalCount;
 
   bool get hasMore => _hasMore;
   bool get isLoadingMore => _isLoadingMore;
+  int? get totalCount => _totalCount;
+
+  Future<void> _refreshCount() async {
+    try {
+      _totalCount = await _doctorService.getDoctorCount();
+      if (state.hasValue) {
+        state = AsyncValue.data([...state.value!]);
+      }
+    } catch (_) {}
+  }
 
   @override
   Future<List<Doctor>> build() async {
     final items = await _fetchDoctors(limit: pageSize, skip: 0);
     _hasMore = items.length >= pageSize;
+    _refreshCount();
     return items;
   }
 
@@ -29,6 +41,7 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
     try {
       final doctors = await _fetchDoctors(limit: pageSize, skip: 0);
       _hasMore = doctors.length >= pageSize;
+      _refreshCount();
       state = AsyncValue.data(doctors);
     } catch (e, stack) {
       state = AsyncValue.error(e, stack);
@@ -64,6 +77,7 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
       if (state.hasValue) {
         state = AsyncValue.data([...state.value!, createdDoctor]);
       }
+      _refreshCount();
     } catch (e) {
       debugPrint('Error adding doctor: $e');
       rethrow;
@@ -98,6 +112,7 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
         final updatedList = state.value!.where((d) => d.id != id).toList();
         state = AsyncValue.data(updatedList);
       }
+      _refreshCount();
     } catch (e) {
       debugPrint('Error deleting doctor: $e');
       rethrow;

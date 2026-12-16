@@ -9,14 +9,30 @@ class TestimonialNotifier extends AsyncNotifier<List<Testimonial>> {
   final TestimonialService _service = TestimonialService();
   bool _hasMore = true;
   bool _isLoadingMore = false;
+  int? _totalCount;
+  int? _activeCount;
 
   bool get hasMore => _hasMore;
   bool get isLoadingMore => _isLoadingMore;
+  int? get totalCount => _totalCount;
+  int? get activeCount => _activeCount;
+
+  Future<void> _refreshCounts() async {
+    try {
+      final all = await _service.getTestimonials(skip: 0, limit: 10000);
+      _totalCount = all.length;
+      _activeCount = all.where((t) => t.isActive).length;
+      if (state.hasValue) {
+        state = AsyncValue.data([...state.value!]);
+      }
+    } catch (_) {}
+  }
 
   @override
   Future<List<Testimonial>> build() async {
     final items = await _service.getTestimonials(skip: 0, limit: pageSize);
     _hasMore = items.length >= pageSize;
+    _refreshCounts();
     return items;
   }
 
@@ -25,6 +41,7 @@ class TestimonialNotifier extends AsyncNotifier<List<Testimonial>> {
     state = await AsyncValue.guard(() async {
       final items = await _service.getTestimonials(skip: 0, limit: pageSize);
       _hasMore = items.length >= pageSize;
+      _refreshCounts();
       return items;
     });
   }
@@ -60,6 +77,7 @@ class TestimonialNotifier extends AsyncNotifier<List<Testimonial>> {
     if (state.hasValue) {
       state = AsyncValue.data([created, ...state.value!]);
     }
+    _refreshCounts();
   }
 
   Future<void> updateTestimonial(
@@ -79,6 +97,7 @@ class TestimonialNotifier extends AsyncNotifier<List<Testimonial>> {
       }).toList();
       state = AsyncValue.data(updatedList);
     }
+    _refreshCounts();
   }
 
   Future<void> toggleActive(Testimonial testimonial) async {
@@ -94,5 +113,6 @@ class TestimonialNotifier extends AsyncNotifier<List<Testimonial>> {
           state.value!.where((item) => item.id != id).toList();
       state = AsyncValue.data(updatedList);
     }
+    _refreshCounts();
   }
 }

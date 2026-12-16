@@ -32,6 +32,25 @@ class MedicineOrderService {
     }
   }
 
+  /// Counts total and unclaimed medicine orders across pages (`limit <= 200`).
+  Future<({int total, int unclaimed})> getOrderCounts() async {
+    int total = 0;
+    int unclaimed = 0;
+    int offset = 0;
+    const batchSize = 200;
+
+    while (true) {
+      final batch = await getMedicineOrders(limit: batchSize, offset: offset);
+      total += batch.length;
+      unclaimed +=
+          batch.where((o) => o.adminId == null || o.adminId!.isEmpty).length;
+      if (batch.length < batchSize) break;
+      offset += batchSize;
+    }
+
+    return (total: total, unclaimed: unclaimed);
+  }
+
   /// Searches medicine orders on the server by patient name or phone via
   /// `GET /api/admin/medicine-orders/search?q=<query>&status=<status>&limit=<limit>&offset=<offset>`.
   Future<List<MedicineOrder>> searchMedicineOrders(

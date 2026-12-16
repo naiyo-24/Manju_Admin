@@ -168,10 +168,12 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                 Expanded(
                   child: AdminStatCard(
                     title: 'Total Doctors', 
-                    value: doctorsAsync.maybeWhen(
-                      data: (docs) => docs.length.toString(),
-                      orElse: () => '...',
-                    ), 
+                    value: ref.read(doctorProvider.notifier).totalCount
+                            ?.toString() ??
+                        doctorsAsync.maybeWhen(
+                          data: (docs) => docs.length.toString(),
+                          orElse: () => '...',
+                        ),
                     icon: Icons.person
                   ),
                 ),
