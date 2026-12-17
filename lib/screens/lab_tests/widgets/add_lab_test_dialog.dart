@@ -404,6 +404,7 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                   ),
                 ],
               ),
+              if (widget.embedded) const SizedBox(height: 64),
             ],
           ),
         );

@@ -400,7 +400,10 @@ class _DoctorDepartmentFormDialogState
 
     if (widget.embedded) {
       return EmbeddedPanelContainer(
-        child: SingleChildScrollView(child: formBody),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 84),
+          child: formBody,
+        ),
       );
     }
 

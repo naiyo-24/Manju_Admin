@@ -376,7 +376,12 @@ class _OutdoorCategoryFormDialogState
     );
 
     if (widget.embedded) {
-      return EmbeddedPanelContainer(child: SingleChildScrollView(child: formBody));
+      return EmbeddedPanelContainer(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.only(bottom: 84),
+          child: formBody,
+        ),
+      );
     }
 
     return Dialog(

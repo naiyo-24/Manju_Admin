@@ -473,7 +473,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   @override
   Widget build(BuildContext context) {
     final formBody = SingleChildScrollView(
-      padding: const EdgeInsets.all(8),
+      padding: EdgeInsets.fromLTRB(8, 8, 8, widget.embedded ? 84 : 8),
       child: Form(
         key: _formKey,
         child: Column(

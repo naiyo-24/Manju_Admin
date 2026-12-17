@@ -668,6 +668,7 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                   ],
                 ),
               ),
+              if (widget.embedded) const SizedBox(height: 64),
             ],
           ),
         );
