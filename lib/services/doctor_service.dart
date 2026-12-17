@@ -21,6 +21,7 @@ class DoctorService {
         imageUrl
         qualification
         hospitals
+        availableAt
       }
     }
   ''';
@@ -51,9 +52,11 @@ class DoctorService {
     if (result.hasException) {
       final errStr = result.exception.toString();
       if (errStr.contains('Cannot query field') &&
-          (errStr.contains('qualification') || errStr.contains('hospitals'))) {
+          (errStr.contains('qualification') ||
+              errStr.contains('hospitals') ||
+              errStr.contains('availableAt'))) {
         debugPrint(
-          'Backend DoctorType missing qualification/hospitals; falling back to legacy GetDoctors query.',
+          'Backend DoctorType missing qualification/hospitals/availableAt; falling back to legacy GetDoctors query.',
         );
         result = await _graphQLClient.query(
           QueryOptions(
@@ -126,6 +129,10 @@ class DoctorService {
               : doctor.qualification,
           hospitals:
               data.containsKey('hospitals') ? parsed.hospitals : doctor.hospitals,
+          availableAt: (data.containsKey('available_at') ||
+                  data.containsKey('availableAt'))
+              ? parsed.availableAt
+              : doctor.availableAt,
         );
       }
       return doctor;

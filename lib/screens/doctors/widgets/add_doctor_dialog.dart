@@ -39,6 +39,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   final feeController = TextEditingController();
   final aboutController = TextEditingController();
   List<String> _hospitals = [];
+  Set<String> _availableAt = {};
   String? _selectedSpecialtyKey;
   bool _isLoading = false;
   bool _isDeleting = false;
@@ -80,6 +81,10 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
           : (rawKey.isNotEmpty ? rawKey : null);
       qualificationController.text = existing.qualification;
       _hospitals = List<String>.from(existing.hospitals);
+      _availableAt = existing.availableAt
+          .map((e) => e.trim().toUpperCase())
+          .where((e) => e.isNotEmpty)
+          .toSet();
       hospitalController.clear();
       experienceController.text = existing.experience;
       feeController.text = existing.fee.toStringAsFixed(0);
@@ -90,6 +95,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
       hospitalController.clear();
       qualificationController.clear();
       _hospitals = [];
+      _availableAt = {};
       experienceController.clear();
       feeController.clear();
       aboutController.clear();
@@ -653,6 +659,92 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                 validator: (v) =>
                     (v == null || v.trim().isEmpty) ? 'About doctor is required' : null,
               ),
+              const SizedBox(height: 16),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                decoration: BoxDecoration(
+                  color: AppTheme.backgroundColor,
+                  borderRadius: BorderRadius.circular(20),
+                  boxShadow: const [
+                    BoxShadow(
+                      color: AppTheme.shadowInsetDark,
+                      offset: Offset(3, 3),
+                      blurRadius: 6,
+                      spreadRadius: -2,
+                    ),
+                    BoxShadow(
+                      color: Colors.white,
+                      offset: Offset(-3, -3),
+                      blurRadius: 6,
+                      spreadRadius: 1,
+                    ),
+                  ],
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 20,
+                          color: AppTheme.primaryGreen.withValues(alpha: 0.85),
+                        ),
+                        const SizedBox(width: 8),
+                        const Text(
+                          'Doctor Available',
+                          style: TextStyle(
+                            fontWeight: FontWeight.w700,
+                            fontSize: 14,
+                            color: AppTheme.primaryGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 4),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      activeColor: AppTheme.primaryGreen,
+                      title: const Text(
+                        'Ratanpur',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      value: _availableAt.contains('RATANPUR'),
+                      onChanged: (_isLoading || _isDeleting)
+                          ? null
+                          : (checked) => setState(() {
+                                if (checked == true) {
+                                  _availableAt.add('RATANPUR');
+                                } else {
+                                  _availableAt.remove('RATANPUR');
+                                }
+                              }),
+                    ),
+                    CheckboxListTile(
+                      contentPadding: EdgeInsets.zero,
+                      dense: true,
+                      controlAffinity: ListTileControlAffinity.leading,
+                      activeColor: AppTheme.primaryGreen,
+                      title: const Text(
+                        'Beraberi',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                      value: _availableAt.contains('BERABERI'),
+                      onChanged: (_isLoading || _isDeleting)
+                          ? null
+                          : (checked) => setState(() {
+                                if (checked == true) {
+                                  _availableAt.add('BERABERI');
+                                } else {
+                                  _availableAt.remove('BERABERI');
+                                }
+                              }),
+                    ),
+                  ],
+                ),
+              ),
               
               const SizedBox(height: 32),
               
@@ -731,6 +823,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                                   _selectedSpecialtyKey ?? 'GENERAL_PHYSICIAN',
                               qualification: qualificationController.text.trim(),
                               hospitals: List<String>.from(_hospitals),
+                              availableAt: _availableAt.toList(),
                               experience: experienceController.text.trim(),
                               fee: double.tryParse(feeController.text.trim()) ?? 0.0,
                               about: aboutController.text.trim(),
@@ -745,6 +838,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                                   _selectedSpecialtyKey ?? 'GENERAL_PHYSICIAN',
                               qualification: qualificationController.text.trim(),
                               hospitals: List<String>.from(_hospitals),
+                              availableAt: _availableAt.toList(),
                               experience: experienceController.text.trim(),
                               fee: double.tryParse(feeController.text.trim()) ?? 0.0,
                               about: aboutController.text.trim(),

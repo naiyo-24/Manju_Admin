@@ -23,6 +23,7 @@ class Doctor {
   final String specialtyKey;
   final String qualification;
   final List<String> hospitals;
+  final List<String> availableAt;
   final String experience;
   final double fee;
   final String about;
@@ -35,6 +36,7 @@ class Doctor {
     required this.specialtyKey,
     this.qualification = '',
     this.hospitals = const [],
+    this.availableAt = const [],
     this.experience = '',
     required this.fee,
     this.about = '',
@@ -48,6 +50,7 @@ class Doctor {
     String? specialtyKey,
     String? qualification,
     List<String>? hospitals,
+    List<String>? availableAt,
     String? experience,
     double? fee,
     String? about,
@@ -60,6 +63,7 @@ class Doctor {
       specialtyKey: specialtyKey ?? this.specialtyKey,
       qualification: qualification ?? this.qualification,
       hospitals: hospitals ?? this.hospitals,
+      availableAt: availableAt ?? this.availableAt,
       experience: experience ?? this.experience,
       fee: fee ?? this.fee,
       about: about ?? this.about,
@@ -86,12 +90,30 @@ class Doctor {
       parsedHospitals = const [];
     }
 
+    final rawAvailableAt = json['available_at'] ?? json['availableAt'];
+    final List<String> parsedAvailableAt;
+    if (rawAvailableAt is List) {
+      parsedAvailableAt = rawAvailableAt
+          .map((e) => e.toString().trim().toUpperCase())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } else if (rawAvailableAt is String && rawAvailableAt.trim().isNotEmpty) {
+      parsedAvailableAt = rawAvailableAt
+          .split(',')
+          .map((e) => e.trim().toUpperCase())
+          .where((e) => e.isNotEmpty)
+          .toList();
+    } else {
+      parsedAvailableAt = const [];
+    }
+
     return Doctor(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       specialtyKey: (json['specialty_key'] ?? json['specialtyKey'])?.toString() ?? '',
       qualification: json['qualification']?.toString() ?? '',
       hospitals: parsedHospitals,
+      availableAt: parsedAvailableAt,
       experience: json['experience']?.toString() ?? '',
       fee: (json['fee'] as num?)?.toDouble() ?? 0.0,
       about: json['about']?.toString() ?? '',
@@ -106,6 +128,7 @@ class Doctor {
       'specialty_key': specialtyKey, // Backend expects snake_case
       'qualification': qualification.trim().isEmpty ? null : qualification.trim(),
       'hospitals': hospitals,
+      'available_at': availableAt,
       'experience': experience,
       'fee': fee,
       'about': about,

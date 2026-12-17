@@ -252,6 +252,62 @@ class DoctorDetailsDialog extends ConsumerWidget {
                 ),
               ],
 
+              // Available At
+              if (doctor.availableAt.isNotEmpty) ...[
+                const SizedBox(height: 20),
+                const Row(
+                  children: [
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 18,
+                      color: AppTheme.primaryGreen,
+                    ),
+                    SizedBox(width: 8),
+                    Text(
+                      'Doctor Available',
+                      style: TextStyle(
+                        fontWeight: FontWeight.bold,
+                        fontSize: 15,
+                        color: AppTheme.primaryGreen,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: doctor.availableAt
+                      .map(
+                        (loc) => Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppTheme.accentGreen.withValues(alpha: 0.15),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              color:
+                                  AppTheme.primaryGreen.withValues(alpha: 0.2),
+                            ),
+                          ),
+                          child: Text(
+                            loc == 'RATANPUR'
+                                ? 'Ratanpur'
+                                : (loc == 'BERABERI' ? 'Beraberi' : loc),
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              color: AppTheme.primaryGreen,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ),
+                      )
+                      .toList(),
+                ),
+              ],
+
               // About section
               if (doctor.about.trim().isNotEmpty) ...[
                 const SizedBox(height: 20),
