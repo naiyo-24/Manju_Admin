@@ -272,10 +272,12 @@ class _DoctorDepartmentsScreenState
                                       ),
                                       const SizedBox(height: 4),
                                       Text(
-                                        dept.key,
-                                        style: const TextStyle(
+                                        '${dept.key} • ${dept.isActive ? 'Active' : 'Inactive'}',
+                                        style: TextStyle(
                                           fontSize: 12,
-                                          color: AppTheme.textSecondary,
+                                          color: dept.isActive
+                                              ? AppTheme.primaryGreen
+                                              : AppTheme.textSecondary,
                                           fontWeight: FontWeight.w600,
                                         ),
                                       ),

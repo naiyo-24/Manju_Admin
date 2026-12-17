@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../providers/ad_banner_provider.dart';
 import '../providers/appointment_provider.dart';
+import '../providers/doctor_department_provider.dart';
 import '../providers/doctor_provider.dart';
 import '../providers/lab_booking_provider.dart';
 import '../providers/lab_test_provider.dart';
@@ -44,6 +45,7 @@ class AuthNotifier extends Notifier<bool> {
 
   void _invalidateAllDataProviders() {
     ref.invalidate(doctorProvider);
+    ref.invalidate(doctorDepartmentProvider);
     ref.invalidate(appointmentProvider);
     ref.invalidate(labBookingProvider);
     ref.invalidate(labTestProvider);

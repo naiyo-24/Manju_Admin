@@ -21,7 +21,16 @@ class DoctorService {
         imageUrl
         qualification
         hospitals
+        chamberLocation
+        isInChamber
         availableAt
+        departmentId
+        department {
+          id
+          name
+          key
+          iconKey
+        }
       }
     }
   ''';
@@ -54,9 +63,12 @@ class DoctorService {
       if (errStr.contains('Cannot query field') &&
           (errStr.contains('qualification') ||
               errStr.contains('hospitals') ||
-              errStr.contains('availableAt'))) {
+              errStr.contains('availableAt') ||
+              errStr.contains('chamberLocation') ||
+              errStr.contains('isInChamber') ||
+              errStr.contains('department'))) {
         debugPrint(
-          'Backend DoctorType missing qualification/hospitals/availableAt; falling back to legacy GetDoctors query.',
+          'Backend DoctorType missing newer fields; falling back to legacy GetDoctors query.',
         );
         result = await _graphQLClient.query(
           QueryOptions(
@@ -133,9 +145,35 @@ class DoctorService {
                   data.containsKey('availableAt'))
               ? parsed.availableAt
               : doctor.availableAt,
+          departmentId: (data.containsKey('department_id') ||
+                  data.containsKey('departmentId'))
+              ? parsed.departmentId
+              : doctor.departmentId,
+          department: data.containsKey('department')
+              ? parsed.department
+              : doctor.department,
         );
       }
       return doctor;
+    } catch (e) {
+      throw Exception(ApiClient().handleError(e));
+    }
+  }
+
+  /// Updates a doctor's live chamber status (`"BERABERI"`, `"RATANPUR"`, or `null`)
+  /// via `PATCH /api/admin/doctors/{doctor_id}/chamber`.
+  Future<Doctor> updateDoctorChamber(
+    String doctorId,
+    String? chamberLocation,
+  ) async {
+    try {
+      final response = await _dio.patch(
+        '/api/admin/doctors/$doctorId/chamber',
+        data: {'chamber_location': chamberLocation},
+      );
+      return Doctor.fromJson(
+        Map<String, dynamic>.from(response.data as Map),
+      );
     } catch (e) {
       throw Exception(ApiClient().handleError(e));
     }

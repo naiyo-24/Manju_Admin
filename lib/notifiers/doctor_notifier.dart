@@ -118,4 +118,20 @@ class DoctorNotifier extends AsyncNotifier<List<Doctor>> {
       rethrow;
     }
   }
+
+  /// Updates live chamber status (`"BERABERI"`, `"RATANPUR"`, or `null`)
+  /// and updates the matching doctor immediately in state.
+  Future<Doctor> updateChamber(
+    String doctorId,
+    String? chamberLocation,
+  ) async {
+    final updated =
+        await _doctorService.updateDoctorChamber(doctorId, chamberLocation);
+    if (state.hasValue) {
+      state = AsyncValue.data(
+        state.value!.map((d) => d.id == doctorId ? updated : d).toList(),
+      );
+    }
+    return updated;
+  }
 }

@@ -12,7 +12,6 @@ import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
-import '../../providers/doctor_in_chamber_provider.dart';
 import '../../providers/doctor_provider.dart';
 import '../../providers/appointment_provider.dart';
 import 'widgets/add_doctor_dialog.dart';
@@ -32,6 +31,7 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
   final ScrollController _scrollController = ScrollController();
   String _searchQuery = '';
   Doctor? _editingDoctor;
+  final Set<String> _togglingChamberIds = {};
 
   @override
   void initState() {
@@ -75,7 +75,7 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
   Widget _buildChamberToggle({
     required String label,
     required bool value,
-    required ValueChanged<bool> onChanged,
+    required ValueChanged<bool>? onChanged,
   }) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -98,12 +98,31 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
     );
   }
 
+  Future<void> _onToggleChamber(
+    Doctor doctor,
+    String targetLocation,
+    bool enabled,
+  ) async {
+    if (_togglingChamberIds.contains(doctor.id)) return;
+    setState(() => _togglingChamberIds.add(doctor.id));
+    try {
+      await ref
+          .read(doctorProvider.notifier)
+          .updateChamber(doctor.id, enabled ? targetLocation : null);
+    } catch (e) {
+      if (mounted) showErrorSnackBar(context, e);
+    } finally {
+      if (mounted) {
+        setState(() => _togglingChamberIds.remove(doctor.id));
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     listenForAsyncError(context, ref, doctorProvider);
     final doctorsAsync = ref.watch(doctorProvider);
     final appointmentsAsync = ref.watch(appointmentProvider);
-    final chamberMap = ref.watch(doctorInChamberProvider);
     final isWideScreen = MediaQuery.of(context).size.width >= _wideBreakpoint;
 
     return Scaffold(
@@ -377,33 +396,35 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                                 _openEditDoctor(doctor, isWide: isWide),
                           );
 
-                          final activeChamber = chamberMap[doctor.id];
+                          final activeChamber =
+                              doctor.chamberLocation?.toUpperCase();
+                          final isTogglingChamber =
+                              _togglingChamberIds.contains(doctor.id);
                           final chamberToggles = Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
                               _buildChamberToggle(
                                 label: 'Beraberi',
-                                value: activeChamber == ChamberLocation.beraberi,
-                                onChanged: (val) => ref
-                                    .read(doctorInChamberProvider.notifier)
-                                    .setChamber(
-                                      doctor.id,
-                                      ChamberLocation.beraberi,
-                                      val,
-                                    ),
+                                value: activeChamber == 'BERABERI',
+                                onChanged: isTogglingChamber
+                                    ? null
+                                    : (val) => _onToggleChamber(
+                                          doctor,
+                                          'BERABERI',
+                                          val,
+                                        ),
                               ),
                               const SizedBox(width: 4),
                               _buildChamberToggle(
                                 label: 'Ratanpur',
-                                value:
-                                    activeChamber == ChamberLocation.ratanpur,
-                                onChanged: (val) => ref
-                                    .read(doctorInChamberProvider.notifier)
-                                    .setChamber(
-                                      doctor.id,
-                                      ChamberLocation.ratanpur,
-                                      val,
-                                    ),
+                                value: activeChamber == 'RATANPUR',
+                                onChanged: isTogglingChamber
+                                    ? null
+                                    : (val) => _onToggleChamber(
+                                          doctor,
+                                          'RATANPUR',
+                                          val,
+                                        ),
                               ),
                             ],
                           );
@@ -468,6 +489,46 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                                           fontSize: isCompact ? 12 : 13,
                                         ),
                                       ),
+                                      if (doctor.availableAt.isNotEmpty) ...[
+                                        const SizedBox(height: 6),
+                                        Wrap(
+                                          spacing: 6,
+                                          runSpacing: 4,
+                                          children: doctor.availableAt
+                                              .map(
+                                                (loc) => Container(
+                                                  padding: const EdgeInsets
+                                                      .symmetric(
+                                                    horizontal: 8,
+                                                    vertical: 2,
+                                                  ),
+                                                  decoration: BoxDecoration(
+                                                    color: AppTheme.accentGreen
+                                                        .withValues(
+                                                            alpha: 0.14),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                            8),
+                                                  ),
+                                                  child: Text(
+                                                    loc == 'RATANPUR'
+                                                        ? 'Ratanpur'
+                                                        : (loc == 'BERABERI'
+                                                            ? 'Beraberi'
+                                                            : loc),
+                                                    style: const TextStyle(
+                                                      fontSize: 10.5,
+                                                      fontWeight:
+                                                          FontWeight.w700,
+                                                      color: AppTheme
+                                                          .primaryGreen,
+                                                    ),
+                                                  ),
+                                                ),
+                                              )
+                                              .toList(),
+                                        ),
+                                      ],
                                       if (isCompact) ...[
                                         const SizedBox(height: 10),
                                         Row(

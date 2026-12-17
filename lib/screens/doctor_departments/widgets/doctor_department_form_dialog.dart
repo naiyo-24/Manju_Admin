@@ -28,7 +28,9 @@ class _DoctorDepartmentFormDialogState
     extends ConsumerState<DoctorDepartmentFormDialog> {
   final _formKey = GlobalKey<FormState>();
   late final TextEditingController _nameController;
+  late final TextEditingController _sortOrderController;
   late String _selectedIconKey;
+  bool _isActive = true;
   bool _isSaving = false;
   bool _isDeleting = false;
 
@@ -38,6 +40,7 @@ class _DoctorDepartmentFormDialogState
   void initState() {
     super.initState();
     _nameController = TextEditingController();
+    _sortOrderController = TextEditingController();
     _loadExisting(widget.existing);
   }
 
@@ -51,6 +54,8 @@ class _DoctorDepartmentFormDialogState
 
   void _loadExisting(DoctorDepartment? existing) {
     _nameController.text = existing?.name ?? '';
+    _sortOrderController.text = (existing?.sortOrder ?? 0).toString();
+    _isActive = existing?.isActive ?? true;
     _selectedIconKey =
         existing?.iconKey ?? DoctorDepartment.iconOptions.first.key;
   }
@@ -58,6 +63,7 @@ class _DoctorDepartmentFormDialogState
   @override
   void dispose() {
     _nameController.dispose();
+    _sortOrderController.dispose();
     super.dispose();
   }
 
@@ -133,18 +139,22 @@ class _DoctorDepartmentFormDialogState
     setState(() => _isSaving = true);
     try {
       final notifier = ref.read(doctorDepartmentProvider.notifier);
+      final sortOrder = int.tryParse(_sortOrderController.text.trim()) ?? 0;
       if (_isEditing) {
         await notifier.updateDepartment(
-          widget.existing!.copyWith(
-            name: name,
-            key: DoctorDepartment.normalizeKey(name),
-            iconKey: _selectedIconKey,
-          ),
+          widget.existing!.id,
+          name: name,
+          key: DoctorDepartment.normalizeKey(name),
+          iconKey: _selectedIconKey,
+          isActive: _isActive,
+          sortOrder: sortOrder,
         );
       } else {
         await notifier.addDepartment(
           name: name,
           iconKey: _selectedIconKey,
+          isActive: _isActive,
+          sortOrder: sortOrder,
         );
       }
       if (mounted) _closeForm();
@@ -301,7 +311,42 @@ class _DoctorDepartmentFormDialogState
             validator: (val) =>
                 (val == null || val.isEmpty) ? 'Please select an icon' : null,
           ),
-          const SizedBox(height: 20),
+          const SizedBox(height: 16),
+
+          TextFormField(
+            controller: _sortOrderController,
+            keyboardType: TextInputType.number,
+            decoration: const InputDecoration(
+              labelText: 'Sort Order',
+              hintText: 'e.g. 1 (lower appears first)',
+              prefixIcon: Icon(Icons.sort, color: AppTheme.primaryGreen),
+              border: OutlineInputBorder(),
+            ),
+            validator: (v) {
+              final raw = v?.trim() ?? '';
+              if (raw.isEmpty) return null;
+              final parsed = int.tryParse(raw);
+              if (parsed == null || parsed < 0) {
+                return 'Enter a valid non-negative integer';
+              }
+              return null;
+            },
+          ),
+          const SizedBox(height: 8),
+
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text(
+              'Active (visible in mobile app)',
+              style: TextStyle(fontWeight: FontWeight.w600),
+            ),
+            value: _isActive,
+            activeThumbColor: AppTheme.primaryGreen,
+            onChanged: (_isSaving || _isDeleting)
+                ? null
+                : (val) => setState(() => _isActive = val),
+          ),
+          const SizedBox(height: 16),
 
           Wrap(
             alignment: WrapAlignment.end,

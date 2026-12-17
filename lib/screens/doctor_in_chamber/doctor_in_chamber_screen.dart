@@ -59,14 +59,18 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
     }
   }
 
+  String _chamberApiValue(ChamberLocation loc) =>
+      loc == ChamberLocation.beraberi ? 'BERABERI' : 'RATANPUR';
+
   Future<void> _downloadChamberCsv({
     required ChamberLocation location,
     required List<Doctor> allDoctors,
-    required Map<String, ChamberLocation?> chamberMap,
   }) async {
     final label = location == ChamberLocation.beraberi ? 'Beraberi' : 'Ratanpur';
-    final availableDoctors =
-        allDoctors.where((d) => chamberMap[d.id] == location).toList();
+    final apiKey = _chamberApiValue(location);
+    final availableDoctors = allDoctors
+        .where((d) => d.chamberLocation?.toUpperCase() == apiKey)
+        .toList();
 
     if (availableDoctors.isEmpty) {
       showErrorSnackBar(
@@ -204,13 +208,15 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
   Widget build(BuildContext context) {
     listenForAsyncError(context, ref, doctorProvider);
     final doctorsAsync = ref.watch(doctorProvider);
-    final chamberMap = ref.watch(doctorInChamberProvider);
     final doctorNotifier = ref.read(doctorProvider.notifier);
 
-    final beraberiCount =
-        chamberMap.values.where((v) => v == ChamberLocation.beraberi).length;
-    final ratanpurCount =
-        chamberMap.values.where((v) => v == ChamberLocation.ratanpur).length;
+    final doctorsList = doctorsAsync.value ?? const <Doctor>[];
+    final beraberiCount = doctorsList
+        .where((d) => d.chamberLocation?.toUpperCase() == 'BERABERI')
+        .length;
+    final ratanpurCount = doctorsList
+        .where((d) => d.chamberLocation?.toUpperCase() == 'RATANPUR')
+        .length;
 
     return Scaffold(
       appBar: AdminAppBar(
@@ -272,7 +278,6 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                         : () => _downloadChamberCsv(
                               location: ChamberLocation.beraberi,
                               allDoctors: doctorsAsync.value!,
-                              chamberMap: chamberMap,
                             ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.primaryGreen,
@@ -305,7 +310,6 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                         : () => _downloadChamberCsv(
                               location: ChamberLocation.ratanpur,
                               allDoctors: doctorsAsync.value!,
-                              chamberMap: chamberMap,
                             ),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: AppTheme.primaryGreen,
@@ -342,14 +346,14 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                 ),
                 data: (doctors) {
                   final query = _searchQuery.trim().toLowerCase();
+                  final selectedKey = _chamberApiValue(_selectedLocation);
                   final filtered = doctors.where((d) {
                     if (query.isNotEmpty) {
-                      // Global search across all doctors regardless of selected chamber.
                       return d.name.toLowerCase().contains(query) ||
                           d.displaySpecialty.toLowerCase().contains(query) ||
                           d.specialtyKey.toLowerCase().contains(query);
                     }
-                    return chamberMap[d.id] == _selectedLocation;
+                    return d.chamberLocation?.toUpperCase() == selectedKey;
                   }).toList();
 
                   if (filtered.isEmpty) {
@@ -408,13 +412,12 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                         }
 
                         final doctor = filtered[index];
-                        final activeChamber = chamberMap[doctor.id];
-                        final statusText =
-                            activeChamber == ChamberLocation.beraberi
-                                ? 'In Beraberi Chamber'
-                                : (activeChamber == ChamberLocation.ratanpur
-                                    ? 'In Ratanpur Chamber'
-                                    : 'Not in Chamber');
+                        final activeLoc = doctor.chamberLocation?.toUpperCase();
+                        final statusText = activeLoc == 'BERABERI'
+                            ? 'In Beraberi Chamber'
+                            : (activeLoc == 'RATANPUR'
+                                ? 'In Ratanpur Chamber'
+                                : 'Not in Chamber');
                         final imageUrl = doctor.imageUrl != null &&
                                 doctor.imageUrl!.isNotEmpty
                             ? '${ApiClient.baseUrl}${doctor.imageUrl}'
@@ -469,7 +472,7 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                                   vertical: 6,
                                 ),
                                 decoration: BoxDecoration(
-                                  color: (activeChamber != null
+                                  color: (activeLoc != null
                                           ? AppTheme.primaryGreen
                                           : AppTheme.textSecondary)
                                       .withValues(alpha: 0.14),
@@ -480,7 +483,7 @@ class _DoctorInChamberScreenState extends ConsumerState<DoctorInChamberScreen> {
                                   style: TextStyle(
                                     fontSize: 12,
                                     fontWeight: FontWeight.w700,
-                                    color: activeChamber != null
+                                    color: activeLoc != null
                                         ? AppTheme.primaryGreen
                                         : AppTheme.textSecondary,
                                   ),

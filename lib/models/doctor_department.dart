@@ -5,16 +5,22 @@ import '../utils/date_utils.dart';
 /// with an icon and title for both the Admin Panel and Mobile App.
 class DoctorDepartment {
   final String id;
+  final String? tenantId;
   final String name;
   final String key;
   final String iconKey;
+  final bool isActive;
+  final int sortOrder;
   final DateTime createdAt;
 
   DoctorDepartment({
     required this.id,
+    this.tenantId,
     required this.name,
     required this.key,
     required this.iconKey,
+    this.isActive = true,
+    this.sortOrder = 0,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
 
@@ -31,16 +37,22 @@ class DoctorDepartment {
 
   DoctorDepartment copyWith({
     String? id,
+    String? tenantId,
     String? name,
     String? key,
     String? iconKey,
+    bool? isActive,
+    int? sortOrder,
     DateTime? createdAt,
   }) {
     return DoctorDepartment(
       id: id ?? this.id,
+      tenantId: tenantId ?? this.tenantId,
       name: name ?? this.name,
       key: key ?? this.key,
       iconKey: iconKey ?? this.iconKey,
+      isActive: isActive ?? this.isActive,
+      sortOrder: sortOrder ?? this.sortOrder,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -50,10 +62,13 @@ class DoctorDepartment {
     final rawKey = (json['key'] ?? json['specialty_key'] ?? '').toString();
     return DoctorDepartment(
       id: json['id']?.toString() ?? '',
+      tenantId: (json['tenant_id'] ?? json['tenantId'])?.toString(),
       name: name,
       key: rawKey.isNotEmpty ? rawKey : normalizeKey(name),
       iconKey: (json['icon_key'] ?? json['iconKey'] ?? json['icon'] ?? 'medical_services')
           .toString(),
+      isActive: json['is_active'] as bool? ?? json['isActive'] as bool? ?? true,
+      sortOrder: (json['sort_order'] ?? json['sortOrder'] as num?)?.toInt() ?? 0,
       createdAt: parseServerTimestamp(
         (json['created_at'] ?? json['createdAt'])?.toString(),
       ),
@@ -66,6 +81,8 @@ class DoctorDepartment {
       'name': name,
       'key': key,
       'icon_key': iconKey,
+      'is_active': isActive,
+      'sort_order': sortOrder,
     };
   }
 

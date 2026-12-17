@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import 'doctor_department.dart';
 
 class Doctor {
   static const Map<String, String> specialtyLabels = {
@@ -16,14 +17,21 @@ class Doctor {
     return specialtyLabels[trimmed.toUpperCase()] ?? trimmed;
   }
 
-  String get displaySpecialty => formatSpecialty(specialtyKey);
+  String get displaySpecialty =>
+      (department != null && department!.name.trim().isNotEmpty)
+          ? department!.name.trim()
+          : formatSpecialty(specialtyKey);
 
   final String id;
   final String name;
   final String specialtyKey;
+  final String? departmentId;
+  final DoctorDepartment? department;
   final String qualification;
   final List<String> hospitals;
   final List<String> availableAt;
+  final String? chamberLocation;
+  final bool isInChamber;
   final String experience;
   final double fee;
   final String about;
@@ -34,9 +42,13 @@ class Doctor {
     required this.id,
     required this.name,
     required this.specialtyKey,
+    this.departmentId,
+    this.department,
     this.qualification = '',
     this.hospitals = const [],
     this.availableAt = const [],
+    this.chamberLocation,
+    this.isInChamber = false,
     this.experience = '',
     required this.fee,
     this.about = '',
@@ -48,9 +60,14 @@ class Doctor {
     String? id,
     String? name,
     String? specialtyKey,
+    String? departmentId,
+    DoctorDepartment? department,
     String? qualification,
     List<String>? hospitals,
     List<String>? availableAt,
+    String? chamberLocation,
+    bool clearChamberLocation = false,
+    bool? isInChamber,
     String? experience,
     double? fee,
     String? about,
@@ -61,9 +78,15 @@ class Doctor {
       id: id ?? this.id,
       name: name ?? this.name,
       specialtyKey: specialtyKey ?? this.specialtyKey,
+      departmentId: departmentId ?? this.departmentId,
+      department: department ?? this.department,
       qualification: qualification ?? this.qualification,
       hospitals: hospitals ?? this.hospitals,
       availableAt: availableAt ?? this.availableAt,
+      chamberLocation: clearChamberLocation
+          ? null
+          : (chamberLocation ?? this.chamberLocation),
+      isInChamber: isInChamber ?? this.isInChamber,
       experience: experience ?? this.experience,
       fee: fee ?? this.fee,
       about: about ?? this.about,
@@ -107,13 +130,29 @@ class Doctor {
       parsedAvailableAt = const [];
     }
 
+    final rawDept = json['department'];
+    final parsedDept = rawDept is Map
+        ? DoctorDepartment.fromJson(Map<String, dynamic>.from(rawDept))
+        : null;
+    final rawChamber =
+        (json['chamber_location'] ?? json['chamberLocation'])?.toString().trim();
+
     return Doctor(
       id: json['id']?.toString() ?? '',
       name: json['name']?.toString() ?? '',
       specialtyKey: (json['specialty_key'] ?? json['specialtyKey'])?.toString() ?? '',
+      departmentId:
+          (json['department_id'] ?? json['departmentId'])?.toString(),
+      department: parsedDept,
       qualification: json['qualification']?.toString() ?? '',
       hospitals: parsedHospitals,
       availableAt: parsedAvailableAt,
+      chamberLocation: (rawChamber != null && rawChamber.isNotEmpty)
+          ? rawChamber.toUpperCase()
+          : null,
+      isInChamber: json['is_in_chamber'] as bool? ??
+          json['isInChamber'] as bool? ??
+          (rawChamber != null && rawChamber.isNotEmpty),
       experience: json['experience']?.toString() ?? '',
       fee: (json['fee'] as num?)?.toDouble() ?? 0.0,
       about: json['about']?.toString() ?? '',
@@ -126,6 +165,8 @@ class Doctor {
       if (id.isNotEmpty) 'id': id,
       'name': name,
       'specialty_key': specialtyKey, // Backend expects snake_case
+      if (departmentId != null && departmentId!.isNotEmpty)
+        'department_id': departmentId,
       'qualification': qualification.trim().isEmpty ? null : qualification.trim(),
       'hospitals': hospitals,
       'available_at': availableAt,

@@ -41,6 +41,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   List<String> _hospitals = [];
   Set<String> _availableAt = {};
   String? _selectedSpecialtyKey;
+  String? _selectedDepartmentId;
   bool _isLoading = false;
   bool _isDeleting = false;
 
@@ -79,6 +80,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
       _selectedSpecialtyKey = Doctor.specialtyLabels.containsKey(upperKey)
           ? upperKey
           : (rawKey.isNotEmpty ? rawKey : null);
+      _selectedDepartmentId = existing.departmentId;
       qualificationController.text = existing.qualification;
       _hospitals = List<String>.from(existing.hospitals);
       _availableAt = existing.availableAt
@@ -101,6 +103,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
       aboutController.clear();
       selectedImageBytes = null;
       _selectedSpecialtyKey = 'GENERAL_PHYSICIAN';
+      _selectedDepartmentId = null;
     }
   }
 
@@ -180,12 +183,81 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
   }
 
   Widget _buildSpecialtyDropdown() {
-    final departments =
-        ref.watch(doctorDepartmentProvider).value ?? const <DoctorDepartment>[];
-    final knownKeys = departments.map((d) => d.key).toSet();
-    final hasLegacyValue = _selectedSpecialtyKey != null &&
-        _selectedSpecialtyKey!.isNotEmpty &&
-        !knownKeys.contains(_selectedSpecialtyKey);
+    final deptAsync = ref.watch(doctorDepartmentProvider);
+    final departments = deptAsync.value ?? const <DoctorDepartment>[];
+
+    // Pre-select by departmentId first, then fall back to matching specialtyKey.
+    String? effectiveDeptId = _selectedDepartmentId;
+    if ((effectiveDeptId == null ||
+            !departments.any((d) => d.id == effectiveDeptId)) &&
+        _selectedSpecialtyKey != null &&
+        _selectedSpecialtyKey!.isNotEmpty) {
+      effectiveDeptId = departments
+          .where(
+            (d) =>
+                d.key.toUpperCase() == _selectedSpecialtyKey!.toUpperCase(),
+          )
+          .firstOrNull
+          ?.id;
+    }
+    if (effectiveDeptId != null &&
+        !departments.any((d) => d.id == effectiveDeptId)) {
+      effectiveDeptId = null;
+    }
+
+    if (!deptAsync.isLoading && departments.isEmpty) {
+      return Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: AppTheme.backgroundColor,
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: AppTheme.pricePink.withValues(alpha: 0.4),
+          ),
+        ),
+        child: Row(
+          children: [
+            const Icon(Icons.info_outline, color: AppTheme.pricePink, size: 20),
+            const SizedBox(width: 10),
+            const Expanded(
+              child: Text(
+                'No departments found. Please add a department first.',
+                style: TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w600,
+                  color: AppTheme.textPrimary,
+                ),
+              ),
+            ),
+            TextButton.icon(
+              onPressed: (_isLoading || _isDeleting)
+                  ? null
+                  : () async {
+                      final beforeIds = departments.map((d) => d.id).toSet();
+                      await showDialog<void>(
+                        context: context,
+                        builder: (_) => const DoctorDepartmentFormDialog(),
+                      );
+                      if (!mounted) return;
+                      final after =
+                          ref.read(doctorDepartmentProvider).value ?? const [];
+                      final added = after
+                          .where((d) => !beforeIds.contains(d.id))
+                          .firstOrNull;
+                      if (added != null) {
+                        setState(() {
+                          _selectedDepartmentId = added.id;
+                          _selectedSpecialtyKey = added.key;
+                        });
+                      }
+                    },
+              icon: const Icon(Icons.add, size: 16),
+              label: const Text('Add Department'),
+            ),
+          ],
+        ),
+      );
+    }
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -210,7 +282,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
             ],
           ),
           child: DropdownButtonFormField<String>(
-            initialValue: _selectedSpecialtyKey,
+            initialValue: effectiveDeptId,
             isExpanded: true,
             dropdownColor: AppTheme.backgroundColor,
             decoration: InputDecoration(
@@ -223,7 +295,9 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                 ),
               ),
               prefixIconConstraints: const BoxConstraints(minWidth: 48),
-              hintText: 'Select Department',
+              hintText: deptAsync.isLoading
+                  ? 'Loading departments...'
+                  : 'Select Department',
               hintStyle: TextStyle(
                 color: AppTheme.textSecondary.withValues(alpha: 0.6),
                 fontWeight: FontWeight.normal,
@@ -236,36 +310,37 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                 bottom: 16,
               ),
             ),
-            items: [
-              if (hasLegacyValue)
-                DropdownMenuItem<String>(
-                  value: _selectedSpecialtyKey,
-                  child: Text(
-                    '$_selectedSpecialtyKey (Legacy)',
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
-              ...departments.map(
-                (dept) => DropdownMenuItem<String>(
-                  value: dept.key,
-                  child: Row(
-                    children: [
-                      Icon(dept.icon, size: 18, color: AppTheme.primaryGreen),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          dept.name,
-                          overflow: TextOverflow.ellipsis,
+            items: departments
+                .map(
+                  (dept) => DropdownMenuItem<String>(
+                    value: dept.id,
+                    child: Row(
+                      children: [
+                        Icon(dept.icon, size: 18, color: AppTheme.primaryGreen),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            dept.name,
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
-                      ),
-                    ],
+                      ],
+                    ),
                   ),
-                ),
-              ),
-            ],
+                )
+                .toList(),
             onChanged: (_isLoading || _isDeleting)
                 ? null
-                : (val) => setState(() => _selectedSpecialtyKey = val),
+                : (val) {
+                    final selected =
+                        departments.where((d) => d.id == val).firstOrNull;
+                    setState(() {
+                      _selectedDepartmentId = val;
+                      if (selected != null) {
+                        _selectedSpecialtyKey = selected.key;
+                      }
+                    });
+                  },
             validator: (val) => (val == null || val.trim().isEmpty)
                 ? 'Please select a department'
                 : null,
@@ -277,8 +352,7 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
             onPressed: (_isLoading || _isDeleting)
                 ? null
                 : () async {
-                    final beforeIds =
-                        departments.map((d) => d.id).toSet();
+                    final beforeIds = departments.map((d) => d.id).toSet();
                     await showDialog<void>(
                       context: context,
                       builder: (_) => const DoctorDepartmentFormDialog(),
@@ -286,10 +360,14 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                     if (!mounted) return;
                     final after =
                         ref.read(doctorDepartmentProvider).value ?? const [];
-                    final added =
-                        after.where((d) => !beforeIds.contains(d.id)).firstOrNull;
+                    final added = after
+                        .where((d) => !beforeIds.contains(d.id))
+                        .firstOrNull;
                     if (added != null) {
-                      setState(() => _selectedSpecialtyKey = added.key);
+                      setState(() {
+                        _selectedDepartmentId = added.id;
+                        _selectedSpecialtyKey = added.key;
+                      });
                     }
                   },
             icon: const Icon(Icons.add, size: 16),
@@ -816,11 +894,29 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
 
                         setState(() => _isLoading = true);
                         try {
+                          final depts =
+                              ref.read(doctorDepartmentProvider).value ??
+                                  const <DoctorDepartment>[];
+                          final selectedDept = depts
+                                  .where((d) => d.id == _selectedDepartmentId)
+                                  .firstOrNull ??
+                              depts
+                                  .where(
+                                    (d) =>
+                                        d.key.toUpperCase() ==
+                                        (_selectedSpecialtyKey ?? '')
+                                            .toUpperCase(),
+                                  )
+                                  .firstOrNull;
                           if (_isEditing) {
                             final updatedDoc = widget.existingDoctor!.copyWith(
                               name: name,
-                              specialtyKey:
-                                  _selectedSpecialtyKey ?? 'GENERAL_PHYSICIAN',
+                              specialtyKey: selectedDept?.key ??
+                                  _selectedSpecialtyKey ??
+                                  'GENERAL_PHYSICIAN',
+                              departmentId: selectedDept?.id ??
+                                  _selectedDepartmentId,
+                              department: selectedDept,
                               qualification: qualificationController.text.trim(),
                               hospitals: List<String>.from(_hospitals),
                               availableAt: _availableAt.toList(),
@@ -834,8 +930,12 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                             final newDoc = Doctor(
                               id: '', // Will be generated by notifier if empty
                               name: name,
-                              specialtyKey:
-                                  _selectedSpecialtyKey ?? 'GENERAL_PHYSICIAN',
+                              specialtyKey: selectedDept?.key ??
+                                  _selectedSpecialtyKey ??
+                                  'GENERAL_PHYSICIAN',
+                              departmentId: selectedDept?.id ??
+                                  _selectedDepartmentId,
+                              department: selectedDept,
                               qualification: qualificationController.text.trim(),
                               hospitals: List<String>.from(_hospitals),
                               availableAt: _availableAt.toList(),
