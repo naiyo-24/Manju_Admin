@@ -68,9 +68,9 @@ class DoctorDepartmentService {
       final payload = <String, dynamic>{
         if (name != null) 'name': name.trim(),
         if (key != null && key.trim().isNotEmpty) 'key': key.trim(),
-        if (iconKey != null) 'icon_key': iconKey,
-        if (isActive != null) 'is_active': isActive,
-        if (sortOrder != null) 'sort_order': sortOrder,
+        'icon_key': ?iconKey,
+        'is_active': ?isActive,
+        'sort_order': ?sortOrder,
       };
       final response = await _dio.patch(
         '/api/admin/departments/$id',

@@ -1,12 +1,9 @@
-import 'dart:convert';
-import 'dart:typed_data';
-import 'package:csv/csv.dart';
-import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../services/api_client.dart';
 import '../../models/doctor.dart';
 import '../../themes/app_theme.dart';
+import '../../utils/csv_export_helper.dart';
 import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
@@ -157,22 +154,12 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                 ]),
               ];
 
-              final String csvString = Csv().encode(csvData);
-              final Uint8List bytes = utf8.encoder.convert(csvString);
-
               try {
-                await FilePicker.saveFile(
+                await exportToCsv(
+                  context,
                   fileName: 'doctors_list.csv',
-                  bytes: bytes,
-                  type: FileType.custom,
-                  allowedExtensions: ['csv'],
+                  rows: csvData,
                 );
-
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('CSV download complete')),
-                  );
-                }
               } catch (e) {
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(

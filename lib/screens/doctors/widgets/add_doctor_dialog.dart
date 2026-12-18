@@ -8,8 +8,9 @@ import '../../../models/doctor.dart';
 import '../../../models/doctor_department.dart';
 import '../../../providers/doctor_department_provider.dart';
 import '../../../providers/doctor_provider.dart';
-import '../../../services/api_client.dart';
 import '../../doctor_departments/widgets/doctor_department_form_dialog.dart';
+import 'doctor_image_picker.dart';
+import 'doctor_schedule_section.dart';
 
 class AddDoctorDialog extends ConsumerStatefulWidget {
   final Doctor? existingDoctor;
@@ -546,64 +547,19 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
               const SizedBox(height: 24),
               
               // Profile Picture Upload
-              Center(
-                child: Stack(
-                  children: [
-                    Container(
-                      width: 100,
-                      height: 100,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: AppTheme.primaryGreen.withValues(alpha: 0.3), width: 2),
-                        boxShadow: const [
-                          BoxShadow(color: AppTheme.shadowInsetDark, offset: Offset(2, 2), blurRadius: 6),
-                        ],
-                        image: selectedImageBytes != null
-                            ? DecorationImage(
-                                image: MemoryImage(selectedImageBytes!),
-                                fit: BoxFit.cover,
-                              )
-                            : (widget.existingDoctor?.imageUrl != null
-                                ? DecorationImage(
-                                    image: NetworkImage(
-                                      '${ApiClient.baseUrl}${widget.existingDoctor!.imageUrl!}',
-                                    ),
-                                    fit: BoxFit.cover,
-                                  )
-                                : null),
-                      ),
-                      child: (selectedImageBytes == null &&
-                              widget.existingDoctor?.imageUrl == null)
-                          ? Icon(Icons.person, size: 50, color: AppTheme.textSecondary.withValues(alpha: 0.3))
-                          : null,
-                    ),
-                    Positioned(
-                      bottom: 0,
-                      right: 0,
-                      child: InkWell(
-                        onTap: () async {
-                          final XFile? image = await picker.pickImage(source: ImageSource.gallery);
-                          if (image != null) {
-                            final bytes = await image.readAsBytes();
-                            setState(() {
-                              selectedImageBytes = bytes;
-                            });
-                          }
-                        },
-                        child: Container(
-                          padding: const EdgeInsets.all(8),
-                          decoration: BoxDecoration(
-                            color: AppTheme.accentGreen,
-                            shape: BoxShape.circle,
-                            border: Border.all(color: Colors.white, width: 2),
-                          ),
-                          child: const Icon(Icons.camera_alt, color: Colors.white, size: 16),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+              DoctorImagePicker(
+                selectedImageBytes: selectedImageBytes,
+                existingImageUrl: widget.existingDoctor?.imageUrl,
+                onPickImage: () async {
+                  final XFile? image =
+                      await picker.pickImage(source: ImageSource.gallery);
+                  if (image != null) {
+                    final bytes = await image.readAsBytes();
+                    setState(() {
+                      selectedImageBytes = bytes;
+                    });
+                  }
+                },
               ),
               const SizedBox(height: 24),
               
@@ -738,90 +694,18 @@ class _AddDoctorDialogState extends ConsumerState<AddDoctorDialog> {
                     (v == null || v.trim().isEmpty) ? 'About doctor is required' : null,
               ),
               const SizedBox(height: 16),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                decoration: BoxDecoration(
-                  color: AppTheme.backgroundColor,
-                  borderRadius: BorderRadius.circular(20),
-                  boxShadow: const [
-                    BoxShadow(
-                      color: AppTheme.shadowInsetDark,
-                      offset: Offset(3, 3),
-                      blurRadius: 6,
-                      spreadRadius: -2,
-                    ),
-                    BoxShadow(
-                      color: Colors.white,
-                      offset: Offset(-3, -3),
-                      blurRadius: 6,
-                      spreadRadius: 1,
-                    ),
-                  ],
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Icon(
-                          Icons.location_on_outlined,
-                          size: 20,
-                          color: AppTheme.primaryGreen.withValues(alpha: 0.85),
-                        ),
-                        const SizedBox(width: 8),
-                        const Text(
-                          'Doctor Available',
-                          style: TextStyle(
-                            fontWeight: FontWeight.w700,
-                            fontSize: 14,
-                            color: AppTheme.primaryGreen,
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      activeColor: AppTheme.primaryGreen,
-                      title: const Text(
-                        'Ratanpur',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      value: _availableAt.contains('RATANPUR'),
-                      onChanged: (_isLoading || _isDeleting)
-                          ? null
-                          : (checked) => setState(() {
-                                if (checked == true) {
-                                  _availableAt.add('RATANPUR');
-                                } else {
-                                  _availableAt.remove('RATANPUR');
-                                }
-                              }),
-                    ),
-                    CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      dense: true,
-                      controlAffinity: ListTileControlAffinity.leading,
-                      activeColor: AppTheme.primaryGreen,
-                      title: const Text(
-                        'Beraberi',
-                        style: TextStyle(fontWeight: FontWeight.w600),
-                      ),
-                      value: _availableAt.contains('BERABERI'),
-                      onChanged: (_isLoading || _isDeleting)
-                          ? null
-                          : (checked) => setState(() {
-                                if (checked == true) {
-                                  _availableAt.add('BERABERI');
-                                } else {
-                                  _availableAt.remove('BERABERI');
-                                }
-                              }),
-                    ),
-                  ],
-                ),
+              DoctorScheduleSection(
+                availableAt: _availableAt,
+                disabled: _isLoading || _isDeleting,
+                onToggle: (location, checked) {
+                  setState(() {
+                    if (checked) {
+                      _availableAt.add(location);
+                    } else {
+                      _availableAt.remove(location);
+                    }
+                  });
+                },
               ),
               
               const SizedBox(height: 32),

@@ -59,7 +59,7 @@ class AdBannerService {
     try {
       final payload = <String, dynamic>{
         if (title != null) 'title': title.trim(),
-        if (isActive != null) 'is_active': isActive,
+        'is_active': ?isActive,
       };
       final response = await _dio.patch(
         '/api/admin/banners/$id',

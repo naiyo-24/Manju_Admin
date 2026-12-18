@@ -9,6 +9,8 @@ import '../../../providers/lab_booking_provider.dart';
 import '../../../providers/lab_test_provider.dart';
 import '../../../services/appointment_service.dart';
 import '../../../widgets/custom_dropdown.dart';
+import 'lab_booking_patient_fields.dart';
+import 'lab_booking_test_cart.dart';
 import '../../../widgets/error_feedback.dart';
 import '../../../widgets/responsive_split_pane.dart';
 
@@ -275,61 +277,14 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
             child: ListView(
               padding: const EdgeInsets.all(8),
               children: [
-                // Patient Details
-                const Text('Patient Details', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
-                const SizedBox(height: 12),
-                _buildTextField(
-                  _isEditing ? 'Phone Number' : 'Phone Number / User ID (Required)',
-                  Icons.phone,
-                  controller: userIdController,
-                  readOnly: _isEditing,
-                  validator: (v) {
-                    if (_isEditing) return null;
-                    final raw = v?.trim() ?? '';
-                    if (raw.isEmpty) return 'User ID or Phone Number is required';
-                    final isUuid = RegExp(
-                      r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
-                    ).hasMatch(raw);
-                    final normalized = raw.replaceAll(RegExp(r'[\s-]'), '');
-                    final isPhone = RegExp(r'^(\+91|0)?\d{10}$').hasMatch(normalized);
-                    if (!isUuid && !isPhone) {
-                      return 'Enter a valid UUID or 10-digit phone number';
-                    }
-                    return null;
-                  },
+                LabBookingPatientFields(
+                  isEditing: _isEditing,
+                  userIdController: userIdController,
+                  nameController: nameController,
+                  ageController: ageController,
+                  genderController: genderController,
+                  buildTextField: _buildTextField,
                 ),
-                const SizedBox(height: 16),
-                _buildTextField(
-                  'Patient Name',
-                  Icons.person,
-                  controller: nameController,
-                  validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Patient name is required' : null,
-                ),
-                const SizedBox(height: 16),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: _buildTextField(
-                        'Age (Optional)',
-                        Icons.cake,
-                        controller: ageController,
-                        keyboardType: TextInputType.number,
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) return null;
-                          final parsed = int.tryParse(v.trim());
-                          if (parsed == null || parsed <= 0 || parsed > 130) {
-                            return 'Invalid age';
-                          }
-                          return null;
-                        },
-                      ),
-                    ),
-                        const SizedBox(width: 16),
-                        Expanded(child: _buildTextField('Gender (Optional)', Icons.people, controller: genderController)),
-                      ],
-                    ),
                     const SizedBox(height: 16),
                     
                     // Date
@@ -395,101 +350,17 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                     ),
                     
                     const SizedBox(height: 24),
-                    const Text('Select Lab Tests', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
-                    const SizedBox(height: 12),
-                    
-                    labTestsAsync.when(
-                      loading: () => const Center(child: CircularProgressIndicator()),
-                      error: (err, stack) => Row(
-                        children: [
-                          const Expanded(
-                            child: Text(
-                              'Unable to load lab tests.',
-                              style: TextStyle(color: AppTheme.textSecondary),
-                            ),
-                          ),
-                          TextButton(
-                            onPressed: () => ref.invalidate(labTestProvider),
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                      data: (tests) {
-                        if (tests.isEmpty) {
-                          return const Text('No tests available in catalog.', style: TextStyle(fontStyle: FontStyle.italic));
-                        }
-                        
-                        return Row(
-                          children: [
-                            Expanded(
-                              child: CustomDropdown<String>(
-                                value: _selectedTestId,
-                                hint: '--Select Test--',
-                                items: tests.map((t) => DropdownMenuItem(
-                                  value: t.id,
-                                  child: Text(
-                                    '${t.title} (₹${t.price})',
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                )).toList(),
-                                onChanged: (val) {
-                                  setState(() => _selectedTestId = val);
-                                },
-                              ),
-                            ),
-                            const SizedBox(width: 8),
-                            IconButton(
-                              icon: const Icon(Icons.add_circle, color: AppTheme.primaryGreen, size: 36),
-                              onPressed: _selectedTestId == null ? null : () {
-                                final selectedTest = tests.firstWhere((t) => t.id == _selectedTestId);
-                                _addTestToCart(selectedTest.id, selectedTest.title, selectedTest.price, selectedTest.type);
-                              },
-                            ),
-                          ],
-                        );
-                      }
+                    LabBookingTestCart(
+                      labTestsAsync: labTestsAsync,
+                      selectedTestId: _selectedTestId,
+                      cartItems: cartItems,
+                      totalAmount: totalAmount,
+                      onSelectTest: (val) =>
+                          setState(() => _selectedTestId = val),
+                      onAddTest: _addTestToCart,
+                      onRemoveTest: _removeTestFromCart,
+                      onRetryTests: () => ref.invalidate(labTestProvider),
                     ),
-
-                    const SizedBox(height: 12),
-                    
-                    if (cartItems.isEmpty)
-                      const Text('Cart is empty', style: TextStyle(color: Colors.red, fontStyle: FontStyle.italic))
-                    else
-                      Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          color: AppTheme.accentGreen.withValues(alpha: 0.1),
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            ...cartItems.map((item) => Padding(
-                              padding: const EdgeInsets.only(bottom: 8.0),
-                              child: Row(
-                                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(child: Text(item['title'])),
-                                  Text('₹${item['price']}'),
-                                  const SizedBox(width: 8),
-                                  InkWell(
-                                    onTap: () => _removeTestFromCart(item['id']),
-                                    child: const Icon(Icons.close, color: Colors.red, size: 18),
-                                  )
-                                ],
-                              ),
-                            )),
-                            const Divider(),
-                            Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              children: [
-                                const Text('Total', style: TextStyle(fontWeight: FontWeight.bold)),
-                                Text('₹$totalAmount', style: const TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
-                              ],
-                            ),
-                          ],
-                        ),
-                      ),
                       
                     const SizedBox(height: 16),
                     _buildTextField('Additional Notes (Optional)', Icons.description, maxLines: 3, controller: notesController),
