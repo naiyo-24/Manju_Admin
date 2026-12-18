@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../services/api_client.dart';
 import '../../models/doctor.dart';
 import '../../themes/app_theme.dart';
 import '../../utils/csv_export_helper.dart';
 import '../../widgets/error_feedback.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
-import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
 import '../../providers/doctor_provider.dart';
 import '../../providers/appointment_provider.dart';
@@ -68,32 +66,6 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
         builder: (ctx) => AddDoctorDialog(existingDoctor: doctor),
       );
     }
-  }
-
-  Widget _buildChamberToggle({
-    required String label,
-    required bool value,
-    required ValueChanged<bool>? onChanged,
-  }) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: TextStyle(
-            fontSize: 11,
-            fontWeight: FontWeight.w700,
-            color: value ? AppTheme.primaryGreen : AppTheme.textSecondary,
-          ),
-        ),
-        Switch(
-          value: value,
-          activeThumbColor: AppTheme.primaryGreen,
-          materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-          onChanged: onChanged,
-        ),
-      ],
-    );
   }
 
   Future<void> _onToggleChamber(
@@ -354,68 +326,8 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                             orElse: () => 0,
                           );
 
-                          final feeBadge = Container(
-                            padding: EdgeInsets.symmetric(
-                              horizontal: isCompact ? 10 : 12,
-                              vertical: isCompact ? 4 : 6,
-                            ),
-                            decoration: BoxDecoration(
-                              color:
-                                  AppTheme.primaryGreen.withValues(alpha: 0.1),
-                              borderRadius: BorderRadius.circular(12),
-                            ),
-                            child: Text(
-                              '₹${doctor.fee.toStringAsFixed(0)}',
-                              style: TextStyle(
-                                fontSize: isCompact ? 12 : 13,
-                                color: AppTheme.primaryGreen,
-                                fontWeight: FontWeight.bold,
-                              ),
-                            ),
-                          );
-
-                          final editButton = IconButton(
-                            icon: const Icon(
-                              Icons.edit,
-                              color: AppTheme.accentGreen,
-                            ),
-                            tooltip: 'Edit Doctor',
-                            onPressed: () =>
-                                _openEditDoctor(doctor, isWide: isWide),
-                          );
-
-                          final activeChamber =
-                              doctor.chamberLocation?.toUpperCase();
                           final isTogglingChamber =
                               _togglingChamberIds.contains(doctor.id);
-                          final chamberToggles = Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              _buildChamberToggle(
-                                label: 'Beraberi',
-                                value: activeChamber == 'BERABERI',
-                                onChanged: isTogglingChamber
-                                    ? null
-                                    : (val) => _onToggleChamber(
-                                          doctor,
-                                          'BERABERI',
-                                          val,
-                                        ),
-                              ),
-                              const SizedBox(width: 4),
-                              _buildChamberToggle(
-                                label: 'Ratanpur',
-                                value: activeChamber == 'RATANPUR',
-                                onChanged: isTogglingChamber
-                                    ? null
-                                    : (val) => _onToggleChamber(
-                                          doctor,
-                                          'RATANPUR',
-                                          val,
-                                        ),
-                              ),
-                            ],
-                          );
 
                           return DoctorCard(
                             doctor: doctor,

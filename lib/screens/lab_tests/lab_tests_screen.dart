@@ -13,7 +13,6 @@ import '../../models/lab_test.dart';
 import '../../providers/lab_test_provider.dart';
 import 'widgets/add_lab_test_dialog.dart';
 import 'widgets/lab_test_card.dart';
-import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
 import '../../widgets/responsive_split_pane.dart';
 
@@ -418,176 +417,78 @@ class _LabTestsScreenState extends ConsumerState<LabTestsScreen> {
                     final test = filteredTests[index];
                     final isPackage = test.type == 'PACKAGE';
 
-                    final actionButtons = Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        IconButton(
-                          icon: const Icon(Icons.edit, color: AppTheme.accentGreen),
-                          tooltip: 'Edit',
-                          onPressed: () {
-                            if (isWide) {
-                              setState(() => _editingTest = test);
-                            } else {
-                              showDialog(
-                                context: context,
-                                builder: (context) => AddLabTestDialog(
-                                  isPackage: isPackage,
-                                  existingTest: test,
-                                ),
-                              );
-                            }
-                          },
-                        ),
-                        IconButton(
-                          icon: const Icon(Icons.delete, color: Colors.red),
-                          tooltip: 'Delete',
-                          onPressed: () {
-                            showDialog(
-                              context: context,
-                              builder: (context) => AlertDialog(
-                                backgroundColor: AppTheme.backgroundColor,
-                                shape: RoundedRectangleBorder(
-                                  borderRadius: BorderRadius.circular(16),
-                                ),
-                                title: const Text(
-                                  'Delete Lab Test',
+                    return LabTestCard(
+                      test: test,
+                      isCompact: isCompact,
+                      onEdit: () {
+                        if (isWide) {
+                          setState(() => _editingTest = test);
+                        } else {
+                          showDialog(
+                            context: context,
+                            builder: (context) => AddLabTestDialog(
+                              isPackage: isPackage,
+                              existingTest: test,
+                            ),
+                          );
+                        }
+                      },
+                      onDelete: () {
+                        showDialog(
+                          context: context,
+                          builder: (context) => AlertDialog(
+                            backgroundColor: AppTheme.backgroundColor,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            title: const Text(
+                              'Delete Lab Test',
+                              style: TextStyle(
+                                color: AppTheme.primaryGreen,
+                                fontWeight: FontWeight.bold,
+                              ),
+                            ),
+                            content: Text(
+                              'Are you sure you want to delete ${test.title}? This action cannot be undone.',
+                            ),
+                            actions: [
+                              TextButton(
+                                onPressed: () => Navigator.pop(context),
+                                child: const Text(
+                                  'Cancel',
                                   style: TextStyle(
-                                    color: AppTheme.primaryGreen,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: () async {
+                                  try {
+                                    await ref
+                                        .read(labTestProvider.notifier)
+                                        .deleteLabTest(test.id);
+                                    if (context.mounted) {
+                                      Navigator.pop(context);
+                                    }
+                                  } catch (e) {
+                                    if (context.mounted) {
+                                      Navigator.pop(context);
+                                      showErrorSnackBar(context, e);
+                                    }
+                                  }
+                                },
+                                child: const Text(
+                                  'Delete',
+                                  style: TextStyle(
+                                    color: Colors.red,
                                     fontWeight: FontWeight.bold,
                                   ),
                                 ),
-                                content: Text(
-                                  'Are you sure you want to delete ${test.title}? This action cannot be undone.',
-                                ),
-                                actions: [
-                                  TextButton(
-                                    onPressed: () => Navigator.pop(context),
-                                    child: const Text(
-                                      'Cancel',
-                                      style: TextStyle(
-                                        color: AppTheme.textSecondary,
-                                      ),
-                                    ),
-                                  ),
-                                  TextButton(
-                                    onPressed: () async {
-                                      try {
-                                        await ref
-                                            .read(labTestProvider.notifier)
-                                            .deleteLabTest(test.id);
-                                        if (context.mounted) {
-                                          Navigator.pop(context);
-                                        }
-                                      } catch (e) {
-                                        if (context.mounted) {
-                                          Navigator.pop(context);
-                                          showErrorSnackBar(context, e);
-                                        }
-                                      }
-                                    },
-                                    child: const Text(
-                                      'Delete',
-                                      style: TextStyle(
-                                        color: Colors.red,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ],
-                    );
-
-                    return NeumorphicCard(
-                      padding: isCompact ? 12 : 16,
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Row(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Container(
-                                  padding: EdgeInsets.all(isCompact ? 10 : 12),
-                                  decoration: BoxDecoration(
-                                    color: isPackage
-                                        ? AppTheme.pricePink
-                                            .withValues(alpha: 0.1)
-                                        : AppTheme.accentGreen
-                                            .withValues(alpha: 0.1),
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: Icon(
-                                    isPackage
-                                        ? Icons.medical_services
-                                        : Icons.science,
-                                    size: isCompact ? 20 : 24,
-                                    color: isPackage
-                                        ? AppTheme.pricePink
-                                        : AppTheme.primaryGreen,
-                                  ),
-                                ),
-                                SizedBox(width: isCompact ? 12 : 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        test.title,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: isCompact ? 16 : 18,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 6),
-                                      Text(
-                                        '₹${test.price} • Turnaround: ${test.turnaroundTime}',
-                                        style: TextStyle(
-                                          color: AppTheme.textSecondary,
-                                          fontSize: isCompact ? 12 : 13,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 8),
-                                      Wrap(
-                                        spacing: 4,
-                                        runSpacing: 4,
-                                        children: test.includes
-                                            .map(
-                                              (inc) => Chip(
-                                                label: Text(
-                                                  inc,
-                                                  style: const TextStyle(
-                                                    fontSize: 12,
-                                                  ),
-                                                ),
-                                                visualDensity:
-                                                    VisualDensity.compact,
-                                                padding: EdgeInsets.zero,
-                                              ),
-                                            )
-                                            .toList(),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                if (!isCompact) ...[
-                                  const SizedBox(width: 8),
-                                  actionButtons,
-                                ],
-                              ],
-                            ),
-                            if (isCompact) ...[
-                              const SizedBox(height: 8),
-                              Align(
-                                alignment: Alignment.centerRight,
-                                child: actionButtons,
                               ),
                             ],
-                          ],
-                        ),
+                          ),
+                        );
+                      },
                     );
                   },
                 ),
