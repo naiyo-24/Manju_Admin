@@ -12,6 +12,7 @@ import '../../widgets/admin_stat_card.dart';
 import '../../models/lab_test.dart';
 import '../../providers/lab_test_provider.dart';
 import 'widgets/add_lab_test_dialog.dart';
+import 'widgets/lab_test_card.dart';
 import '../../widgets/neumorphic_card.dart';
 import '../../widgets/neumorphic_loader.dart';
 import '../../widgets/responsive_split_pane.dart';

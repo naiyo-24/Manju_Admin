@@ -12,6 +12,7 @@ import '../../widgets/neumorphic_loader.dart';
 import '../../providers/doctor_provider.dart';
 import '../../providers/appointment_provider.dart';
 import 'widgets/add_doctor_dialog.dart';
+import 'widgets/doctor_card.dart';
 import 'widgets/doctor_details_dialog.dart';
 
 class DoctorBookingsScreen extends ConsumerStatefulWidget {
@@ -416,8 +417,11 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                             ],
                           );
 
-                          return NeumorphicCard(
-                            padding: isCompact ? 12 : 16,
+                          return DoctorCard(
+                            doctor: doctor,
+                            bookingsCount: doctorBookings,
+                            isCompact: isCompact,
+                            isTogglingChamber: isTogglingChamber,
                             onTap: () {
                               showDialog(
                                 context: context,
@@ -427,120 +431,10 @@ class _DoctorBookingsScreenState extends ConsumerState<DoctorBookingsScreen> {
                                 ),
                               );
                             },
-                            child: Row(
-                              crossAxisAlignment: CrossAxisAlignment.center,
-                              children: [
-                                CircleAvatar(
-                                  radius: isCompact ? 24 : 30,
-                                  backgroundColor: AppTheme.primaryGreen
-                                      .withValues(alpha: 0.1),
-                                  backgroundImage: doctor.imageUrl != null
-                                      ? NetworkImage(
-                                          '${ApiClient.baseUrl}${doctor.imageUrl!}',
-                                        ) as ImageProvider
-                                      : (doctor.profilePicture != null
-                                          ? MemoryImage(doctor.profilePicture!)
-                                          : null),
-                                  child: (doctor.imageUrl == null &&
-                                          doctor.profilePicture == null)
-                                      ? Icon(
-                                          Icons.person,
-                                          size: isCompact ? 24 : 30,
-                                          color: AppTheme.primaryGreen,
-                                        )
-                                      : null,
-                                ),
-                                SizedBox(width: isCompact ? 12 : 16),
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        doctor.name,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          fontWeight: FontWeight.bold,
-                                          fontSize: isCompact ? 15 : 16,
-                                          color: AppTheme.primaryGreen,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 4),
-                                      Text(
-                                        doctor.displaySpecialty,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: TextStyle(
-                                          color: AppTheme.textSecondary,
-                                          fontSize: isCompact ? 12 : 13,
-                                        ),
-                                      ),
-                                      if (doctor.availableAt.isNotEmpty) ...[
-                                        const SizedBox(height: 6),
-                                        Wrap(
-                                          spacing: 6,
-                                          runSpacing: 4,
-                                          children: doctor.availableAt
-                                              .map(
-                                                (loc) => Container(
-                                                  padding: const EdgeInsets
-                                                      .symmetric(
-                                                    horizontal: 8,
-                                                    vertical: 2,
-                                                  ),
-                                                  decoration: BoxDecoration(
-                                                    color: AppTheme.accentGreen
-                                                        .withValues(
-                                                            alpha: 0.14),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                            8),
-                                                  ),
-                                                  child: Text(
-                                                    loc == 'RATANPUR'
-                                                        ? 'Ratanpur'
-                                                        : (loc == 'BERABERI'
-                                                            ? 'Beraberi'
-                                                            : loc),
-                                                    style: const TextStyle(
-                                                      fontSize: 10.5,
-                                                      fontWeight:
-                                                          FontWeight.w700,
-                                                      color: AppTheme
-                                                          .primaryGreen,
-                                                    ),
-                                                  ),
-                                                ),
-                                              )
-                                              .toList(),
-                                        ),
-                                      ],
-                                      if (isCompact) ...[
-                                        const SizedBox(height: 10),
-                                        Row(
-                                          children: [
-                                            feeBadge,
-                                            const Spacer(),
-                                            chamberToggles,
-                                            const SizedBox(width: 4),
-                                            editButton,
-                                          ],
-                                        ),
-                                      ],
-                                    ],
-                                  ),
-                                ),
-                                if (!isCompact) ...[
-                                  const SizedBox(width: 12),
-                                  feeBadge,
-                                  const SizedBox(width: 10),
-                                  chamberToggles,
-                                  const SizedBox(width: 4),
-                                  editButton,
-                                ],
-                              ],
-                            ),
+                            onEdit: () =>
+                                _openEditDoctor(doctor, isWide: isWide),
+                            onToggleChamber: (loc, val) =>
+                                _onToggleChamber(doctor, loc, val),
                           );
                         },
                       ),
