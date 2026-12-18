@@ -6,6 +6,7 @@ import '../../providers/medicine_order_alert_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/logout_dialog.dart';
 import '../../widgets/update_dialog.dart';
+import 'widgets/dashboard_sidebar.dart';
 
 class _NavItem {
   final int branchIndex;
@@ -467,7 +468,34 @@ class _DashboardShellState extends ConsumerState<DashboardShell> {
                         )
                       : KeyedSubtree(
                           key: const ValueKey('thin_sidebar'),
-                          child: _buildThinIconSidebar(),
+                          child: DashboardThinSidebar(
+                            sections: _sections
+                                .map(
+                                  (s) => DashboardNavSection(
+                                    title: s.title,
+                                    icon: s.icon,
+                                    items: s.items
+                                        .map(
+                                          (i) => DashboardNavItem(
+                                            branchIndex: i.branchIndex,
+                                            label: i.label,
+                                            icon: i.icon,
+                                          ),
+                                        )
+                                        .toList(),
+                                  ),
+                                )
+                                .toList(),
+                            currentIndex: widget.navigationShell.currentIndex,
+                            onExpand: () =>
+                                setState(() => _isDesktopDrawerOpen = true),
+                            onSelectBranch: (idx) =>
+                                _onSelectItem(idx, isMobile: false),
+                            onCheckUpdates: () =>
+                                checkAndPromptUpdate(context),
+                            onLogout: () =>
+                                showLogoutConfirmationDialog(context, ref),
+                          ),
                         ),
                 ),
                 const VerticalDivider(thickness: 1, width: 1),
