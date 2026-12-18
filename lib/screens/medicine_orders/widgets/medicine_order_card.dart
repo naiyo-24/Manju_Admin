@@ -121,18 +121,17 @@ class MedicineOrderCard extends StatelessWidget {
                     'Claimed by ${order.acceptedByName ?? 'Another Admin'}',
                   ),
                 ),
-              if (order.hasPrescription)
-                OutlinedButton.icon(
-                  onPressed: isDownloading ? null : onViewPrescription,
-                  icon: isDownloading
-                      ? const SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.description_outlined, size: 16),
-                  label: const Text('Prescription'),
-                ),
+              OutlinedButton.icon(
+                onPressed: isDownloading ? null : onViewPrescription,
+                icon: isDownloading
+                    ? const SizedBox(
+                        width: 14,
+                        height: 14,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.description_outlined, size: 16),
+                label: const Text('Prescription'),
+              ),
               if (isUnclaimed && !isCancelled)
                 ElevatedButton.icon(
                   style: ElevatedButton.styleFrom(
