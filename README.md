@@ -232,7 +232,9 @@ lib/
 ├── main.dart                         # App bootstrap & ProviderScope
 ├── routes/app_router.dart            # GoRouter with 17 StatefulShellBranch routes & auth guard
 ├── themes/app_theme.dart             # Neumorphic cream & green design tokens
-├── utils/date_utils.dart             # Date formatting helpers
+├── utils/
+│   ├── csv_export_helper.dart        # Shared CSV export utility
+│   └── date_utils.dart               # Date formatting helpers
 ├── models/                           # Immutable data models & JSON mappers
 │   ├── ad_banner.dart
 │   ├── app_notification.dart
@@ -246,6 +248,7 @@ lib/
 │   └── testimonial.dart
 ├── providers/                        # Riverpod providers (state, filters, pagination, WS alerts)
 ├── notifiers/                        # AsyncNotifier / Notifier business logic & deduplication
+│   └── outdoor/                      # Modular Outdoor/Indoor notifiers & sync tracker
 ├── services/                         # Dio REST, GraphQL queries, WebSocket & update services
 │   ├── api_client.dart               # Singleton Dio + GraphQLClient + Auth/401 interceptors
 │   ├── ad_banner_service.dart
