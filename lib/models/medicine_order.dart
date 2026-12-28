@@ -1,3 +1,32 @@
+/// Represents a single text-based medicine line item in a [MedicineOrder].
+class MedicineOrderItem {
+  final String name;
+  final String? quantity;
+
+  const MedicineOrderItem({
+    required this.name,
+    this.quantity,
+  });
+
+  factory MedicineOrderItem.fromJson(dynamic raw) {
+    if (raw is Map) {
+      final map = Map<String, dynamic>.from(raw);
+      final name = (map['name'] ?? map['title'] ?? map['medicine_name'] ?? '')
+          .toString()
+          .trim();
+      final rawQty = (map['quantity'] ?? map['qty'])?.toString().trim();
+      return MedicineOrderItem(
+        name: name,
+        quantity: (rawQty != null && rawQty.isNotEmpty) ? rawQty : null,
+      );
+    }
+    return MedicineOrderItem(name: raw?.toString().trim() ?? '');
+  }
+
+  String get displayLabel =>
+      (quantity != null && quantity!.isNotEmpty) ? '$name ($quantity)' : name;
+}
+
 /// Represents a medicine order managed by admins.
 class MedicineOrder {
   static const Map<String, String> statusLabels = {
@@ -36,6 +65,7 @@ class MedicineOrder {
   final double? totalAmount;
   final String status;
   final String? prescriptionUrl;
+  final List<MedicineOrderItem> medicines;
   final DateTime createdAt;
 
   const MedicineOrder({
@@ -53,8 +83,12 @@ class MedicineOrder {
     this.totalAmount,
     required this.status,
     this.prescriptionUrl,
+    this.medicines = const [],
     required this.createdAt,
   });
+
+  bool get hasPrescription =>
+      prescriptionUrl != null && prescriptionUrl!.trim().isNotEmpty;
 
   String get displayPatientName =>
       (patientName != null && patientName!.trim().isNotEmpty)
@@ -76,6 +110,7 @@ class MedicineOrder {
     double? totalAmount,
     String? status,
     String? prescriptionUrl,
+    List<MedicineOrderItem>? medicines,
     DateTime? createdAt,
   }) {
     return MedicineOrder(
@@ -93,6 +128,7 @@ class MedicineOrder {
       totalAmount: totalAmount ?? this.totalAmount,
       status: status ?? this.status,
       prescriptionUrl: prescriptionUrl ?? this.prescriptionUrl,
+      medicines: medicines ?? this.medicines,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -100,6 +136,13 @@ class MedicineOrder {
   factory MedicineOrder.fromJson(Map<String, dynamic> json) {
     final rawCreatedAt = (json['createdAt'] ?? json['created_at'])?.toString();
     final rawTotal = json['totalAmount'] ?? json['total_amount'];
+    final rawMedicines = json['medicines'];
+    final parsedMedicines = rawMedicines is List
+        ? rawMedicines
+            .map(MedicineOrderItem.fromJson)
+            .where((m) => m.name.isNotEmpty)
+            .toList()
+        : const <MedicineOrderItem>[];
 
     return MedicineOrder(
       id: json['id']?.toString() ?? '',
@@ -121,6 +164,7 @@ class MedicineOrder {
       status: json['status']?.toString() ?? 'PENDING_CONFIRMATION',
       prescriptionUrl:
           (json['prescriptionUrl'] ?? json['prescription_url'])?.toString(),
+      medicines: parsedMedicines,
       createdAt: _parseUtcToLocal(rawCreatedAt),
     );
   }

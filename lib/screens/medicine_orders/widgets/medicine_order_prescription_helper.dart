@@ -26,6 +26,14 @@ Future<void> viewOrDownloadMedicinePrescription({
   required WidgetRef ref,
   required MedicineOrder order,
 }) async {
+  if (!order.hasPrescription) {
+    if (context.mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No prescription uploaded')),
+      );
+    }
+    return;
+  }
   try {
     final result = await ref
         .read(medicineOrderProvider.notifier)

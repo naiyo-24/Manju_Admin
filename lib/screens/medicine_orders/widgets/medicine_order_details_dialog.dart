@@ -347,44 +347,153 @@ class _MedicineOrderDetailsDialogState
                   _order.acceptedByName!,
                 ),
 
-              const SizedBox(height: 12),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: AppTheme.primaryGreen,
-                    side: const BorderSide(color: AppTheme.primaryGreen),
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+              if (_order.medicines.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppTheme.primaryGreen.withValues(alpha: 0.06),
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: AppTheme.primaryGreen.withValues(alpha: 0.15),
                     ),
                   ),
-                  onPressed: _isViewingPrescription
-                      ? null
-                      : () async {
-                          setState(() => _isViewingPrescription = true);
-                          try {
-                            await viewOrDownloadMedicinePrescription(
-                              context: context,
-                              ref: ref,
-                              order: _order,
-                            );
-                          } finally {
-                            if (mounted) {
-                              setState(() => _isViewingPrescription = false);
-                            }
-                          }
-                        },
-                  icon: _isViewingPrescription
-                      ? const SizedBox(
-                          width: 16,
-                          height: 16,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.description),
-                  label: const Text('View / Download Prescription'),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Row(
+                        children: [
+                          Icon(
+                            Icons.medication_outlined,
+                            size: 16,
+                            color: AppTheme.primaryGreen,
+                          ),
+                          SizedBox(width: 6),
+                          Text(
+                            'Medicines',
+                            style: TextStyle(
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                              color: AppTheme.primaryGreen,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      ..._order.medicines.map(
+                        (item) => Padding(
+                          padding: const EdgeInsets.only(bottom: 4),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                '• ',
+                                style: TextStyle(
+                                  fontWeight: FontWeight.bold,
+                                  color: AppTheme.primaryGreen,
+                                ),
+                              ),
+                              Expanded(
+                                child: Text(
+                                  item.name,
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 13,
+                                    color: AppTheme.textPrimary,
+                                  ),
+                                ),
+                              ),
+                              if (item.quantity != null) ...[
+                                const SizedBox(width: 8),
+                                Text(
+                                  item.quantity!,
+                                  style: const TextStyle(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w600,
+                                    color: AppTheme.textSecondary,
+                                  ),
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
+              ],
+
+              const SizedBox(height: 12),
+              if (_order.hasPrescription)
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: AppTheme.primaryGreen,
+                      side: const BorderSide(color: AppTheme.primaryGreen),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                    ),
+                    onPressed: _isViewingPrescription
+                        ? null
+                        : () async {
+                            setState(() => _isViewingPrescription = true);
+                            try {
+                              await viewOrDownloadMedicinePrescription(
+                                context: context,
+                                ref: ref,
+                                order: _order,
+                              );
+                            } finally {
+                              if (mounted) {
+                                setState(() => _isViewingPrescription = false);
+                              }
+                            }
+                          },
+                    icon: _isViewingPrescription
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Icon(Icons.description),
+                    label: const Text('View / Download Prescription'),
+                  ),
+                )
+              else
+                Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: AppTheme.textSecondary.withValues(alpha: 0.08),
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Icon(
+                        Icons.description_outlined,
+                        size: 16,
+                        color: AppTheme.textSecondary.withValues(alpha: 0.8),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        'No prescription uploaded',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: AppTheme.textSecondary.withValues(alpha: 0.9),
+                          fontStyle: FontStyle.italic,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
 
               if (_isUnclaimed) ...[
                 const SizedBox(height: 14),
