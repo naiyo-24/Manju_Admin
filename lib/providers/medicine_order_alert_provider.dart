@@ -15,26 +15,32 @@ import 'lab_booking_provider.dart';
 import 'medicine_order_provider.dart';
 import 'notification_provider.dart';
 
+enum WsConnectionStatus { connected, reconnecting, disconnected }
+
 class MedicineOrderAlertState {
   final int unreadCount;
   final String? lastPatientName;
   final String? lastAlertMessage;
+  final WsConnectionStatus connectionStatus;
 
   const MedicineOrderAlertState({
     this.unreadCount = 0,
     this.lastPatientName,
     this.lastAlertMessage,
+    this.connectionStatus = WsConnectionStatus.disconnected,
   });
 
   MedicineOrderAlertState copyWith({
     int? unreadCount,
     String? lastPatientName,
     String? lastAlertMessage,
+    WsConnectionStatus? connectionStatus,
   }) {
     return MedicineOrderAlertState(
       unreadCount: unreadCount ?? this.unreadCount,
       lastPatientName: lastPatientName ?? this.lastPatientName,
       lastAlertMessage: lastAlertMessage ?? this.lastAlertMessage,
+      connectionStatus: connectionStatus ?? this.connectionStatus,
     );
   }
 }
@@ -43,6 +49,7 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
   WebSocketChannel? _channel;
   StreamSubscription? _sub;
   Timer? _reconnectTimer;
+  Timer? _pingTimer;
   final AudioPlayer _player = AudioPlayer();
   final Set<String> _seenEventIds = {};
   bool _disposed = false;
@@ -81,17 +88,51 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
     try {
       _channel = WebSocketChannel.connect(Uri.parse(_wsUrl(token)));
       await _channel!.ready;
+      if (_disposed) return;
+      state = state.copyWith(connectionStatus: WsConnectionStatus.connected);
+      _startPingTimer();
       _sub = _channel!.stream.listen(
         _onMessage,
-        onError: (_) => _scheduleReconnect(),
-        onDone: _scheduleReconnect,
+        onError: (_) {
+          if (_disposed) return;
+          state = state.copyWith(
+            connectionStatus: WsConnectionStatus.reconnecting,
+          );
+          _scheduleReconnect();
+        },
+        onDone: () {
+          if (_disposed) return;
+          if (_channel?.closeCode == 1008) {
+            state = state.copyWith(
+              connectionStatus: WsConnectionStatus.disconnected,
+            );
+            _disconnect();
+            ref.read(authProvider.notifier).logout();
+            return;
+          }
+          state = state.copyWith(
+            connectionStatus: WsConnectionStatus.reconnecting,
+          );
+          _scheduleReconnect();
+        },
       );
-    } catch (_) {
+    } catch (e) {
+      if (_disposed) return;
+      if (e.toString().contains('403')) {
+        state = state.copyWith(
+          connectionStatus: WsConnectionStatus.disconnected,
+        );
+        _disconnect();
+        ref.read(authProvider.notifier).logout();
+        return;
+      }
+      state = state.copyWith(connectionStatus: WsConnectionStatus.reconnecting);
       _scheduleReconnect();
     }
   }
 
   void _onMessage(dynamic raw) {
+    if (raw is String && raw.trim() == 'pong') return;
     try {
       final data = jsonDecode(raw as String) as Map<String, dynamic>;
       final type = data['type']?.toString() ?? '';
@@ -219,7 +260,19 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
     });
   }
 
+  void _startPingTimer() {
+    _pingTimer?.cancel();
+    _pingTimer = Timer.periodic(const Duration(seconds: 30), (_) {
+      if (_disposed || _channel == null) return;
+      try {
+        _channel!.sink.add('ping');
+      } catch (_) {}
+    });
+  }
+
   void _disconnect() {
+    _pingTimer?.cancel();
+    _pingTimer = null;
     _reconnectTimer?.cancel();
     _sub?.cancel();
     _channel?.sink.close();

@@ -5,6 +5,7 @@ import '../../providers/appointment_provider.dart';
 import '../../providers/doctor_provider.dart';
 import '../../providers/lab_booking_provider.dart';
 import '../../providers/lab_test_provider.dart';
+import '../../providers/medicine_order_alert_provider.dart';
 import '../../themes/app_theme.dart';
 import '../../widgets/admin_app_bar.dart';
 import '../../widgets/admin_stat_card.dart';
@@ -15,6 +16,28 @@ import 'widgets/activity_feed.dart';
 
 class DashboardScreen extends ConsumerWidget {
   const DashboardScreen({super.key});
+
+  Widget _buildWsStatusDot(WsConnectionStatus status) {
+    final (Color color, String tooltip) = switch (status) {
+      WsConnectionStatus.connected => (Colors.green, 'Live (Connected)'),
+      WsConnectionStatus.reconnecting => (Colors.amber, 'Reconnecting...'),
+      WsConnectionStatus.disconnected => (Colors.red, 'Disconnected'),
+    };
+    return Tooltip(
+      message: tooltip,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Container(
+          width: 8,
+          height: 8,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+      ),
+    );
+  }
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -49,6 +72,11 @@ class DashboardScreen extends ConsumerWidget {
               const Icon(Icons.local_pharmacy),
         ),
         actions: [
+          _buildWsStatusDot(
+            ref.watch(
+              medicineOrderAlertProvider.select((s) => s.connectionStatus),
+            ),
+          ),
           const MedicineOrderBellButton(),
           IconButton(
             icon: const Icon(Icons.refresh, color: AppTheme.primaryGreen),
