@@ -573,7 +573,13 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                         shadowColor: AppTheme.primaryGreen.withValues(alpha: 0.5),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                       ),
-                      onPressed: (_isLoading || _isDeleting) ? null : () async {
+                      onPressed: (_isLoading ||
+                              _isDeleting ||
+                              widget.existingAppointment?.status
+                                      .toUpperCase() ==
+                                  'CANCELLED')
+                          ? null
+                          : () async {
                         if (!_formKey.currentState!.validate()) return;
                         String resolvedInput = '';
                         bool isUuid = false;

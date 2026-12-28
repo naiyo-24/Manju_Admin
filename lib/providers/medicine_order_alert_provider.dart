@@ -208,6 +208,8 @@ class MedicineOrderAlertNotifier extends Notifier<MedicineOrderAlertState> {
         } else {
           ref.invalidate(appointmentProvider);
         }
+      } else if (type.toLowerCase() == 'appointment_updated') {
+        ref.invalidate(appointmentProvider);
       } else if (type == 'NEW_LAB_BOOKING') {
         const title = 'New Lab Booking';
         final msg = 'New lab booking received from $patientName.';

@@ -26,6 +26,7 @@ class AppointmentsScreen extends ConsumerStatefulWidget {
 class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
   static const String _preferredFilterKey = '__PREFERRED__';
   String? _selectedDoctorId;
+  String? _selectedStatus;
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
   Timer? _searchDebounce;
@@ -177,6 +178,92 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                     overflow: TextOverflow.ellipsis,
                   ),
                 ),
+                const SizedBox(width: 8),
+                PopupMenuButton<String>(
+                  tooltip: 'Filter by Status',
+                  color: AppTheme.backgroundColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  onSelected: (value) {
+                    setState(() {
+                      _selectedStatus = value == 'ALL' ? null : value;
+                    });
+                  },
+                  itemBuilder: (context) => const [
+                    PopupMenuItem<String>(
+                      value: 'ALL',
+                      child: Text('All Statuses'),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'PENDING_CONFIRMATION',
+                      child: Text('Pending Confirmation'),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'CONFIRMED',
+                      child: Text('Confirmed'),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'COMPLETED',
+                      child: Text('Completed'),
+                    ),
+                    PopupMenuItem<String>(
+                      value: 'CANCELLED',
+                      child: Text('Cancelled'),
+                    ),
+                  ],
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppTheme.backgroundColor,
+                      borderRadius: BorderRadius.circular(14),
+                      border: Border.all(
+                        color: AppTheme.primaryGreen.withValues(alpha: 0.25),
+                      ),
+                      boxShadow: const [
+                        BoxShadow(
+                          color: AppTheme.shadowInsetDark,
+                          offset: Offset(2, 2),
+                          blurRadius: 4,
+                          spreadRadius: -1,
+                        ),
+                        BoxShadow(
+                          color: Colors.white,
+                          offset: Offset(-2, -2),
+                          blurRadius: 4,
+                        ),
+                      ],
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        const Icon(
+                          Icons.tune,
+                          size: 18,
+                          color: AppTheme.primaryGreen,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _selectedStatus ?? 'All Statuses',
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w600,
+                            color: AppTheme.primaryGreen,
+                          ),
+                        ),
+                        const SizedBox(width: 2),
+                        const Icon(
+                          Icons.arrow_drop_down,
+                          size: 18,
+                          color: AppTheme.primaryGreen,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(width: 12),
                 PopupMenuButton<String>(
                   tooltip: 'Filter by Doctor',
@@ -321,7 +408,11 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                               .toList()
                           : appts
                               .where((a) => a.doctorId == _selectedDoctorId)
-                              .toList());
+                              .toList())
+                      .where((a) =>
+                          _selectedStatus == null ||
+                          a.status.toUpperCase() == _selectedStatus)
+                      .toList();
 
                   if (filteredAppts.isEmpty) {
                     return Center(
@@ -331,17 +422,21 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                           Icon(Icons.calendar_month_outlined, size: 80, color: AppTheme.textSecondary.withValues(alpha: 0.3)),
                           const SizedBox(height: 16),
                           Text(
-                            _selectedDoctorId == null
+                            (_selectedDoctorId == null &&
+                                    _selectedStatus == null)
                                 ? 'No appointments booked yet.'
                                 : 'No appointments found for this filter.',
                             style: const TextStyle(color: AppTheme.textSecondary, fontSize: 16),
                           ),
-                          if (_selectedDoctorId != null) ...[
+                          if (_selectedDoctorId != null ||
+                              _selectedStatus != null) ...[
                             const SizedBox(height: 12),
                             TextButton(
-                              onPressed: () =>
-                                  setState(() => _selectedDoctorId = null),
-                              child: const Text('Show All Doctors'),
+                              onPressed: () => setState(() {
+                                _selectedDoctorId = null;
+                                _selectedStatus = null;
+                              }),
+                              child: const Text('Clear Filters'),
                             ),
                           ],
                         ],
@@ -409,6 +504,8 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                               doctor != null ? doctor.name : 'Preferred';
                           final isCompleted =
                               appt.status.toUpperCase() == 'COMPLETED';
+                          final isCancelled =
+                              appt.status.toUpperCase() == 'CANCELLED';
 
                           final statusBadge = Container(
                             padding: EdgeInsets.symmetric(
@@ -416,24 +513,32 @@ class _AppointmentsScreenState extends ConsumerState<AppointmentsScreen> {
                               vertical: isCompact ? 4 : 6,
                             ),
                             decoration: BoxDecoration(
-                              color: isCompleted
-                                  ? AppTheme.accentGreen.withValues(alpha: 0.2)
-                                  : AppTheme.pricePink.withValues(alpha: 0.2),
+                              color: isCancelled
+                                  ? Colors.red.withValues(alpha: 0.15)
+                                  : isCompleted
+                                      ? AppTheme.accentGreen
+                                          .withValues(alpha: 0.2)
+                                      : AppTheme.pricePink
+                                          .withValues(alpha: 0.2),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(
                               appt.status.toUpperCase(),
                               style: TextStyle(
                                 fontSize: isCompact ? 11 : 12,
-                                color: isCompleted
-                                    ? AppTheme.primaryGreen
-                                    : AppTheme.pricePink,
+                                color: isCancelled
+                                    ? Colors.red
+                                    : isCompleted
+                                        ? AppTheme.primaryGreen
+                                        : AppTheme.pricePink,
                                 fontWeight: FontWeight.bold,
                               ),
                             ),
                           );
 
-                          final editButton = IconButton(
+                          final editButton = isCancelled
+                              ? const SizedBox.shrink()
+                              : IconButton(
                             icon: const Icon(
                               Icons.edit,
                               color: AppTheme.accentGreen,
