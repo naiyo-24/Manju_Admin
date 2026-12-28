@@ -37,7 +37,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
   final userIdController = TextEditingController();
   final ageController = TextEditingController();
   final genderController = TextEditingController();
-  final notesController = TextEditingController();
   final adminNotesController = TextEditingController();
   
   DateTime selectedDate = DateTime.now();
@@ -82,7 +81,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
       nameController.text = existing.formDetails?['patient_name']?.toString() ?? '';
       ageController.text = existing.formDetails?['age']?.toString() ?? '';
       genderController.text = existing.formDetails?['gender']?.toString() ?? '';
-      notesController.text = existing.formDetails?['notes']?.toString() ?? '';
       adminNotesController.text = existing.adminNotes ?? '';
       selectedDate = existing.preferredDate;
       selectedStatus = existing.status.toUpperCase();
@@ -94,7 +92,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
       nameController.clear();
       ageController.clear();
       genderController.clear();
-      notesController.clear();
       adminNotesController.clear();
       selectedDate = DateTime.now();
       selectedStatus = 'PENDING_CONFIRMATION';
@@ -117,7 +114,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
     userIdController.dispose();
     ageController.dispose();
     genderController.dispose();
-    notesController.dispose();
     adminNotesController.dispose();
     super.dispose();
   }
@@ -367,8 +363,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                     ),
                       
                     const SizedBox(height: 16),
-                    _buildTextField('Additional Notes (Optional)', Icons.description, maxLines: 3, controller: notesController),
-                    const SizedBox(height: 16),
                     _buildTextField('Admin Notes (Optional)', Icons.admin_panel_settings_outlined, maxLines: 2, controller: adminNotesController),
                   ],
                 ),
@@ -492,7 +486,13 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                             'patient_name': nameController.text.trim(),
                             'age': ageController.text.trim(),
                             'gender': genderController.text.trim(),
-                            'notes': notesController.text.trim(),
+                            if (_isEditing &&
+                                widget.existingBooking?.formDetails?['notes'] != null &&
+                                widget.existingBooking!.formDetails!['notes']
+                                    .toString()
+                                    .trim()
+                                    .isNotEmpty)
+                              'notes': widget.existingBooking!.formDetails!['notes'],
                             if (!_isEditing && !isUuid && resolvedInput.isNotEmpty)
                               'phone': resolvedInput,
                             if (_isEditing &&

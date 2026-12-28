@@ -68,6 +68,7 @@ class AppointmentService {
         status
         preferredDate
         formDetails
+        adminNotes
         prescriptionUrl
         createdAt
       }

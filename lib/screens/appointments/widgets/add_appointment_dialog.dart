@@ -41,7 +41,6 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
   final nameController = TextEditingController();
   final userIdController = TextEditingController();
   final ageController = TextEditingController();
-  final notesController = TextEditingController();
   final adminNotesController = TextEditingController();
   bool _isLoading = false;
   bool _isDeleting = false;
@@ -80,7 +79,6 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
       ageController.text = existing.formDetails?['age']?.toString() ?? '';
       final gender = existing.formDetails?['gender']?.toString() ?? '';
       selectedGender = const ['Male', 'Female', 'Other'].contains(gender) ? gender : null;
-      notesController.text = existing.formDetails?['notes']?.toString() ?? '';
       adminNotesController.text = existing.adminNotes ?? '';
     } else {
       selectedDoctorId = null;
@@ -90,7 +88,6 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
       userIdController.clear();
       nameController.clear();
       ageController.clear();
-      notesController.clear();
       adminNotesController.clear();
     }
   }
@@ -109,7 +106,6 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
     nameController.dispose();
     userIdController.dispose();
     ageController.dispose();
-    notesController.dispose();
     adminNotesController.dispose();
     super.dispose();
   }
@@ -457,8 +453,6 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                 ],
               ),
               const SizedBox(height: 16),
-              _buildTextField('Additional Notes (Optional)', Icons.description, maxLines: 3, controller: notesController),
-              const SizedBox(height: 16),
               _buildTextField('Admin Notes (Optional)', Icons.admin_panel_settings_outlined, maxLines: 2, controller: adminNotesController),
               const SizedBox(height: 16),
               // Optional Prescription File Picker (uploaded after appointment is saved)
@@ -604,7 +598,13 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                           'patient_name': nameController.text.trim(),
                           'age': ageController.text.trim(),
                           'gender': selectedGender ?? '',
-                          'notes': notesController.text.trim(),
+                          if (_isEditing &&
+                              widget.existingAppointment?.formDetails?['notes'] != null &&
+                              widget.existingAppointment!.formDetails!['notes']
+                                  .toString()
+                                  .trim()
+                                  .isNotEmpty)
+                            'notes': widget.existingAppointment!.formDetails!['notes'],
                           if (!_isEditing && !isUuid && resolvedInput.isNotEmpty)
                             'phone': resolvedInput,
                           if (_isEditing &&

@@ -18,6 +18,7 @@ class LabBookingService {
           totalAmount
           preferredDate
           formDetails
+          adminNotes
           reportUrl
           createdAt
         }
