@@ -11,6 +11,7 @@ class LabBooking {
   final double totalAmount;
   final DateTime preferredDate;
   final Map<String, dynamic>? formDetails;
+  final String? adminNotes;
   final String? reportUrl;
   final Uint8List? reportBytes;
   final String? reportFileName;
@@ -26,11 +27,23 @@ class LabBooking {
     required this.totalAmount,
     required this.preferredDate,
     this.formDetails,
+    this.adminNotes,
     this.reportUrl,
     this.reportBytes,
     this.reportFileName,
     required this.createdAt,
   });
+
+  String? get displayNote {
+    if (adminNotes != null && adminNotes!.trim().isNotEmpty) {
+      return adminNotes!.trim();
+    }
+    final formNotes = formDetails?['notes']?.toString().trim();
+    if (formNotes != null && formNotes.isNotEmpty) {
+      return formNotes;
+    }
+    return null;
+  }
 
   String? get displayPhone {
     if (userPhone != null && userPhone!.trim().isNotEmpty) {
@@ -53,6 +66,7 @@ class LabBooking {
     double? totalAmount,
     DateTime? preferredDate,
     Map<String, dynamic>? formDetails,
+    String? adminNotes,
     String? reportUrl,
     Uint8List? reportBytes,
     String? reportFileName,
@@ -68,6 +82,7 @@ class LabBooking {
       totalAmount: totalAmount ?? this.totalAmount,
       preferredDate: preferredDate ?? this.preferredDate,
       formDetails: formDetails ?? this.formDetails,
+      adminNotes: adminNotes ?? this.adminNotes,
       reportUrl: reportUrl ?? this.reportUrl,
       reportBytes: reportBytes ?? this.reportBytes,
       reportFileName: reportFileName ?? this.reportFileName,
@@ -78,6 +93,9 @@ class LabBooking {
   factory LabBooking.fromJson(Map<String, dynamic> json) {
     final rawItems = (json['bookedItems'] ?? json['booked_items']) as List<dynamic>?;
     final rawFormDetails = json['formDetails'] ?? json['form_details'];
+    final parsedFormDetails = rawFormDetails != null
+        ? Map<String, dynamic>.from(rawFormDetails as Map)
+        : null;
     final rawPreferredDate = (json['preferredDate'] ?? json['preferred_date']) as String?;
     final rawCreatedAt = (json['createdAt'] ?? json['created_at']) as String?;
     final userObj = json['user'];
@@ -85,6 +103,10 @@ class LabBooking {
             json['user_phone'] ??
             json['phone'] ??
             (userObj is Map ? userObj['phone'] : null))
+        ?.toString();
+    final parsedAdminNotes = (json['adminNotes'] ??
+            json['admin_notes'] ??
+            parsedFormDetails?['admin_notes'])
         ?.toString();
 
     return LabBooking(
@@ -101,9 +123,8 @@ class LabBooking {
       preferredDate: rawPreferredDate != null
           ? DateTime.parse(rawPreferredDate)
           : DateTime.now(),
-      formDetails: rawFormDetails != null
-          ? Map<String, dynamic>.from(rawFormDetails as Map)
-          : null,
+      formDetails: parsedFormDetails,
+      adminNotes: parsedAdminNotes,
       reportUrl: (json['reportUrl'] ?? json['report_url']) as String?,
       createdAt: parseServerTimestamp(rawCreatedAt),
     );
@@ -117,6 +138,7 @@ class LabBooking {
       'status': status,
       'preferred_date': preferredDate.toIso8601String().split('T')[0],
       if (formDetails != null) 'form_details': formDetails,
+      if (adminNotes != null) 'admin_notes': adminNotes,
       if (bookedItems.isNotEmpty) 'item_ids': bookedItems.map((i) => i['id']).toList(),
     };
   }

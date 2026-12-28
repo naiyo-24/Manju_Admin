@@ -177,6 +177,15 @@ class _LabBookingDetailsDialogState extends State<LabBookingDetailsDialog> {
                       ),
                       const SizedBox(height: 12),
                       _buildInfoRow(Icons.description, 'Notes', notes),
+                      if (booking.adminNotes != null &&
+                          booking.adminNotes!.trim().isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _buildInfoRow(
+                          Icons.admin_panel_settings_outlined,
+                          'Admin Notes',
+                          booking.adminNotes!.trim(),
+                        ),
+                      ],
                       const SizedBox(height: 24),
                       const Text(
                         'Cart Items',

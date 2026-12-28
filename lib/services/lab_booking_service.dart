@@ -88,6 +88,8 @@ class LabBookingService {
           'item_ids': booking.bookedItems.map((i) => i['id']).toList(),
           'preferred_date': booking.preferredDate.toIso8601String().split('T')[0],
           if (booking.formDetails != null) 'form_details': booking.formDetails,
+          if (booking.adminNotes != null && booking.adminNotes!.trim().isNotEmpty)
+            'admin_notes': booking.adminNotes!.trim(),
           'payment_method': booking.paymentMethod,
           'status': booking.status,
         },
@@ -121,6 +123,7 @@ class LabBookingService {
           'preferred_date': booking.preferredDate.toIso8601String().split('T')[0],
           'item_ids': booking.bookedItems.map((i) => i['id']).toList(),
           if (booking.formDetails != null) 'form_details': booking.formDetails,
+          if (booking.adminNotes != null) 'admin_notes': booking.adminNotes,
         },
       );
       if (response.data is Map<String, dynamic>) {

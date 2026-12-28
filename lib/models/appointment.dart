@@ -9,6 +9,7 @@ class Appointment {
   final String status; // "pending", "confirmed", "COMPLETED"
   final DateTime preferredDate;
   final Map<String, dynamic>? formDetails;
+  final String? adminNotes;
   
   // Local state for file upload testing
   final Uint8List? prescriptionBytes;
@@ -26,11 +27,23 @@ class Appointment {
     this.status = 'pending',
     required this.preferredDate,
     this.formDetails,
+    this.adminNotes,
     this.prescriptionBytes,
     this.prescriptionFileName,
     this.prescriptionUrl,
     DateTime? createdAt,
   }) : createdAt = createdAt ?? DateTime.now();
+
+  String? get displayNote {
+    if (adminNotes != null && adminNotes!.trim().isNotEmpty) {
+      return adminNotes!.trim();
+    }
+    final formNotes = formDetails?['notes']?.toString().trim();
+    if (formNotes != null && formNotes.isNotEmpty) {
+      return formNotes;
+    }
+    return null;
+  }
 
   String? get displayPhone {
     if (userPhone != null && userPhone!.trim().isNotEmpty) {
@@ -52,6 +65,7 @@ class Appointment {
     String? status,
     DateTime? preferredDate,
     Map<String, dynamic>? formDetails,
+    String? adminNotes,
     Uint8List? prescriptionBytes,
     String? prescriptionFileName,
     String? prescriptionUrl,
@@ -65,6 +79,7 @@ class Appointment {
       status: status ?? this.status,
       preferredDate: preferredDate ?? this.preferredDate,
       formDetails: formDetails ?? this.formDetails,
+      adminNotes: adminNotes ?? this.adminNotes,
       prescriptionBytes: prescriptionBytes ?? this.prescriptionBytes,
       prescriptionFileName: prescriptionFileName ?? this.prescriptionFileName,
       prescriptionUrl: prescriptionUrl ?? this.prescriptionUrl,
@@ -79,6 +94,13 @@ class Appointment {
             json['phone'] ??
             (userObj is Map ? userObj['phone'] : null))
         ?.toString();
+    final parsedFormDetails =
+        json['formDetails'] as Map<String, dynamic>? ??
+            json['form_details'] as Map<String, dynamic>?;
+    final parsedAdminNotes = (json['adminNotes'] ??
+            json['admin_notes'] ??
+            parsedFormDetails?['admin_notes'])
+        ?.toString();
 
     return Appointment(
       id: json['id'] as String,
@@ -91,7 +113,8 @@ class Appointment {
       preferredDate: json['preferredDate'] != null 
           ? DateTime.parse(json['preferredDate']) 
           : (json['preferred_date'] != null ? DateTime.parse(json['preferred_date']) : DateTime.now()),
-      formDetails: json['formDetails'] as Map<String, dynamic>? ?? json['form_details'] as Map<String, dynamic>?,
+      formDetails: parsedFormDetails,
+      adminNotes: parsedAdminNotes,
       prescriptionUrl: json['prescriptionUrl'] as String? ?? json['prescription_url'] as String?,
       createdAt: parseServerTimestamp(
         (json['createdAt'] ?? json['created_at'])?.toString(),
@@ -107,6 +130,7 @@ class Appointment {
       'status': status,
       'preferred_date': preferredDate.toIso8601String().split('T')[0],
       if (formDetails != null) 'form_details': formDetails,
+      if (adminNotes != null) 'admin_notes': adminNotes,
       // prescriptionUrl is handled via separate upload API
     };
   }

@@ -139,6 +139,8 @@ class AppointmentService {
           'doctor_id': appointment.doctorId,
           'preferred_date': appointment.preferredDate.toIso8601String().split('T')[0],
           if (appointment.formDetails != null) 'form_details': appointment.formDetails,
+          if (appointment.adminNotes != null && appointment.adminNotes!.trim().isNotEmpty)
+            'admin_notes': appointment.adminNotes!.trim(),
           'status': appointment.status,
         },
       );
@@ -224,6 +226,7 @@ class AppointmentService {
           'doctor_id': appt.doctorId,
           'preferred_date': appt.preferredDate.toIso8601String().split('T')[0],
           if (appt.formDetails != null) 'form_details': appt.formDetails,
+          if (appt.adminNotes != null) 'admin_notes': appt.adminNotes,
         },
       );
       if (response.data is Map<String, dynamic>) {

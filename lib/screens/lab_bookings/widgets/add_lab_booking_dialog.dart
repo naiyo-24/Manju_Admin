@@ -38,6 +38,7 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
   final ageController = TextEditingController();
   final genderController = TextEditingController();
   final notesController = TextEditingController();
+  final adminNotesController = TextEditingController();
   
   DateTime selectedDate = DateTime.now();
   String selectedStatus = 'PENDING_CONFIRMATION';
@@ -82,6 +83,7 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
       ageController.text = existing.formDetails?['age']?.toString() ?? '';
       genderController.text = existing.formDetails?['gender']?.toString() ?? '';
       notesController.text = existing.formDetails?['notes']?.toString() ?? '';
+      adminNotesController.text = existing.adminNotes ?? '';
       selectedDate = existing.preferredDate;
       selectedStatus = existing.status.toUpperCase();
       cartItems = existing.bookedItems
@@ -93,6 +95,7 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
       ageController.clear();
       genderController.clear();
       notesController.clear();
+      adminNotesController.clear();
       selectedDate = DateTime.now();
       selectedStatus = 'PENDING_CONFIRMATION';
       cartItems = [];
@@ -115,6 +118,7 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
     ageController.dispose();
     genderController.dispose();
     notesController.dispose();
+    adminNotesController.dispose();
     super.dispose();
   }
 
@@ -364,6 +368,8 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                       
                     const SizedBox(height: 16),
                     _buildTextField('Additional Notes (Optional)', Icons.description, maxLines: 3, controller: notesController),
+                    const SizedBox(height: 16),
+                    _buildTextField('Admin Notes (Optional)', Icons.admin_panel_settings_outlined, maxLines: 2, controller: adminNotesController),
                   ],
                 ),
               ),
@@ -501,6 +507,7 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                               totalAmount: totalAmount,
                               preferredDate: selectedDate,
                               formDetails: formDetailsMap,
+                              adminNotes: adminNotesController.text.trim(),
                             );
                             await ref.read(labBookingProvider.notifier).editLabBooking(updatedBooking);
                             if (_reportBytes != null) {
@@ -521,6 +528,7 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                               preferredDate: selectedDate,
                               createdAt: DateTime.now(),
                               formDetails: formDetailsMap,
+                              adminNotes: adminNotesController.text.trim(),
                             );
                             await ref.read(labBookingProvider.notifier).addLabBooking(booking);
                           }

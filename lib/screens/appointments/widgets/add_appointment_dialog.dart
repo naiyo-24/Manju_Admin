@@ -42,6 +42,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
   final userIdController = TextEditingController();
   final ageController = TextEditingController();
   final notesController = TextEditingController();
+  final adminNotesController = TextEditingController();
   bool _isLoading = false;
   bool _isDeleting = false;
 
@@ -80,6 +81,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
       final gender = existing.formDetails?['gender']?.toString() ?? '';
       selectedGender = const ['Male', 'Female', 'Other'].contains(gender) ? gender : null;
       notesController.text = existing.formDetails?['notes']?.toString() ?? '';
+      adminNotesController.text = existing.adminNotes ?? '';
     } else {
       selectedDoctorId = null;
       selectedDate = DateTime.now();
@@ -89,6 +91,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
       nameController.clear();
       ageController.clear();
       notesController.clear();
+      adminNotesController.clear();
     }
   }
 
@@ -107,6 +110,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
     userIdController.dispose();
     ageController.dispose();
     notesController.dispose();
+    adminNotesController.dispose();
     super.dispose();
   }
 
@@ -455,6 +459,8 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
               const SizedBox(height: 16),
               _buildTextField('Additional Notes (Optional)', Icons.description, maxLines: 3, controller: notesController),
               const SizedBox(height: 16),
+              _buildTextField('Admin Notes (Optional)', Icons.admin_panel_settings_outlined, maxLines: 2, controller: adminNotesController),
+              const SizedBox(height: 16),
               // Optional Prescription File Picker (uploaded after appointment is saved)
               InkWell(
                 onTap: _isLoading
@@ -612,6 +618,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                             preferredDate: selectedDate ?? widget.existingAppointment!.preferredDate,
                             status: selectedStatus,
                             formDetails: formDetailsMap,
+                            adminNotes: adminNotesController.text.trim(),
                           );
                           final saved = await ref
                               .read(appointmentProvider.notifier)
@@ -633,6 +640,7 @@ class _AddAppointmentDialogState extends ConsumerState<AddAppointmentDialog> {
                             preferredDate: selectedDate ?? DateTime.now(),
                             status: selectedStatus,
                             formDetails: formDetailsMap,
+                            adminNotes: adminNotesController.text.trim(),
                           );
                           final created = await ref
                               .read(appointmentProvider.notifier)

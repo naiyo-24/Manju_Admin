@@ -200,6 +200,15 @@ class _AppointmentDetailsDialogState
               _buildInfoRow(Icons.cake, 'Age / Gender', '$age / $gender'),
               const SizedBox(height: 12),
               _buildInfoRow(Icons.description, 'Notes', notes),
+              if (widget.appt.adminNotes != null &&
+                  widget.appt.adminNotes!.trim().isNotEmpty) ...[
+                const SizedBox(height: 12),
+                _buildInfoRow(
+                  Icons.admin_panel_settings_outlined,
+                  'Admin Notes',
+                  widget.appt.adminNotes!.trim(),
+                ),
+              ],
               for (final extra in extraDetails) ...[
                 const SizedBox(height: 12),
                 _buildInfoRow(
