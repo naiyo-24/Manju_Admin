@@ -6,7 +6,6 @@ import 'package:intl/intl.dart';
 import '../../../themes/app_theme.dart';
 import '../../../models/lab_booking.dart';
 import '../../../providers/lab_booking_provider.dart';
-import '../../../providers/lab_test_provider.dart';
 import '../../../services/appointment_service.dart';
 import '../../../widgets/custom_dropdown.dart';
 import 'lab_booking_patient_fields.dart';
@@ -48,7 +47,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
   
   // Real cart using LabTest id and properties
   List<Map<String, dynamic>> cartItems = [];
-  String? _selectedTestId;
 
   bool get _isEditing => widget.existingBooking != null;
 
@@ -69,7 +67,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
   void _syncFromBooking(LabBooking? existing) {
     _reportBytes = null;
     _reportFileName = null;
-    _selectedTestId = null;
     if (existing != null) {
       final knownPhone = existing.displayPhone;
       userIdController.text = knownPhone ?? 'Loading...';
@@ -224,7 +221,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
           'price': price,
           'type': type,
         });
-        _selectedTestId = null; // Reset selection
       });
     } else {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -245,7 +241,6 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
       0.0,
       (sum, item) => sum + ((item['price'] as num?)?.toDouble() ?? 0.0),
     );
-    final labTestsAsync = ref.watch(labTestProvider);
 
     final formBody = Form(
       key: _formKey,
@@ -351,15 +346,10 @@ class _AddLabBookingDialogState extends ConsumerState<AddLabBookingDialog> {
                     
                     const SizedBox(height: 24),
                     LabBookingTestCart(
-                      labTestsAsync: labTestsAsync,
-                      selectedTestId: _selectedTestId,
                       cartItems: cartItems,
                       totalAmount: totalAmount,
-                      onSelectTest: (val) =>
-                          setState(() => _selectedTestId = val),
                       onAddTest: _addTestToCart,
                       onRemoveTest: _removeTestFromCart,
-                      onRetryTests: () => ref.invalidate(labTestProvider),
                     ),
                       
                     const SizedBox(height: 16),
