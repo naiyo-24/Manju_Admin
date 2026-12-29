@@ -268,7 +268,7 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                     ),
                     const SizedBox(height: 24),
                     
-                    const Text('Includes (Sub-tests)', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
+                    const Text('Includes (Sub-tests, Optional)', style: TextStyle(fontWeight: FontWeight.bold, color: AppTheme.primaryGreen)),
                     const SizedBox(height: 8),
                     
                     // Dynamic List Input
@@ -295,7 +295,7 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                     const SizedBox(height: 12),
                     
                     if (_includes.isEmpty)
-                      const Text('No items added.', style: TextStyle(color: Colors.red, fontStyle: FontStyle.italic))
+                      const Text('No sub-tests added (optional).', style: TextStyle(color: AppTheme.textSecondary, fontStyle: FontStyle.italic))
                     else
                       Wrap(
                         spacing: 8,
@@ -365,14 +365,6 @@ class _AddLabTestDialogState extends ConsumerState<AddLabTestDialog> {
                     ),
                     onPressed: (_isSubmitting || _isDeleting) ? null : () async {
                       if (_formKey.currentState!.validate()) {
-                        if (_includes.isEmpty) {
-                          showErrorSnackBar(
-                            context,
-                            'Please add at least one included test.',
-                          );
-                          return;
-                        }
-                        
                         setState(() => _isSubmitting = true);
                         try {
                           final test = LabTest(
